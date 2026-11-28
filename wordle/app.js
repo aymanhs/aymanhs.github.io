@@ -50,11 +50,6 @@
         });
     }
 
-    function markDirty() {
-        requestId++;
-        error.textContent = "";
-        results.textContent = "Clues changed. Select Find words.";
-    }
 
     function appendWords() {
         const list = results.querySelector(".word-list");
@@ -77,13 +72,6 @@
         candidates = WORDLE_WORDS.filter(word => WordleSolver.matches(word, clues));
         shown = 0;
         results.replaceChildren();
-        const count = document.createElement("p");
-        count.className = "result-count";
-        count.textContent = candidates.length.toLocaleString();
-        const label = document.createElement("p");
-        label.className = "result-label";
-        label.textContent = candidates.length === 1 ? "possible word" : "possible words";
-        results.append(count, label);
         if (!candidates.length) {
             const message = document.createElement("p");
             message.className = "result-note";
@@ -121,18 +109,18 @@
             `Average answers left${candidates.length > 300 ? " (sampled estimate)" : ""}. Exploratory guesses may not work in hard mode.`;
     }
 
-    form.addEventListener("input", markDirty);
+    form.addEventListener("input", update);
     form.addEventListener("reset", () => {
         error.textContent = "";
         showResults({ green: ["", "", "", "", ""], yellowPositions: ["", "", "", "", ""], absent: "" });
     });
-    form.addEventListener("submit", event => {
-        event.preventDefault();
+    form.addEventListener("submit", event => event.preventDefault());
+    function update() {
         const inputs = [...greenInputs, ...yellowInputs, absentLetters];
         for (const input of inputs) {
             if (!/^[a-z\s,]*$/i.test(input.value)) {
                 error.textContent = "Use letters, spaces, and commas only.";
-                input.focus();
+                requestId++;
                 return;
             }
         }
@@ -148,16 +136,15 @@
         const overlap = [...new Set(clues.absent)].filter(letter => known.includes(letter));
         if (overlap.length) {
             error.textContent = `${overlap.join(", ").toUpperCase()} appears in both known and absent letters. Remove it from absent letters; a gray duplicate doesn't mean the letter is absent.`;
-            absentLetters.focus();
+            requestId++;
             return;
         }
         error.textContent = "";
         showResults(clues);
-    });
+    }
 
     if (typeof WORDLE_WORDS === "undefined" || !WORDLE_WORDS.length) {
         results.textContent = "The word list could not be loaded. Please reload the page.";
-        form.querySelector(".primary").disabled = true;
         document.getElementById("reset").disabled = true;
         return;
     }

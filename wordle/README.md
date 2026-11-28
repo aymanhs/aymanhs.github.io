@@ -3,8 +3,8 @@
 A static, browser-only helper. Enter green letters in their known positions,
 yellow letters in the positions where they appeared yellow, and absent letters.
 Use a separate yellow row for each previous guess. Letters entered in the
-yellow rows must be present, but not in those positions. Select **Find words**
-to filter the bundled word list.
+yellow rows must be present, but not in those positions.
+Results update automatically as you type.
 
 Typing a letter in a green or yellow position moves focus to the next position.
 Press Space or Tab, or select a box directly, to skip an unknown position. Paste

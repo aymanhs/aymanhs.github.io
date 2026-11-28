@@ -12,6 +12,7 @@
 </head>
 <body>
     <main class="shell">
+        <button class="reset" type="reset" id="reset" form="clue-form" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
         <a class="back" href="../index.html">&larr; Back to homepage</a>
         <header>
             <h1>Wordle <span>Helper</span></h1>
@@ -34,7 +35,6 @@
                     <fieldset class="clue-group">
                         <legend class="visually-hidden">Yellow letters</legend>
                         <div class="yellow-board">
-                            <div class="yellow-row position-labels" aria-hidden="true"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
                             <div id="yellow-rows"></div>
                         </div>
                     </fieldset>
@@ -43,15 +43,11 @@
                         <input id="absent-letters" aria-label="Absent letters" class="letter-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B C D">
                     </fieldset>
                     <p id="form-error" class="error" role="alert"></p>
-                    <div class="form-actions">
-                        <button class="primary" type="submit">Find words <span aria-hidden="true">&rarr;</span></button>
-                        <button class="text-button reset" type="reset" id="reset">Reset</button>
-                    </div>
                 </form>
             </section>
 
             <section class="panel results-panel" aria-labelledby="results-heading">
-                <h2 id="results-heading">Your next move</h2>
+                <h2 id="results-heading" class="visually-hidden">Results</h2>
                 <div id="results" aria-live="polite">
                     <p>Loading the word list...</p>
                 </div>
