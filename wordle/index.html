@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a0e27">
+    <title>Wordle Helper | Ayman's Homepage</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="words.js"></script>
+    <script defer src="solver.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body>
+    <main class="shell">
+        <a class="back" href="../index.html">&larr; Back to homepage</a>
+        <header>
+            <h1>Wordle <span>Helper</span></h1>
+        </header>
+
+        <div class="layout">
+            <section class="panel input-panel" aria-labelledby="clues-heading">
+                <h2 id="clues-heading" class="visually-hidden">Your clues</h2>
+                <form id="clue-form" novalidate>
+                    <fieldset class="clue-group">
+                        <legend class="visually-hidden">Green letters</legend>
+                        <div class="position-grid">
+                            <label><span>1</span><input class="green-input" aria-label="Green letter at position 1" maxlength="1" autocomplete="off" autocapitalize="characters"></label>
+                            <label><span>2</span><input class="green-input" aria-label="Green letter at position 2" maxlength="1" autocomplete="off" autocapitalize="characters"></label>
+                            <label><span>3</span><input class="green-input" aria-label="Green letter at position 3" maxlength="1" autocomplete="off" autocapitalize="characters"></label>
+                            <label><span>4</span><input class="green-input" aria-label="Green letter at position 4" maxlength="1" autocomplete="off" autocapitalize="characters"></label>
+                            <label><span>5</span><input class="green-input" aria-label="Green letter at position 5" maxlength="1" autocomplete="off" autocapitalize="characters"></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="clue-group">
+                        <legend class="visually-hidden">Yellow letters</legend>
+                        <div class="yellow-board">
+                            <div class="yellow-row position-labels" aria-hidden="true"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                            <div id="yellow-rows"></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="clue-group">
+                        <legend><i class="swatch absent"></i> Absent letters</legend>
+                        <input id="absent-letters" aria-label="Absent letters" class="letter-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B C D">
+                    </fieldset>
+                    <p id="form-error" class="error" role="alert"></p>
+                    <div class="form-actions">
+                        <button class="primary" type="submit">Find words <span aria-hidden="true">&rarr;</span></button>
+                        <button class="text-button reset" type="reset" id="reset">Reset</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel results-panel" aria-labelledby="results-heading">
+                <h2 id="results-heading">Your next move</h2>
+                <div id="results" aria-live="polite">
+                    <p>Loading the word list...</p>
+                </div>
+            </section>
+        </div>
+        <footer>
+            <details>
+                <summary>How to use &amp; word list</summary>
+                <p>Enter green letters in their positions. For each guess, enter yellow letters in the positions where they appeared. Yellow letters are present but not in those positions. Gray letters that also appear green or yellow may be extra copies, so don't mark them absent.</p>
+                <p>Repeated-letter counts aren't fully captured. Check candidates against your guesses. Exploratory suggestions may break your clues or hard mode. Rankings assume equally likely answers; large candidate sets use a sample.</p>
+                <p>Uses the <a href="https://github.com/lorenbrichter/Words">Letterpress word list</a>, not the official Wordle list. Some words may not be accepted. Runs in your browser.</p>
+            </details>
+        </footer>
+    </main>
+</body>
+</html>

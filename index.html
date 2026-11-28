@@ -17,7 +17,7 @@
         body {
             background-color: #0a0e27;
             color: #00ff41;
-            overflow: hidden;
+            overflow-x: hidden;
         }
 
         /* CRT Screen Effect */
@@ -151,10 +151,10 @@
     </style>
 </head>
 
-<body class="flex items-center justify-center h-screen">
+<body class="flex items-center justify-center min-h-screen">
     <div class="scanline"></div>
-    <div class="crt-screen w-full h-full flex items-center justify-center">
-        <div class="text-center z-10 px-4">
+    <div class="crt-screen w-full min-h-screen flex items-center justify-center">
+        <div class="text-center z-10 px-4 py-10">
             <h1 class="text-3xl md:text-4xl mb-6 glow tracking-tight leading-relaxed">AYMAN'S<br>HOMEPAGE</h1>
             <p class="text-xs md:text-sm mb-12 glow-cyan leading-relaxed">WELCOME TO MY PERSONAL SPACE</p>
 
@@ -170,6 +170,10 @@
                 <a href="iftar.html"
                     class="retro-btn btn-yellow block w-full max-w-sm px-6 py-4 text-xs md:text-sm leading-relaxed">
                     ☪ IFTAR TIMER
+                </a>
+                <a href="wordle/"
+                    class="retro-btn btn-cyan block w-full max-w-sm px-6 py-4 text-xs md:text-sm leading-relaxed">
+                    ▦ WORDLE HELPER
                 </a>
             </div>
 
