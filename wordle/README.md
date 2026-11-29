@@ -1,20 +1,14 @@
 # Wordle Helper
 
-A static, browser-only helper. Enter green letters in their known positions,
-yellow letters in the positions where they appeared yellow, and absent letters.
-Use a separate yellow row for each previous guess. Letters entered in the
-yellow rows must be present, but not in those positions.
-Results update automatically as you type.
+A static, browser-only helper. Type each guess into the grid, then tap tiles to
+match the colors Wordle showed (gray, yellow, green, back to gray). Results update
+as soon as a row has five letters; shorter rows are ignored.
 
-Typing a letter in a green or yellow position moves focus to the next position.
-Press Space or Tab, or select a box directly, to skip an unknown position. Paste
-remains in the selected box; yellow boxes can contain more than one letter when
-needed.
-
-The combined inputs do not express exact counts of repeated yellow letters or
-gray duplicates. A gray letter also shown green or yellow is not necessarily
-absent, so leave it out of the absent field. Check repeated-letter constraints
-against the original guesses when reviewing results.
+Candidates are filtered by replaying each guess against every word and requiring
+the identical color pattern, so repeated letters and gray duplicates are handled
+exactly. Tap a suggestion to fill the next row (tiles default to gray). Tap any
+tile to change its color, including in earlier rows. "Remove last row" undoes a
+guess; "Reset" clears everything.
 
 Suggestions include possible answers and exploratory words from the bundled
 dictionary, ranked by the average number of possible answers remaining after

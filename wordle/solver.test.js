@@ -6,21 +6,19 @@
         }
     }
     const solver = globalThis.WordleSolver;
-    const clues = { green: ["a", "", "", "", "e"], yellowPositions: ["", "l", "", "", ""], absent: "rty" };
-    equal(solver.matches("apple", clues), true, "matching combined clues");
-    equal(solver.matches("ample", clues), true, "alternative match");
-    equal(solver.matches("angle", clues), true, "yellow letter present");
-    equal(solver.matches("alike", clues), false, "yellow excluded position");
-    equal(solver.matches("addle", { ...clues, absent: "d" }), false, "absent letter excluded");
-    equal(solver.matches("maple", clues), false, "green position required");
-    equal(solver.matches("abide", clues), false, "yellow letter required");
-    equal(solver.matches("apple", { ...clues, yellowPositions: ["", "ll", "", "", ""] }), true, "repeated yellow input means presence only");
-    const multiplePositions = { green: ["", "", "", "", ""], yellowPositions: ["p", "la", "l", "", ""], absent: "" };
-    equal(solver.matches("apple", multiplePositions), true, "yellow positions from multiple rows match");
-    equal(solver.matches("amble", multiplePositions), false, "yellow-position letter must be present");
-    equal(solver.matches("place", multiplePositions), false, "yellow excluded in first position");
-    equal(solver.matches("alple", multiplePositions), false, "yellow excluded in second position");
-    equal(solver.matches("aplle", multiplePositions), false, "yellow excluded in third position");
+    const c = (guess, answer) => ({ guess, code: solver.pattern(answer, guess) });
+    equal(solver.encodeColors([0, 1, 2, 0, 0]), 45, "encode colors base 3");
+    const one = [c("alley", "apple")];
+    equal(solver.matches("apple", one), true, "answer matches its own feedback");
+    equal(solver.matches("alley", one), false, "different feedback rejected");
+    equal(solver.matches("maple", one), false, "yellow/green layout must match exactly");
+    const dup = [c("bobby", "abbey")];
+    equal(solver.matches("abbey", dup), true, "gray duplicate means no more copies");
+    equal(solver.matches("bobby", dup), false, "all-green is not the same feedback");
+    equal(solver.matches("zzzzz", dup), false, "missing letters rejected");
+    equal(solver.matches("abbey", [...dup, c("crane", "abbey")]), true, "multiple rows all must hold");
+    equal(solver.matches("abbey", [...dup, c("crane", "apple")]), false, "any failing row rejects");
+    equal(solver.matches("anything", []), true, "no constraints match everything");
     equal(solver.pattern("apple", "alley"), 192, "duplicate yellows use available letters");
     equal(solver.pattern("abbey", "bobby"), 101, "greens consume letters before yellows");
     (async () => {

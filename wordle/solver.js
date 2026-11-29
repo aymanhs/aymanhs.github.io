@@ -1,16 +1,20 @@
 (function (root) {
     "use strict";
 
-    function matches(answer, clues) {
-        return clues.green.every((letter, i) => !letter || answer[i] === letter) &&
-            clues.yellowPositions.every((letters, i) =>
-                [...letters].every(letter => answer.includes(letter) && answer[i] !== letter)
-            ) &&
-            [...clues.absent].every(letter => !answer.includes(letter));
-    }
-
     function encode(word) {
         return Array.from(word, letter => letter.charCodeAt(0) - 97);
+    }
+
+    function encodeColors(colors) {
+        return colors.reduce((code, color) => code * 3 + color, 0);
+    }
+
+    // constraints: [{ guess, code }], code from encodeColors (0 gray, 1 yellow, 2 green).
+    // An answer is consistent when it would have produced exactly that feedback.
+    function matches(answer, constraints) {
+        const encoded = encode(answer);
+        const counts = new Int8Array(26);
+        return constraints.every(({ guess, code }) => pattern(encoded, encode(guess), counts) === code);
     }
 
     function pattern(answer, guess, counts) {
@@ -72,5 +76,5 @@
         );
     }
 
-    root.WordleSolver = { matches, rank, pattern: (answer, guess) => pattern(encode(answer), encode(guess), new Int8Array(26)) };
+    root.WordleSolver = { matches, encodeColors, rank, pattern: (answer, guess) => pattern(encode(answer), encode(guess), new Int8Array(26)) };
 })(typeof globalThis !== "undefined" ? globalThis : window);

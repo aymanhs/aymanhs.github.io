@@ -1,152 +1,238 @@
 (function () {
     "use strict";
 
-    const form = document.getElementById("clue-form");
-    const error = document.getElementById("form-error");
-    const results = document.getElementById("results");
-    const greenInputs = Array.from(document.querySelectorAll(".green-input"));
-    const yellowRows = document.getElementById("yellow-rows");
-    const absentLetters = document.getElementById("absent-letters");
+    const LEN = 5;
+    const MAX_ROWS = 6;
+    const NAMES = ["gray", "yellow", "green"];
+
+    const gridEl = document.getElementById("grid");
+    const kbd = document.getElementById("kbd");
+    const countEl = document.getElementById("count");
+    const resultsEl = document.getElementById("results");
+    const resetBtn = document.getElementById("reset");
+
+    const blank = () => ({ word: "", colors: Array(LEN).fill(0) });
+    const complete = row => row.word.length === LEN;
+
+    let rows = [blank()];
+    let active = 0;
+    let lastKey = null;
+    let requestId = 0;
     let candidates = [];
     let shown = 0;
-    let requestId = 0;
 
-    for (let rowNumber = 1; rowNumber <= 3; rowNumber++) {
-        const row = document.createElement("div");
-        row.className = "yellow-row";
-        const label = document.createElement("span");
-        label.className = "yellow-row-label";
-        label.textContent = rowNumber;
-        label.setAttribute("aria-hidden", "true");
-        row.appendChild(label);
-        for (let position = 1; position <= 5; position++) {
-            const input = document.createElement("input");
-            input.className = "yellow-position";
-            input.setAttribute("aria-label", `Yellow guess ${rowNumber}, position ${position}`);
-            input.setAttribute("autocomplete", "off");
-            input.setAttribute("autocapitalize", "characters");
-            input.setAttribute("spellcheck", "false");
-            row.appendChild(input);
+    // Keep one empty row after the last completed guess.
+    function normalize() {
+        if (complete(rows[rows.length - 1]) && rows.length < MAX_ROWS) {
+            rows.push(blank());
+            if (active === rows.length - 2) active = rows.length - 1;
         }
-        yellowRows.appendChild(row);
-    }
-    const yellowInputs = Array.from(yellowRows.querySelectorAll(".yellow-position"));
-    const positionInputs = [...greenInputs, ...yellowInputs, absentLetters];
-
-    for (const [index, input] of positionInputs.slice(0, -1).entries()) {
-        input.addEventListener("keydown", event => {
-            if (event.key === " " && !event.isComposing && !event.ctrlKey && !event.altKey && !event.metaKey) {
-                event.preventDefault();
-                positionInputs[index + 1].focus();
-            }
-        });
-        input.addEventListener("input", event => {
-            if (!event.isComposing && event.inputType === "insertText" && /^[a-z]$/i.test(event.data || "")) {
-                positionInputs[index + 1].focus();
-            }
-        });
-        input.addEventListener("compositionend", event => {
-            if (/^[a-z]$/i.test(event.data)) positionInputs[index + 1].focus();
-        });
     }
 
+    function setWord(index, text) {
+        const row = rows[index];
+        row.word = text.toLowerCase().replace(/[^a-z]/g, "").slice(0, LEN);
+        for (let i = row.word.length; i < LEN; i++) row.colors[i] = 0;
+    }
+
+    function renderGrid() {
+        gridEl.replaceChildren();
+        let lastFilled = -1;
+        rows.forEach((row, r) => { if (row.word) lastFilled = r; });
+        rows.forEach((row, r) => {
+            const rowEl = document.createElement("div");
+            rowEl.className = "grid-row" + (r === active ? " active" : "");
+            rowEl.setAttribute("role", "group");
+            rowEl.setAttribute("aria-label", `Guess ${r + 1}`);
+            for (let c = 0; c < LEN; c++) {
+                const tile = document.createElement("button");
+                const letter = row.word[c] || "";
+                tile.type = "button";
+                tile.className = `tile c${row.colors[c]}` + (r === active && c === Math.min(row.word.length, LEN - 1) ? " cursor" : "");
+                tile.dataset.row = r;
+                tile.dataset.col = c;
+                tile.textContent = letter;
+                tile.setAttribute("aria-label", letter
+                    ? `Guess ${r + 1}, letter ${c + 1}: ${letter.toUpperCase()}, ${NAMES[row.colors[c]]}. Press to change color.`
+                    : `Guess ${r + 1}, letter ${c + 1}: empty`);
+                rowEl.appendChild(tile);
+            }
+            if (r === lastFilled) {
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "remove-row";
+                remove.dataset.row = r;
+                remove.textContent = "\u2715";
+                remove.setAttribute("aria-label", `Remove guess ${r + 1}`);
+                remove.title = "Remove this row";
+                rowEl.appendChild(remove);
+            }
+            gridEl.appendChild(rowEl);
+        });
+    }
+
+    gridEl.addEventListener("click", event => {
+        const remove = event.target.closest(".remove-row");
+        if (remove) {
+            rows.splice(+remove.dataset.row, 1);
+            if (!rows.length) rows.push(blank());
+            active = rows.length - 1;
+            update();
+            return;
+        }
+        const tile = event.target.closest(".tile");
+        if (!tile) return;
+        const r = +tile.dataset.row;
+        const c = +tile.dataset.col;
+        active = r;
+        if (c < rows[r].word.length) rows[r].colors[c] = (rows[r].colors[c] + 1) % 3;
+        update();
+        kbd.focus({ preventScroll: true });
+    });
+
+    kbd.addEventListener("input", () => {
+        setWord(active, kbd.value);
+        update();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+        const target = event.target;
+        if (target === kbd || target.closest("input, textarea, summary, a")) return;
+        if (/^[a-z]$/i.test(event.key) || event.key === "Backspace") kbd.focus({ preventScroll: true });
+    });
+
+    function enter(word) {
+        const last = rows.length - 1;
+        rows[last] = { word, colors: Array(LEN).fill(0) };
+        active = last;
+        update();
+        kbd.focus({ preventScroll: true });
+    }
+
+    resetBtn.addEventListener("click", () => {
+        rows = [blank()];
+        active = 0;
+        lastKey = null;
+        update();
+        kbd.focus({ preventScroll: true });
+    });
+
+    function update() {
+        normalize();
+        renderGrid();
+        kbd.value = rows[active].word;
+        refresh();
+    }
+
+    function wordButton(word, className) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.textContent = word;
+        button.dataset.word = word;
+        return button;
+    }
+
+    resultsEl.addEventListener("click", event => {
+        const target = event.target.closest("[data-word]");
+        if (target) enter(target.dataset.word);
+        else if (event.target.closest(".show-more")) appendWords();
+    });
 
     function appendWords() {
-        const list = results.querySelector(".word-list");
+        const list = resultsEl.querySelector(".word-list");
+        if (!list) return;
         const fragment = document.createDocumentFragment();
         const end = Math.min(shown + 100, candidates.length);
-        for (; shown < end; shown++) {
-            const word = document.createElement("span");
-            word.className = "word";
-            word.textContent = candidates[shown];
-            fragment.appendChild(word);
-        }
+        for (; shown < end; shown++) fragment.appendChild(wordButton(candidates[shown], "word"));
         list.appendChild(fragment);
-        const button = results.querySelector(".show-more");
-        button.hidden = shown >= candidates.length;
-        button.textContent = `Show more (${candidates.length - shown} remaining)`;
+        const more = resultsEl.querySelector(".show-more");
+        more.hidden = shown >= candidates.length;
+        more.textContent = `Show more (${candidates.length - shown} remaining)`;
     }
 
-    async function showResults(clues) {
-        const currentRequest = ++requestId;
-        candidates = WORDLE_WORDS.filter(word => WordleSolver.matches(word, clues));
+    function group(title, items) {
+        const section = document.createElement("section");
+        section.className = "group";
+        const list = document.createElement("div");
+        list.className = "suggestions";
+        for (const { word, expectedRemaining } of items) {
+            const button = wordButton("", "suggestion");
+            button.dataset.word = word;
+            const name = document.createElement("span");
+            name.className = "sg-word";
+            name.textContent = word;
+            const left = document.createElement("span");
+            left.className = "sg-left";
+            left.textContent = `${expectedRemaining.toFixed(1)} left`;
+            button.append(name, left);
+            list.appendChild(button);
+        }
+        if (title) {
+            const heading = document.createElement("h3");
+            heading.textContent = title;
+            section.appendChild(heading);
+        }
+        section.appendChild(list);
+        return section;
+    }
+
+    async function refresh() {
+        // Only fully entered rows constrain the answer.
+        const constraints = rows.filter(complete).map(row => ({
+            guess: row.word,
+            code: WordleSolver.encodeColors(row.colors)
+        }));
+        const key = JSON.stringify(constraints);
+        if (key === lastKey) return;
+        lastKey = key;
+        const current = ++requestId;
+        candidates = WORDLE_WORDS.filter(word => WordleSolver.matches(word, constraints));
         shown = 0;
-        results.replaceChildren();
-        if (!candidates.length) {
-            const message = document.createElement("p");
-            message.className = "result-note";
-            message.textContent = "No matches in this word list. Check your clues and positions, or try another dictionary.";
-            results.appendChild(message);
+        resultsEl.replaceChildren();
+        const n = candidates.length;
+        countEl.textContent = `${n} matching word${n === 1 ? "" : "s"}`;
+        if (!n) {
+            const note = document.createElement("p");
+            note.className = "note";
+            note.textContent = "Nothing in this word list fits. Check the tile colors, or the word may be missing from the dictionary.";
+            resultsEl.appendChild(note);
             return;
         }
-        const block = document.createElement("div");
-        block.className = "result-block";
-        block.innerHTML = '<h3>Best guesses</h3><p class="ranking-status">Calculating...</p><div class="suggestions"></div><p class="result-note"></p>';
-        results.appendChild(block);
-        const wordsBlock = document.createElement("div");
-        wordsBlock.className = "result-block";
-        wordsBlock.innerHTML = '<h3>All possible words</h3><div class="word-list"></div><button type="button" class="secondary show-more">Show more</button>';
-        results.appendChild(wordsBlock);
-        wordsBlock.querySelector(".show-more").addEventListener("click", appendWords);
-        appendWords();
+        const status = document.createElement("p");
+        status.className = "note";
+        status.textContent = "Calculating suggestions...";
+        resultsEl.appendChild(status);
+
         let best;
         try {
-            best = await WordleSolver.rank(WORDLE_WORDS, candidates, () => requestId === currentRequest);
-        } catch (rankingError) {
-            if (requestId === currentRequest) block.querySelector(".ranking-status").textContent = "Could not calculate suggestions. Try again.";
-            console.error("Could not calculate suggestions:", rankingError);
+            best = await WordleSolver.rank(WORDLE_WORDS, candidates, () => requestId === current);
+        } catch (error) {
+            if (requestId === current) status.textContent = "Could not calculate suggestions.";
+            console.error(error);
             return;
         }
-        if (requestId !== currentRequest) return;
-        block.querySelector(".ranking-status").remove();
-        for (const { word, possible, expectedRemaining } of best.slice(0, 8)) {
-            const item = document.createElement("span");
-            item.className = `suggestion ${possible ? "possible" : "explore"}`;
-            item.textContent = `${word} · ${possible ? "possible answer" : "exploratory"} · ${expectedRemaining.toFixed(1)} left`;
-            block.querySelector(".suggestions").appendChild(item);
+        if (requestId !== current) return;
+        resultsEl.replaceChildren();
+        const possible = best.filter(item => item.possible).slice(0, 6);
+        resultsEl.appendChild(group("", possible));
+        if (n > 2) {
+            const explore = best.filter(item => !item.possible).slice(0, 6);
+            if (explore.length) resultsEl.appendChild(group("Exploratory", explore));
         }
-        block.querySelector(".result-note").textContent =
-            `Average answers left${candidates.length > 300 ? " (sampled estimate)" : ""}. Exploratory guesses may not work in hard mode.`;
-    }
-
-    form.addEventListener("input", update);
-    form.addEventListener("reset", () => {
-        error.textContent = "";
-        showResults({ green: ["", "", "", "", ""], yellowPositions: ["", "", "", "", ""], absent: "" });
-    });
-    form.addEventListener("submit", event => event.preventDefault());
-    function update() {
-        const inputs = [...greenInputs, ...yellowInputs, absentLetters];
-        for (const input of inputs) {
-            if (!/^[a-z\s,]*$/i.test(input.value)) {
-                error.textContent = "Use letters, spaces, and commas only.";
-                requestId++;
-                return;
-            }
-        }
-        const letters = input => input.value.toLowerCase().replace(/[\s,]/g, "");
-        const clues = {
-            green: greenInputs.map(letters),
-            yellowPositions: Array.from({ length: 5 }, (_, position) =>
-                Array.from(yellowRows.children, row => letters(row.querySelectorAll("input")[position])).join("")
-            ),
-            absent: letters(absentLetters)
-        };
-        const known = clues.green.join("") + clues.yellowPositions.join("");
-        const overlap = [...new Set(clues.absent)].filter(letter => known.includes(letter));
-        if (overlap.length) {
-            error.textContent = `${overlap.join(", ").toUpperCase()} appears in both known and absent letters. Remove it from absent letters; a gray duplicate doesn't mean the letter is absent.`;
-            requestId++;
-            return;
-        }
-        error.textContent = "";
-        showResults(clues);
+        const all = document.createElement("details");
+        all.className = "all-words";
+        all.innerHTML = '<summary>All matching words</summary><div class="word-list"></div><button type="button" class="secondary show-more">Show more</button>';
+        resultsEl.appendChild(all);
+        appendWords();
     }
 
     if (typeof WORDLE_WORDS === "undefined" || !WORDLE_WORDS.length) {
-        results.textContent = "The word list could not be loaded. Please reload the page.";
-        document.getElementById("reset").disabled = true;
+        resultsEl.textContent = "The word list could not be loaded. Please reload the page.";
+        resetBtn.disabled = true;
         return;
     }
-    showResults({ green: ["", "", "", "", ""], yellowPositions: ["", "", "", "", ""], absent: "" });
+    update();
+    kbd.focus({ preventScroll: true });
 })();
