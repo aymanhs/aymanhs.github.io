@@ -127,17 +127,215 @@ function evaluate(code, inputData = '', inputsMap = {}) {
 // Test Suite
 const runner = new TestRunner();
 
-function runProgramWithEngine(code, engine) {
+function runProgramWithEngine(code, engine, inputData = '', inputsMap = {}) {
     const ast = new Parser(new Lexer(code).tokenize()).parse();
     const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
     if (engine === 'interpreter') {
-        const interpreter = new Interpreter(null, null, consoleElement, null, '', null, {});
+        const interpreter = new Interpreter(null, null, consoleElement, null, inputData, null, inputsMap);
         interpreter.run(ast);
         return interpreter.globalEnv;
     }
-    const vm = new VM(null, null, consoleElement, null, '', null, {});
+    const vm = new VM(null, null, consoleElement, null, inputData, null, inputsMap);
     vm.run(new Compiler().compile(ast));
     return vm.globals;
+}
+
+for (const engine of ['interpreter', 'vm']) {
+    runner.test(`Points: equality and map/set keys (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            a = Point(2, 3)
+            b = Point(2, 3)
+            different = Point(3, 2)
+            equal = a == b
+            unequal = a != different
+            coordX = a.x
+            coordY = a["y"]
+            listHas = b in [a]
+            array = [a, b]
+            arrayHas = array.contains(Point(2, 3))
+            arrayIndex = array.indexOf(Point(2, 3))
+            arrayCount = array.count(Point(2, 3))
+            unique = len(array.union([Point(2, 3)]))
+            array.remove(Point(2, 3))
+            remaining = len(array)
+            gridCount = Grid([[a, different]]).count(b)
+            union = Set([a]).union(Set([b, different]))
+            unionSize = len(union)
+            pairMap = Map([[a, 1], [b, 2]])
+            pairMapCount = len(pairMap)
+            pairMapValue = pairMap[a]
+            m = {}
+            m[a] = "first"
+            m[b] = "updated"
+            m["Point(2, 3)"] = "string"
+            value = m[Point(2, 3)]
+            exists = Point(2, 3) in m
+            count = len(m)
+            removed = remove(m, b)
+            missing = Point(2, 3) in m
+            s = Set([a, b, different])
+            setSize = len(s)
+            setFound = Point(2, 3) in s
+            s.remove(b)
+            setRemoved = not (a in s)
+            defaults = Map([], 0)
+            defaults[a] += 1
+            defaultValue = defaults[b]
+            counter = Counter()
+            counter.add(a)
+            counter.add(b)
+            counterCount = counter.get(Point(2, 3))
+        `, engine);
+        for (const name of ['equal', 'unequal', 'listHas', 'exists', 'removed', 'setFound', 'setRemoved']) {
+            assertEqual(env.get(name), true);
+        }
+        assertEqual(env.get('arrayHas'), true);
+        assertEqual(env.get('arrayIndex'), 0);
+        assertEqual(env.get('arrayCount'), 2);
+        assertEqual(env.get('unique'), 1);
+        assertEqual(env.get('remaining'), 1);
+        assertEqual(env.get('gridCount'), 1);
+        assertEqual(env.get('unionSize'), 2);
+        assertEqual(env.get('pairMapCount'), 1);
+        assertEqual(env.get('pairMapValue'), 2);
+        assertEqual(env.get('coordX'), 2);
+        assertEqual(env.get('coordY'), 3);
+        assertEqual(env.get('value'), 'updated');
+        assertEqual(env.get('count'), 2);
+        assertEqual(env.get('missing'), false);
+        assertEqual(env.get('setSize'), 2);
+        assertEqual(env.get('defaultValue'), 1);
+        assertEqual(env.get('counterCount'), 2);
+    });
+
+    runner.test(`Points: reject invalid or mutable coordinates (${engine})`, () => {
+        for (const [code, message] of [
+            ['Point("2", 3)', 'requires two finite numbers'],
+            ['Point(1)', 'requires two finite numbers'],
+            ['p = Point(1, 2)\np.x = 9', 'immutable'],
+            ['p = Point(1, 2)\np["y"] = 9', 'immutable']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Points: distances and unbounded neighbors (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            p = Point(0, 0)
+            q = Point(3, 4)
+            manhattan = p.manhattan(q)
+            distance = p.distance(q)
+            fractional = Point(-0.5, 1).manhattan(Point(1, -1))
+            zero = p.distance(Point(0, 0))
+            boundMethod = q["distance"]
+            boundDistance = boundMethod(p)
+            four = p.neighbors4()
+            eight = p.neighbors8()
+            neighborsAreKeys = Point(-1, -1) in Set(eight)
+            originalX = p.x
+            originalY = p.y
+        `, engine);
+        assertEqual(env.get('manhattan'), 7);
+        assertEqual(env.get('distance'), 5);
+        assertEqual(env.get('fractional'), 3.5);
+        assertEqual(env.get('zero'), 0);
+        assertEqual(env.get('boundDistance'), 5);
+        assertArrayEqual(env.get('four').map(p => [p.x, p.y]), [[0, -1], [-1, 0], [1, 0], [0, 1]]);
+        assertArrayEqual(env.get('eight').map(p => [p.x, p.y]), [
+            [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]
+        ]);
+        assertEqual(env.get('neighborsAreKeys'), true);
+        assertEqual(env.get('originalX'), 0);
+        assertEqual(env.get('originalY'), 0);
+    });
+
+    runner.test(`Points: distance methods require another Point (${engine})`, () => {
+        for (const code of ['Point(0, 0).manhattan()', 'Point(0, 0).distance([1, 2])']) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.includes('requires a Point'), `Expected Point error for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Grid: rectangular views and transforms (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            g = Grid([[1, 2, 3], [4, 5, 6]])
+            g.diags = true
+            g.cellSize = 12
+            g.colorMap = {"1": "red"}
+            rows = g.rows()
+            columns = g.columns()
+            t = g.transpose()
+            cw = g.rotateCW()
+            ccw = g.rotateCCW()
+            transposed = t.rows()
+            clockwise = cw.rows()
+            counterclockwise = ccw.rows()
+            roundTrip = cw.rotateCW().rotateCW().rotateCW().rows()
+            t.set(0, 0, 99)
+            rows[0][1] = 88
+            t.colorMap["1"] = "blue"
+            original = g.rows()
+            originalColor = g.colorMap["1"]
+            diags = t.diags
+            cellSize = t.cellSize
+        `, engine);
+        assertArrayEqual(env.get('columns'), [[1, 4], [2, 5], [3, 6]]);
+        assertArrayEqual(env.get('transposed'), [[1, 4], [2, 5], [3, 6]]);
+        assertArrayEqual(env.get('clockwise'), [[4, 1], [5, 2], [6, 3]]);
+        assertArrayEqual(env.get('counterclockwise'), [[3, 6], [2, 5], [1, 4]]);
+        assertArrayEqual(env.get('roundTrip'), [[1, 2, 3], [4, 5, 6]]);
+        assertArrayEqual(env.get('original'), [[1, 2, 3], [4, 5, 6]]);
+        assertEqual(env.get('originalColor'), 'red');
+        assertEqual(env.get('diags'), true);
+        assertEqual(env.get('cellSize'), 12);
+    });
+
+    runner.test(`Grid: invalid transform dimensions fail (${engine})`, () => {
+        for (const [code, message] of [
+            ['Grid([[1, 2], [3]]).transpose()', 'rectangular rows'],
+            ['Grid([[]]).rotateCW()', 'no columns']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Input lines: map active and named input (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            raw = input_lines()
+            numbers = input_lines(int)
+            names = input_lines("named")
+            namedNumbers = input_lines("named", int)
+            alternate = input_lines(int, "named")
+            trimmed = input_lines(func(line) { return substr(line, 1) })
+            calls = 0
+            mapped = input_lines(func(line) { calls += 1 return line })
+        `, engine, '12\n\n34\n', { named: '5\n6\n' });
+        assertArrayEqual(env.get('raw'), ['12', '34']);
+        assertArrayEqual(env.get('numbers'), [12, 34]);
+        assertArrayEqual(env.get('names'), ['5', '6']);
+        assertArrayEqual(env.get('namedNumbers'), [5, 6]);
+        assertArrayEqual(env.get('alternate'), [5, 6]);
+        assertArrayEqual(env.get('trimmed'), ['2', '4']);
+        assertArrayEqual(env.get('mapped'), ['12', '34']);
+        assertEqual(env.get('calls'), 2);
+    });
+
+    runner.test(`Input lines: mapper failures propagate (${engine})`, () => {
+        for (const [code, message] of [
+            ['input_lines(42)', 'filename must be a string'],
+            ['input_lines("named", 42)', 'mapper must be a function'],
+            ['input_lines(func(line) { assert(false, "bad line") })', 'bad line']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine, 'line'); } catch (caught) { error = caught; }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
 }
 
 for (const engine of ['interpreter', 'vm']) {

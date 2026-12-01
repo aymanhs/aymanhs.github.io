@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey;
+var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, indexOfValue, containsValue, valueSet, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -14,11 +14,18 @@ if (typeof module !== 'undefined' && module.exports) {
         const gridlang = require('./gridlang.js');
         GridLangError = gridlang.GridLangError;
         GridObject = gridlang.GridObject;
+        PointObject = gridlang.PointObject;
+        PointMap = gridlang.PointMap;
+        equalValues = gridlang.equalValues;
+        indexOfValue = gridlang.indexOfValue;
+        containsValue = gridlang.containsValue;
+        valueSet = gridlang.valueSet;
         CollectionObject = gridlang.CollectionObject;
         SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
         sortCollection = gridlang.sortCollection;
         removeMapKey = gridlang.removeMapKey;
+        inputLines = gridlang.inputLines;
     } catch (e) {
         // GridLangError not available, define it
         class GridLangErrorLocal extends Error {
@@ -37,11 +44,18 @@ if (typeof module !== 'undefined' && module.exports) {
     OpCode = window.OpCode;
     GridLangError = window.GridLangError;
     GridObject = window.GridObject;
+    PointObject = window.PointObject;
+    PointMap = window.PointMap;
+    equalValues = window.equalValues;
+    indexOfValue = window.indexOfValue;
+    containsValue = window.containsValue;
+    valueSet = window.valueSet;
     CollectionObject = window.CollectionObject;
     SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
     sortCollection = window.sortCollection;
     removeMapKey = window.removeMapKey;
+    inputLines = window.inputLines;
 }
 
 // ChainedMap - a Map with a parent for fallback lookup (lexical scoping)
@@ -300,7 +314,7 @@ class VM {
 
         this.globals.set('count', (arr, val) => {
             if (Array.isArray(arr)) {
-                return arr.filter(x => x === val).length;
+                return arr.filter(x => equalValues(x, val)).length;
             }
             return 0;
         });
@@ -313,21 +327,21 @@ class VM {
 
         this.globals.set('diff', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            const set2 = new Set(arr2);
+            const set2 = valueSet(arr2);
             return arr1.filter(x => !set2.has(x));
         });
 
         this.globals.set('intersect', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            const set2 = new Set(arr2);
+            const set2 = valueSet(arr2);
             // Unique intersection
-            const set1 = new Set(arr1);
-            return [...set1].filter(x => set2.has(x));
+            const set1 = valueSet(arr1);
+            return [...set1.keys()].filter(x => set2.has(x));
         });
 
         this.globals.set('union', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            return [...new Set([...arr1, ...arr2])];
+            return [...valueSet([...arr1, ...arr2]).keys()];
         });
 
         // Type conversion functions
@@ -442,13 +456,14 @@ class VM {
             if (typeof strOrArr === 'string') {
                 return strOrArr.includes(item);
             } else if (Array.isArray(strOrArr)) {
-                return strOrArr.includes(item);
+                return containsValue(strOrArr, item);
             }
             return false;
         });
 
         this.globals.set('index_of', (strOrArr, item) => {
-            if (typeof strOrArr === 'string' || Array.isArray(strOrArr)) {
+            if (Array.isArray(strOrArr)) return indexOfValue(strOrArr, item);
+            if (typeof strOrArr === 'string') {
                 return strOrArr.indexOf(item);
             }
             return -1;
@@ -660,10 +675,8 @@ class VM {
             return data;
         });
 
-        this.globals.set('input_lines', (filename = null) => {
-            const data = filename ? (this.inputsMap[filename] || '') : this.inputData;
-            return data.split('\n').filter(line => line.length > 0);
-        });
+        this.globals.set('input_lines', (first = null, second = null) =>
+            inputLines(this.inputData, this.inputsMap, first, second));
 
         this.globals.set('input_grid', (type = 'char', separator = null, filename = null) => {
             const data = filename ? (this.inputsMap[filename] || '') : this.inputData;
@@ -1137,13 +1150,13 @@ class VM {
                 
                 case OpCode.EQ: {
                     const b = stack.pop();
-                    stack.push(stack.pop() === b);
+                    stack.push(equalValues(stack.pop(), b));
                     break;
                 }
                 
                 case OpCode.NEQ: {
                     const b = stack.pop();
-                    stack.push(stack.pop() !== b);
+                    stack.push(!equalValues(stack.pop(), b));
                     break;
                 }
                 
@@ -1179,7 +1192,7 @@ class VM {
                     } else if (container instanceof SetObject) {
                         stack.push(container.has(item));
                     } else if (Array.isArray(container)) {
-                        stack.push(container.includes(item));
+                        stack.push(containsValue(container, item));
                     } else if (typeof container === 'string') {
                         stack.push(container.includes(String(item)));
                     } else {
@@ -1244,7 +1257,7 @@ class VM {
                         pairs[i] = [key, value];
                     }
                     // Build map in reverse order (since we popped in reverse)
-                    const map = new Map();
+                    const map = new PointMap();
                     for (let i = count - 1; i >= 0; i--) {
                         map.set(pairs[i][0], pairs[i][1]);
                     }
@@ -1255,7 +1268,9 @@ class VM {
                 case OpCode.INDEX: {
                     const index = stack.pop();
                     const obj = stack.pop();
-                    if (obj instanceof CollectionObject) {
+                    if (obj instanceof PointObject && typeof obj.member(index) === 'function') {
+                        stack.push(obj.member(index));
+                    } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(index));
                     } else if (Array.isArray(obj)) {
                         stack.push(obj[index]);
@@ -1275,7 +1290,9 @@ class VM {
                     const value = stack.pop();
                     const index = stack.pop();
                     const obj = stack.pop();
-                    if (obj instanceof CollectionObject) {
+                    if (obj instanceof PointObject) {
+                        throw new Error('Point coordinates are immutable');
+                    } else if (obj instanceof CollectionObject) {
                         throw new Error('Cannot assign collection members');
                     } else if (Array.isArray(obj)) {
                         obj[index] = value;
@@ -1295,7 +1312,9 @@ class VM {
                     const member = this.chunk.names[idx];
                     const obj = stack.pop();
                     
-                    if (obj instanceof CollectionObject) {
+                    if (obj instanceof PointObject) {
+                        stack.push(obj.member(member));
+                    } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(member));
                     } else if (obj instanceof Map) {
                         stack.push(obj.get(member));
@@ -1304,7 +1323,7 @@ class VM {
                         // Special case: arr.remove(val) removes by VALUE (different from global remove function)
                         if (member === 'remove') {
                             stack.push((val) => {
-                                const idx = obj.indexOf(val);
+                                const idx = indexOfValue(obj, val);
                                 if (idx !== -1) {
                                     obj.splice(idx, 1);
                                 }
@@ -1364,7 +1383,9 @@ class VM {
                     const obj = stack.pop();
                     const value = stack.pop();
                     
-                    if (obj instanceof CollectionObject) {
+                    if (obj instanceof PointObject) {
+                        throw new Error('Point coordinates are immutable');
+                    } else if (obj instanceof CollectionObject) {
                         throw new Error('Cannot assign collection members');
                     } else if (obj instanceof Map) {
                         obj.set(member, value);

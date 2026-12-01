@@ -22,6 +22,124 @@ class GridLangError extends Error {
 }
 
 // ============= COLLECTIONS =============
+class PointObject {
+    constructor(x, y) {
+        if (typeof x !== 'number' || !Number.isFinite(x) ||
+            typeof y !== 'number' || !Number.isFinite(y)) {
+            throw new Error('Point() requires two finite numbers');
+        }
+        this.x = x;
+        this.y = y;
+        Object.freeze(this);
+    }
+
+    toString() { return `Point(${this.x}, ${this.y})`; }
+
+    manhattan(other) {
+        if (!(other instanceof PointObject)) throw new Error('Point.manhattan() requires a Point');
+        return Math.abs(this.x - other.x) + Math.abs(this.y - other.y);
+    }
+
+    distance(other) {
+        if (!(other instanceof PointObject)) throw new Error('Point.distance() requires a Point');
+        return Math.hypot(this.x - other.x, this.y - other.y);
+    }
+
+    neighbors4() {
+        return [[0, -1], [-1, 0], [1, 0], [0, 1]]
+            .map(([dx, dy]) => new PointObject(this.x + dx, this.y + dy));
+    }
+
+    neighbors8() {
+        return [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+            .map(([dx, dy]) => new PointObject(this.x + dx, this.y + dy));
+    }
+
+    member(name) {
+        switch (name) {
+            case 'x': case 'y': return this[name];
+            case 'manhattan': case 'distance': case 'neighbors4': case 'neighbors8':
+                return this[name].bind(this);
+            default: return null;
+        }
+    }
+}
+
+function equalValues(a, b) {
+    if (a instanceof PointObject && b instanceof PointObject) {
+        return a.x === b.x && a.y === b.y;
+    }
+    return a === b;
+}
+
+class PointMap extends Map {
+    #points = new Map();
+
+    has(key) {
+        if (key instanceof PointObject) {
+            return this.#points.get(key.x)?.has(key.y) ?? false;
+        }
+        return super.has(key);
+    }
+
+    get(key) {
+        if (key instanceof PointObject) {
+            const point = this.#points.get(key.x)?.get(key.y);
+            return point === undefined ? undefined : super.get(point);
+        }
+        return super.get(key);
+    }
+
+    set(key, value) {
+        if (key instanceof PointObject) {
+            let column = this.#points.get(key.x);
+            if (!column) {
+                column = new Map();
+                this.#points.set(key.x, column);
+            }
+            if (column.has(key.y)) {
+                key = column.get(key.y);
+            } else {
+                column.set(key.y, key);
+            }
+        }
+        return super.set(key, value);
+    }
+
+    delete(key) {
+        if (key instanceof PointObject) {
+            const column = this.#points.get(key.x);
+            if (!column || !column.has(key.y)) return false;
+            const point = column.get(key.y);
+            column.delete(key.y);
+            if (column.size === 0) this.#points.delete(key.x);
+            return super.delete(point);
+        }
+        return super.delete(key);
+    }
+
+    clear() {
+        super.clear();
+        this.#points.clear();
+    }
+}
+
+function indexOfValue(array, value) {
+    return value instanceof PointObject
+        ? array.findIndex(item => equalValues(item, value))
+        : array.indexOf(value);
+}
+
+function containsValue(array, value) {
+    return value instanceof PointObject ? indexOfValue(array, value) !== -1 : array.includes(value);
+}
+
+function valueSet(values) {
+    const result = new PointMap();
+    for (const value of values) result.set(value, true);
+    return result;
+}
+
 class CollectionObject {
     member(name) {
         return this.constructor.members.includes(name) ? this[name].bind(this) : null;
@@ -30,7 +148,7 @@ class CollectionObject {
 
 class SetObject extends CollectionObject {
     static members = ['add', 'remove', 'has', 'size', 'isEmpty', 'clear', 'values', 'union', 'intersect', 'diff'];
-    #values = new Map();
+    #values = new PointMap();
 
     constructor(values = []) {
         super();
@@ -78,7 +196,7 @@ function requireCollectionValue(value) {
 
 class CounterObject extends CollectionObject {
     static members = ['add', 'get', 'mostCommon', 'leastCommon', 'entries', 'size', 'isEmpty', 'clear'];
-    #counts = new Map();
+    #counts = new PointMap();
 
     add(key, amount = 1) {
         if (!Number.isSafeInteger(amount) || amount <= 0) {
@@ -269,6 +387,7 @@ const collectionBuiltins = {
     Queue: () => new QueueObject(),
     Deque: () => new DequeObject(),
     PriorityQueue: () => new PriorityQueueObject(),
+    Point: (x, y) => new PointObject(x, y),
     Set: (values = []) => new SetObject(values),
     Map: (...args) => mapFromPairs(...args)
 };
@@ -280,7 +399,21 @@ function removeMapKey(map, args) {
     return map.delete(args[0]);
 }
 
-class DefaultMap extends Map {
+function inputLines(inputData, inputsMap, first = null, second = null) {
+    const mapper = typeof first === 'function' ? first : second;
+    const filename = typeof first === 'function' ? second : first;
+    if (filename !== null && typeof filename !== 'string') {
+        throw new Error('input_lines() filename must be a string');
+    }
+    if (mapper !== null && typeof mapper !== 'function') {
+        throw new Error('input_lines() mapper must be a function');
+    }
+    const data = filename ? (inputsMap[filename] || '') : inputData;
+    const lines = data.split('\n').filter(line => line.length > 0);
+    return mapper ? lines.map(line => mapper(line)) : lines;
+}
+
+class DefaultMap extends PointMap {
     #defaultValue;
 
     constructor(defaultValue) {
@@ -306,7 +439,7 @@ function mapFromPairs(pairs = [], ...defaults) {
     if (defaults.length > 1) {
         throw new Error('Map() accepts at most one default value');
     }
-    const result = defaults.length ? new DefaultMap(defaults[0]) : new Map();
+    const result = defaults.length ? new DefaultMap(defaults[0]) : new PointMap();
     for (const pair of pairs) {
         if (!Array.isArray(pair) || pair.length !== 2) {
             throw new Error('Map() requires each entry to be a [key, value] pair');
@@ -431,13 +564,46 @@ class GridObject {
         let total = 0;
         for (let y = 0; y < this.height; y++) {
             for (let x = 0; x < this.width; x++) {
-                if (this.data[y][x] === value) {
+                if (equalValues(this.data[y][x], value)) {
                     total++;
                 }
             }
         }
         return total;
     }
+
+    #validateRows() {
+        if (this.data.some(row => !Array.isArray(row) || row.length !== this.width)) {
+            throw new GridLangError('Grid operation requires rectangular rows', null, null, 'TypeError');
+        }
+    }
+
+    rows() {
+        this.#validateRows();
+        return this.data.map(row => [...row]);
+    }
+
+    columns() {
+        this.#validateRows();
+        return Array.from({ length: this.width }, (_, x) => this.data.map(row => row[x]));
+    }
+
+    #transformed(data) {
+        if (data.length === 0) {
+            throw new GridLangError('Cannot transform a grid with no columns', null, null, 'TypeError');
+        }
+        const grid = new GridObject(data, this.interpreter);
+        grid.diags = this.diags;
+        grid.cellSize = this.cellSize;
+        grid.colorMap = this.colorMap instanceof Map
+            ? mapFromPairs([...this.colorMap.entries()])
+            : { ...this.colorMap };
+        return grid;
+    }
+
+    transpose() { return this.#transformed(this.columns()); }
+    rotateCW() { return this.#transformed(this.columns().map(column => column.reverse())); }
+    rotateCCW() { return this.#transformed(this.columns().reverse()); }
 
     draw() {
         if (!this.interpreter.canvas || !this.interpreter.ctx) {
@@ -526,7 +692,7 @@ class Regex {
         // Check if there are named groups
         if (m.groups && Object.keys(m.groups).length > 0) {
             // Return Map object with named groups
-            const groupMap = new Map();
+            const groupMap = new PointMap();
             for (const [name, value] of Object.entries(m.groups)) {
                 groupMap.set(name, value);
             }
@@ -791,21 +957,21 @@ class Interpreter {
 
         this.globalEnv.set('diff', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            const set2 = new Set(arr2);
+            const set2 = valueSet(arr2);
             return arr1.filter(x => !set2.has(x));
         });
 
         this.globalEnv.set('intersect', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            const set2 = new Set(arr2);
+            const set2 = valueSet(arr2);
             // Unique intersection
-            const set1 = new Set(arr1);
-            return [...set1].filter(x => set2.has(x));
+            const set1 = valueSet(arr1);
+            return [...set1.keys()].filter(x => set2.has(x));
         });
 
         this.globalEnv.set('union', (arr1, arr2) => {
             if (!Array.isArray(arr1) || !Array.isArray(arr2)) return [];
-            return [...new Set([...arr1, ...arr2])];
+            return [...valueSet([...arr1, ...arr2]).keys()];
         });
 
         // Type conversion functions
@@ -910,13 +1076,14 @@ class Interpreter {
             if (typeof strOrArr === 'string') {
                 return strOrArr.includes(item);
             } else if (Array.isArray(strOrArr)) {
-                return strOrArr.includes(item);
+                return containsValue(strOrArr, item);
             }
             return false;
         });
 
         this.globalEnv.set('index_of', (strOrArr, item) => {
-            if (typeof strOrArr === 'string' || Array.isArray(strOrArr)) {
+            if (Array.isArray(strOrArr)) return indexOfValue(strOrArr, item);
+            if (typeof strOrArr === 'string') {
                 return strOrArr.indexOf(item);
             }
             return -1;
@@ -1125,10 +1292,8 @@ class Interpreter {
             return data;
         });
 
-        this.globalEnv.set('input_lines', (filename = null) => {
-            const data = filename ? (this.inputsMap[filename] || '') : this.inputData;
-            return data.split('\n').filter(line => line.length > 0);
-        });
+        this.globalEnv.set('input_lines', (first = null, second = null) =>
+            inputLines(this.inputData, this.inputsMap, first, second));
 
         this.globalEnv.set('input_grid', (type = 'char', separator = null, filename = null) => {
             const data = filename ? (this.inputsMap[filename] || '') : this.inputData;
@@ -1726,7 +1891,9 @@ class Interpreter {
                 const index = this.eval(node.index, env);
                 const val = this.eval(node.value, env);
 
-                if (obj instanceof CollectionObject) {
+                if (obj instanceof PointObject) {
+                    throw new GridLangError('Point coordinates are immutable', node.line, node.col, 'AttributeError');
+                } else if (obj instanceof CollectionObject) {
                     throw new GridLangError('Cannot assign collection members', node.line, node.col, 'AttributeError');
                 } else if (Array.isArray(obj)) {
                     obj[index] = val;
@@ -1741,7 +1908,9 @@ class Interpreter {
                 const property = node.property;
                 const val = this.eval(node.value, env);
 
-                if (obj instanceof CollectionObject) {
+                if (obj instanceof PointObject) {
+                    throw new GridLangError('Point coordinates are immutable', node.line, node.col, 'AttributeError');
+                } else if (obj instanceof CollectionObject) {
                     throw new GridLangError('Cannot assign collection members', node.line, node.col, 'AttributeError');
                 } else if (obj instanceof Map) {
                     obj.set(property, val);
@@ -1800,7 +1969,9 @@ class Interpreter {
                 const obj = this.eval(node.object, env);
                 const index = this.eval(node.index, env);
 
-                if (obj instanceof CollectionObject) {
+                if (obj instanceof PointObject && typeof obj.member(index) === 'function') {
+                    return obj.member(index);
+                } else if (obj instanceof CollectionObject) {
                     return obj.member(index);
                 } else if (Array.isArray(obj)) {
                     return obj[index];
@@ -1819,6 +1990,9 @@ class Interpreter {
                 const obj = this.eval(node.object, env);
                 const property = node.property;
 
+                if (obj instanceof PointObject) {
+                    return obj.member(property);
+                }
                 if (obj instanceof CollectionObject) {
                     return obj.member(property);
                 }
@@ -1876,7 +2050,7 @@ class Interpreter {
                             return (index, item) => { obj.splice(index, 0, item); return null; };
                         case 'remove':
                             return (item) => {
-                                const idx = obj.indexOf(item);
+                                const idx = indexOfValue(obj, item);
                                 if (idx !== -1) obj.splice(idx, 1);
                                 return null;
                             };
@@ -1907,7 +2081,7 @@ class Interpreter {
                         case 'join':
                             return (sep) => obj.join(String(sep));
                         case 'indexOf':
-                            return (item) => obj.indexOf(item);
+                            return (item) => indexOfValue(obj, item);
                         case 'merge':
                             return (other) => {
                                 if (!Array.isArray(other)) return [...obj];
@@ -1916,20 +2090,20 @@ class Interpreter {
                         case 'diff':
                             return (other) => {
                                 if (!Array.isArray(other)) return [...obj];
-                                const set2 = new Set(other);
+                                const set2 = valueSet(other);
                                 return obj.filter(x => !set2.has(x));
                             };
                         case 'intersect':
                             return (other) => {
                                 if (!Array.isArray(other)) return [];
-                                const set2 = new Set(other);
-                                const set1 = new Set(obj);
-                                return [...set1].filter(x => set2.has(x));
+                                const set2 = valueSet(other);
+                                const set1 = valueSet(obj);
+                                return [...set1.keys()].filter(x => set2.has(x));
                             };
                         case 'union':
                             return (other) => {
                                 if (!Array.isArray(other)) return [...obj];
-                                return [...new Set([...obj, ...other])];
+                                return [...valueSet([...obj, ...other]).keys()];
                             };
                         case 'removeAt':
                             return (index) => {
@@ -1938,9 +2112,9 @@ class Interpreter {
                                 return removed.length > 0 ? removed[0] : null;
                             };
                         case 'contains':
-                            return (item) => obj.includes(item);
+                            return (item) => containsValue(obj, item);
                         case 'count':
-                            return (item) => obj.filter(x => x === item).length;
+                            return (item) => obj.filter(x => equalValues(x, item)).length;
                         case 'length':
                             return obj.length;
                         // Higher-order methods
@@ -2014,6 +2188,16 @@ class Interpreter {
                             return (predicate) => obj.find(predicate);
                         case 'count':
                             return (value) => obj.count(value);
+                        case 'rows':
+                            return () => obj.rows();
+                        case 'columns':
+                            return () => obj.columns();
+                        case 'transpose':
+                            return () => obj.transpose();
+                        case 'rotateCW':
+                            return () => obj.rotateCW();
+                        case 'rotateCCW':
+                            return () => obj.rotateCCW();
                         case 'draw':
                             return () => obj.draw();
                     }
@@ -2089,7 +2273,7 @@ class Interpreter {
                 return node.elements.map(el => this.eval(el, env));
 
             case 'Map': {
-                const map = new Map();
+                const map = new PointMap();
                 for (const entry of node.entries) {
                     const value = this.eval(entry.value, env);
                     map.set(entry.key, value);
@@ -2125,8 +2309,8 @@ class Interpreter {
             case '/': return left / right;
             case '%': return left % right;
             case '**': return Math.pow(left, right);
-            case '==': return left === right;
-            case '!=': return left !== right;
+            case '==': return equalValues(left, right);
+            case '!=': return !equalValues(left, right);
             case '<': return left < right;
             case '<=': return left <= right;
             case '>': return left > right;
@@ -2137,7 +2321,7 @@ class Interpreter {
                 } else if (right instanceof SetObject) {
                     return right.has(left);
                 } else if (Array.isArray(right)) {
-                    return right.includes(left);
+                    return containsValue(right, left);
                 } else if (typeof right === 'string') {
                     return right.includes(String(left));
                 }
@@ -2167,17 +2351,24 @@ class Interpreter {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { Interpreter, GridLangError, Regex, GridObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey };
+    module.exports = { Interpreter, GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, indexOfValue, containsValue, valueSet, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.Interpreter = Interpreter;
     window.GridLangError = GridLangError;
     window.Regex = Regex;
     window.GridObject = GridObject;
+    window.PointObject = PointObject;
+    window.PointMap = PointMap;
+    window.equalValues = equalValues;
+    window.indexOfValue = indexOfValue;
+    window.containsValue = containsValue;
+    window.valueSet = valueSet;
     window.CollectionObject = CollectionObject;
     window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;
     window.sortCollection = sortCollection;
     window.removeMapKey = removeMapKey;
+    window.inputLines = inputLines;
 }
 

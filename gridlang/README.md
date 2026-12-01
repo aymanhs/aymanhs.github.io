@@ -12,6 +12,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 ✅ **Maps/Objects** - JS-style: `{x: 10, y: 20}` with dot notation  
 ✅ **Collections** - Set, counter, stack, queue, deque, and priority queue<br>
 ✅ **Grid object** - For 2D grids with visualization and pathfinding helpers  
+✅ **Point coordinates** - Immutable value-based keys for maps and sets<br>
 ✅ **Template strings** - Python f-strings: `f"Hello {name}!"`  
 ✅ **Functions** - With recursion support  
 ✅ **Control flow** - `if/elsif/else`, `for`, `while`  
@@ -135,6 +136,22 @@ Neighbors are in bounds and orthogonal by default; set `grid.diags = true` to
 include diagonals. In the browser, set `grid.colorMap` and `grid.cellSize`,
 then call `grid.draw()` to visualize its values.
 
+For rectangular grids, `grid.rows()` and `grid.columns()` return arrays of
+copied rows or columns. `grid.transpose()`, `grid.rotateCW()`, and
+`grid.rotateCCW()` return new grids, leaving the original unchanged:
+
+```go
+grid = Grid([[1, 2, 3], [4, 5, 6]])
+print(grid.columns())         # [[1, 4], [2, 5], [3, 6]]
+print(grid.transpose().rows())  # [[1, 4], [2, 5], [3, 6]]
+print(grid.rotateCW().rows())   # [[4, 1], [5, 2], [6, 3]]
+print(grid.rotateCCW().rows())  # [[3, 6], [2, 5], [1, 4]]
+```
+
+Rows and columns are copied; nested cell values are shared. Transformed grids
+retain `diags`, `cellSize`, and a copy of `colorMap`. These helpers require
+rectangular rows, and transforms require at least one column.
+
 ### Sample: count and rank values
 
 ```go
@@ -156,7 +173,7 @@ returns the new count. `mostCommon(n)` and `leastCommon(n)` return up to `n`
 highest count first. Ties keep the order in which values were first added.
 `n` must be a non-negative integer. `size()` counts distinct values;
 `isEmpty()` and `clear()` are also available. Keys use value equality for
-numbers, strings, booleans, and null; arrays and maps are compared by identity.
+numbers, strings, booleans, null, and points; arrays and maps compare by identity.
 
 ### Sample: track visited values
 
@@ -179,13 +196,50 @@ new array, and `size()` or `len(set)` for its size. `isEmpty()` and `clear()`
 are also available. `union`, `intersect`, and `diff` take another set and
 return a new set without changing either input.
 
-Sets use map-key equality: primitive values compare by value, but arrays and
-maps compare by identity, not contents. For coordinates, use a consistent
-string such as `f"{x},{y}"` if separately created coordinates should match.
+Sets use map-key equality: primitive values and `Point` coordinates compare by
+value, but arrays and maps compare by identity, not contents.
 Sets retain insertion order; removing and re-adding a value puts it at the
 end. Set algebra preserves the left set's order, with new union values
 appended in the right set's order. `for value in set` iterates a snapshot in
 that order; `for i, value in set` also supplies an index.
+
+### Sample: coordinate keys
+
+`Point(x, y)` creates an immutable coordinate. Two points with the same finite
+numeric coordinates compare equal, even when created separately:
+
+```go
+visited = Set()
+visited.add(Point(2, 3))
+print(Point(2, 3) in visited)  # true
+
+distance = Map([], 0)
+distance[Point(2, 3)] = 7
+print(distance[Point(2, 3)])  # 7
+p = Point(2, 3)
+print(p.x, p.y)               # 2 3
+```
+
+Point keys work in ordinary and default maps, sets, and counters. Coordinates
+are read-only; create another `Point` to change them. Ordinary array and map
+keys still compare by identity, so use `Point` rather than `[x, y]` as a
+coordinate key.
+
+Points also provide distance and neighbor methods:
+
+```go
+p = Point(0, 0)
+q = Point(3, 4)
+print(p.manhattan(q))  # 7
+print(p.distance(q))   # 5 (Euclidean distance)
+print(p.neighbors4())  # [Point(0, -1), Point(-1, 0), Point(1, 0), Point(0, 1)]
+print(p.neighbors8())  # also includes the four diagonal neighbors
+```
+
+`neighbors4()` returns up, left, right, and down; `neighbors8()` returns all
+eight neighbors in row order, from top left to bottom right. Each neighbor is
+a new Point one unit away on each relevant axis. These methods do not check
+grid bounds; use `grid.inBounds(point.x, point.y)` when needed.
 
 ### Sample: stacks, queues, and priorities
 
@@ -308,6 +362,17 @@ be added in the panel and read with e.g. `input_lines("test")`; numeric grids
 can use `input_grid("int")`. In the CLI, the optional input-file argument is
 read line by line with `input()` instead; use `read_file(path)` to read a
 whole file. See [multi-input examples](examples/multi-input.md).
+
+Optionally transform each non-empty line while reading:
+
+```go
+numbers = input_lines(int)
+suffixes = input_lines(func(line) { return substr(line, 5) })
+namedNumbers = input_lines("test", int)
+```
+
+For named input, `input_lines(int, "test")` also works. The mapper receives
+one line and its result is placed in the returned array; errors propagate.
 
 ## Language Reference
 
@@ -906,6 +971,8 @@ input_string()                        # Get raw input as string (from active inp
 input_string("filename")              # Get raw input from named input file
 input_lines()                         # Split input into line array (from active input)
 input_lines("filename")               # Split named input into line array
+input_lines(int)                      # Transform each line of active input
+input_lines("filename", int)          # Transform each line of named input
 input_grid()                          # Parse as 2D character grid (from active input)
 input_grid("int")                     # Parse as 2D integer grid (auto-detect separator)
 input_grid("float", ",")              # Parse as 2D float grid with comma separator

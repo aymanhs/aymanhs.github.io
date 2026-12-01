@@ -298,6 +298,16 @@ const builtinFunctions = {
     ],
     "Collections": [
         { name: "Set(values)", desc: "Create a set from an optional array. Use add, remove, has, values, union, intersect, diff, size, isEmpty, and clear." },
+        { name: "Point(x, y)", desc: "Immutable coordinate with value equality; use as a map key or set value." },
+        { name: "point.manhattan(other)", desc: "Return Manhattan distance to another Point." },
+        { name: "point.distance(other)", desc: "Return Euclidean distance to another Point." },
+        { name: "point.neighbors4()", desc: "Return four unbounded orthogonal neighboring Points." },
+        { name: "point.neighbors8()", desc: "Return eight unbounded neighboring Points, including diagonals." },
+        { name: "grid.rows()", desc: "Return copies of the grid's rows." },
+        { name: "grid.columns()", desc: "Return copies of the grid's columns." },
+        { name: "grid.transpose()", desc: "Return a new transposed Grid." },
+        { name: "grid.rotateCW()", desc: "Return a new Grid rotated 90 degrees clockwise." },
+        { name: "grid.rotateCCW()", desc: "Return a new Grid rotated 90 degrees counterclockwise." },
         { name: "Counter()", desc: "Count values with add(value, amount=1) and get(value). Missing values have count 0." },
         { name: "counter.mostCommon(n)", desc: "Return up to n [value, count] pairs, highest count first. Omit n for all." },
         { name: "counter.leastCommon(n)", desc: "Return up to n [value, count] pairs, lowest count first. Omit n for all." },
@@ -372,7 +382,7 @@ const builtinFunctions = {
     ],
     "Input Data": [
         { name: "input_string(filename=null)", desc: "Get raw input data as string. If filename is provided, reads from that named input, otherwise reads from active input." },
-        { name: "input_lines(filename=null)", desc: "Get input as array of lines. If filename is provided, reads from that named input." },
+        { name: "input_lines(filename=null, mapper=null)", desc: "Get non-empty lines, optionally mapping each. Also accepts input_lines(mapper) or input_lines(mapper, filename)." },
         { name: "input_grid(type='int', separator=auto, filename=null)", desc: "Parse input as 2D grid. type: 'int', 'float', 'char', or 'string'. Auto-detects separator (space/comma/tabs). If filename is provided, reads from that named input." },
     ],
     "Operators": [
@@ -1379,7 +1389,7 @@ function jumpToLine(lineNumber) {
 // Override Prism to highlight our built-in functions and keywords
 Prism.languages.insertBefore('python', 'function', {
     'builtin-function': {
-        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Map|sort|print|debug|set_debug|range|len|append|str|int|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

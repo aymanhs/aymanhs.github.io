@@ -256,6 +256,7 @@ function addGridLangCompleters() {
                 { name: 'Deque', value: 'Deque', score: 100, meta: 'collection' },
                 { name: 'PriorityQueue', value: 'PriorityQueue', score: 100, meta: 'collection' },
                 { name: 'Set', value: 'Set', score: 100, meta: 'collection' },
+                { name: 'Point', value: 'Point', score: 100, meta: 'coordinate' },
                 { name: 'Map', value: 'Map', score: 100, meta: 'collection' },
                 { name: 'sort', value: 'sort', score: 100, meta: 'function' },
                 { name: 'print', value: 'print', score: 100, meta: 'function' },
