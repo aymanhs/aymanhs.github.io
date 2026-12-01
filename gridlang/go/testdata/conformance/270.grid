@@ -1,0 +1,5 @@
+arr = [1, 2, 3]
+found = arr.find(func(x) { return x > 10 })
+print(found)
+print("@arr", arr)
+print("@found", found)

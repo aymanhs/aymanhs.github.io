@@ -1,0 +1,4 @@
+print(str(123))
+print(str(true))
+print(str([1,2,3]))
+

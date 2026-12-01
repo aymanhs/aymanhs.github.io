@@ -1,0 +1,4 @@
+print(float(5))
+print(float("3.14"))
+print(float(true))
+

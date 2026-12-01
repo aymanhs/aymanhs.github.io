@@ -1,0 +1,4 @@
+func apply(fn, x) { return fn(x) }
+result = apply(func(n) { return n * 3 }, 5)
+print(result)
+print("@result", result)

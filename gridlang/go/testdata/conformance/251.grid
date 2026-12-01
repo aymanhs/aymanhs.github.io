@@ -1,0 +1,4 @@
+func multiplier(factor) { return func(x) { return x * factor } }
+times3 = multiplier(3)
+print(times3(10))
+print("@times3", times3)

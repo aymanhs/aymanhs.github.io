@@ -1,0 +1,5 @@
+pattern = r"\d+"
+match = pattern.match("abc123def")
+print(match)
+print("@pattern", pattern)
+print("@match", match)

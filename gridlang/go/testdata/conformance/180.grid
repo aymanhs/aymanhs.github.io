@@ -1,0 +1,6 @@
+x = 10
+func test() { x = 20
+return x }
+print(test())
+print(x)
+print("@x", x)

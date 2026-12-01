@@ -1,0 +1,4 @@
+arr = [17, 23, 29]
+arr[0] %= 5
+print(arr[0])
+print("@arr", arr)

@@ -1,0 +1,4 @@
+parts = split("a,b,c", ",")
+print(len(parts))
+print(join(parts, "-"))
+print("@parts", parts)

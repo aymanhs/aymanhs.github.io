@@ -1,0 +1,3 @@
+flag = true
+print(f"Flag is {flag}")
+print("@flag", flag)

@@ -1,0 +1,3 @@
+x = ""
+print(f"Value: [{x}]")
+print("@x", x)

@@ -1,0 +1,5 @@
+arr = ["a", "b", "c"]
+for i, v in arr {
+  print(i, v)
+}
+print("@arr", arr)

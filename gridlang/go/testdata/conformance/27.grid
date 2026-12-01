@@ -1,0 +1,18 @@
+
+            lo = Point(-2, 1)
+            hi = Point(4, 5)
+            edge = Point(-2, 5).inRect(hi, lo)
+            inside = Point(0, 3).inRect(lo, hi)
+            outside = Point(5, 3).inRect(lo, hi)
+            boxEdge = Point(1, 2, 5).inRect(Point(4, 6, 5), Point(-1, -2, -3))
+            boxOutside = Point(1, 2, 6).inRect(Point(-1, -2, -3), Point(4, 6, 5))
+            single = Point(1, 1).inRect(Point(1, 1), Point(1, 1))
+        
+print("@lo", lo)
+print("@hi", hi)
+print("@edge", edge)
+print("@inside", inside)
+print("@outside", outside)
+print("@boxEdge", boxEdge)
+print("@boxOutside", boxOutside)
+print("@single", single)

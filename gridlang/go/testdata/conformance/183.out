@@ -1,0 +1,2 @@
+Person: Bob, Age: 25, City: NYC
+@person {name: Bob, age: 25, city: NYC}

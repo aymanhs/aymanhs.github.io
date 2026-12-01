@@ -1,0 +1,4 @@
+grid = Grid([["a", "b"], ["c", "d"]])
+print(grid.get(0, 0))
+print(grid.get(1, 1))
+print("@grid", grid)

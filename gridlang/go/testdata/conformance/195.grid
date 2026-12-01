@@ -1,0 +1,3 @@
+s = input_string("data1")
+print(s)
+print("@s", s)

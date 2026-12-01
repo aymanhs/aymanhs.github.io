@@ -1,0 +1,6 @@
+coords = r"(\d+),(\d+)"
+groups = coords.groups("Point: 10,20")
+print(groups[0])
+print(groups[1])
+print("@coords", coords)
+print("@groups", groups)

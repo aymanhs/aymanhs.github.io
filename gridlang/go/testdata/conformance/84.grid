@@ -1,0 +1,7 @@
+
+    arr = [1, 2, 3]
+    add(arr, 4)
+    res = arr
+    
+print("@arr", arr)
+print("@res", res)

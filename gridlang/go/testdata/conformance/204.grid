@@ -1,0 +1,4 @@
+grid = input_grid("word", " ", "words")
+print(grid[0][1])
+print(grid[1][0])
+print("@grid", grid)

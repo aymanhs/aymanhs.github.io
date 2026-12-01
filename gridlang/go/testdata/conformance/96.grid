@@ -1,0 +1,3 @@
+x = 7
+if x > 10 { print("huge") } elsif x > 5 { print("big") } else { print("small") }
+print("@x", x)

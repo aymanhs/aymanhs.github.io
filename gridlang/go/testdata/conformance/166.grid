@@ -1,0 +1,4 @@
+print(reverse("hello"))
+arr = [1,2,3]
+print(reverse(arr)[0])
+print("@arr", arr)

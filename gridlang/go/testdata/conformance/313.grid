@@ -1,0 +1,6 @@
+grid = Grid([[".", "#"], [".", "."]])
+pos = grid.find(func(v) { return v == "#" })
+print(pos[0])
+print(pos[1])
+print("@grid", grid)
+print("@pos", pos)

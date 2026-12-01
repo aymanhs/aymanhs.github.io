@@ -1,0 +1,4 @@
+pattern = r"\d+"
+print(pattern.test("hello123"))
+print(pattern.test("hello"))
+print("@pattern", pattern)

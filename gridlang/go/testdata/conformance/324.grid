@@ -1,0 +1,6 @@
+grid = Grid([[1, 2], [3, 4]])
+sum = 0
+grid.neighbors(0, 0, func(x, y, v) { sum += v })
+print(sum)
+print("@grid", grid)
+print("@sum", sum)

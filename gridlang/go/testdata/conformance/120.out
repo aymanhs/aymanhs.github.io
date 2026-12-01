@@ -1,0 +1,2 @@
+Player: Alice, Score: 100
+@data {user: {name: Alice, score: 100}}

@@ -1,0 +1,4 @@
+s = "hello"
+print(char_at(s, 1))
+print(char_code(s, 0))
+print("@s", s)

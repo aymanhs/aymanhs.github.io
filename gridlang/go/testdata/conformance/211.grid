@@ -1,0 +1,3 @@
+s = "WORLD"
+print(s.lower())
+print("@s", s)

@@ -1,0 +1,36 @@
+
+            g = Grid([[1, 2, 3], [4, 5, 6]])
+            g.diags = true
+            g.cellSize = 12
+            g.colorMap = {"1": "red"}
+            rows = g.rows()
+            columns = g.columns()
+            t = g.transpose()
+            cw = g.rotateCW()
+            ccw = g.rotateCCW()
+            transposed = t.rows()
+            clockwise = cw.rows()
+            counterclockwise = ccw.rows()
+            roundTrip = cw.rotateCW().rotateCW().rotateCW().rows()
+            t.set(0, 0, 99)
+            rows[0][1] = 88
+            t.colorMap["1"] = "blue"
+            original = g.rows()
+            originalColor = g.colorMap["1"]
+            diags = t.diags
+            cellSize = t.cellSize
+        
+print("@g", g)
+print("@rows", rows)
+print("@columns", columns)
+print("@t", t)
+print("@cw", cw)
+print("@ccw", ccw)
+print("@transposed", transposed)
+print("@clockwise", clockwise)
+print("@counterclockwise", counterclockwise)
+print("@roundTrip", roundTrip)
+print("@original", original)
+print("@originalColor", originalColor)
+print("@diags", diags)
+print("@cellSize", cellSize)

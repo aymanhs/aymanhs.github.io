@@ -1,0 +1,5 @@
+arr = [1, 2, 3, 4, 5]
+evens = arr.filter(func(x) { return x % 2 == 0 })
+for v in evens { print(v) }
+print("@arr", arr)
+print("@evens", evens)

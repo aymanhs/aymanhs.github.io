@@ -1,0 +1,7 @@
+func makeAdder(x) {
+  func adder(y) { return x + y }
+  return adder
+}
+add5 = makeAdder(5)
+print(add5(10))
+print("@add5", add5)

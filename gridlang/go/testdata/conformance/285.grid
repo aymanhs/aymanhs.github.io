@@ -1,0 +1,4 @@
+arr = [2, 4, 6]
+arr[2] *= 3
+print(arr[2])
+print("@arr", arr)

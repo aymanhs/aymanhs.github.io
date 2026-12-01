@@ -1,0 +1,9 @@
+@source {pear: 10, apple: 2, plum: 2}
+@byKey [[apple, 2], [pear, 10], [plum, 2]]
+@byValue [[apple, 99], [plum, 2], [pear, 10]]
+@descending [[pear, 10], [apple, 2], [plum, 2]]
+@originalKeys [pear, apple, plum]
+@unchanged 2
+@numeric {10: ten, 2: two}
+@numericOrder [[2, two], [10, ten]]
+@empty []

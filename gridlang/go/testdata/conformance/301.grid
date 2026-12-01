@@ -1,0 +1,6 @@
+func getCoords() { return [10, 20] }
+x, y = getCoords()
+print(x)
+print(y)
+print("@x", x)
+print("@y", y)

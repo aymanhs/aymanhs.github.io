@@ -1,0 +1,6 @@
+coords = r"x=(?<x>-?\d+), y=(?<y>-?\d+)"
+groups = coords.groups("x=10, y=-20")
+print(groups.x)
+print(groups.y)
+print("@coords", coords)
+print("@groups", groups)

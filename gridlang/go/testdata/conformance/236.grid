@@ -1,0 +1,4 @@
+arr = [10, 20, 30]
+print(arr.indexOf(20))
+print(arr.indexOf(99))
+print("@arr", arr)

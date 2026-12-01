@@ -1,0 +1,5 @@
+x = 15
+result = x > 20 ? "large" : x > 10 ? "medium" : "small"
+print(result)
+print("@x", x)
+print("@result", result)

@@ -1,0 +1,2 @@
+Value: deep
+@obj {a: {b: {c: {d: deep}}}}

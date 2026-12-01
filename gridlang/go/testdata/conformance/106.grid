@@ -1,0 +1,5 @@
+words = r"\s+"
+parts = words.split("hello  world   foo")
+for part in parts { print(part) }
+print("@words", words)
+print("@parts", parts)

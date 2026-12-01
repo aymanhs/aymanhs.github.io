@@ -1,0 +1,4 @@
+print(sin(0))
+print(cos(0))
+print(tan(0))
+

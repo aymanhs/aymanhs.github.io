@@ -1,0 +1,6 @@
+arr = [{p: 1, n: "b"}, {p: 2, n: "a"}, {p: 1, n: "a"}]
+sorted = arr.sort(func(a, b) { if a.p != b.p { return a.p - b.p } if a.n < b.n { return -1 } return 1 })
+print(sorted[0].n)
+print(sorted[1].n)
+print("@arr", arr)
+print("@sorted", sorted)

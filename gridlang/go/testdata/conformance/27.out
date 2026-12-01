@@ -1,0 +1,8 @@
+@lo Point(-2, 1)
+@hi Point(4, 5)
+@edge true
+@inside true
+@outside false
+@boxEdge true
+@boxOutside false
+@single true

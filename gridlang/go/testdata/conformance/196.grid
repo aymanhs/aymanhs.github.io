@@ -1,0 +1,4 @@
+print(input_string("data1"))
+print(input_string("data2"))
+print(input_string("data3"))
+

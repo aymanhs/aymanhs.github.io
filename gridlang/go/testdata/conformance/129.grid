@@ -1,0 +1,4 @@
+print(sign(50))
+print(sign(-50))
+print(sign(0))
+

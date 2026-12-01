@@ -1,0 +1,8 @@
+@raw [12, 34]
+@numbers [12, 34]
+@names [5, 6]
+@namedNumbers [5, 6]
+@alternate [5, 6]
+@trimmed [2, 4]
+@calls 2
+@mapped [12, 34]

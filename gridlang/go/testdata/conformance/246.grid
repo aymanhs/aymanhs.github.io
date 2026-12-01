@@ -1,0 +1,4 @@
+func apply(fn, x) { return fn(x) }
+func double(n) { return n * 2 }
+print(apply(double, 5))
+

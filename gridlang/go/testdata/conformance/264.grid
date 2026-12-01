@@ -1,0 +1,5 @@
+arr = [1, 2, 3]
+doubled = arr.map(func(x) { return x * 2 })
+for v in doubled { print(v) }
+print("@arr", arr)
+print("@doubled", doubled)

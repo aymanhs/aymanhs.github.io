@@ -1,0 +1,14 @@
+
+            result = Map([["b", 1], ["a", 2], ["b", 3]])
+            order = keys(result)
+            value = result["b"]
+            empty = len(Map())
+            nums = [3, 1, 2]
+            sortedNums = sort(nums, func(a, b) { return a - b })
+        
+print("@result", result)
+print("@order", order)
+print("@value", value)
+print("@empty", empty)
+print("@nums", nums)
+print("@sortedNums", sortedNums)

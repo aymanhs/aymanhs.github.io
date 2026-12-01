@@ -1,0 +1,3 @@
+s = "hello world"
+print(replace(s, "o", "0"))
+print("@s", s)

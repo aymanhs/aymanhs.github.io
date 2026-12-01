@@ -1,0 +1,13 @@
+@ordinary {}
+@missing undefined
+@unchanged false
+@counts {existing: null, pear: 0, apple: 0}
+@existing null
+@initiallyMissing false
+@appleCount 2
+@zero 0
+@order [existing, apple, pear]
+@reset 0
+@undefinedDefault {x: undefined}
+@missingValue undefined
+@undefinedStored true

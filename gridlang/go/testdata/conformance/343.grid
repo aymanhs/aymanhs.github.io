@@ -1,0 +1,7 @@
+a = 10
+b = 20
+max = a > b ? a : b
+print(max)
+print("@a", a)
+print("@b", b)
+print("@max", max)

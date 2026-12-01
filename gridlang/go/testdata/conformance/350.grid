@@ -1,0 +1,8 @@
+config = {"port": 8080}
+host = config["host"] ?: "localhost"
+port = config["port"] ?: 3000
+print(host)
+print(port)
+print("@config", config)
+print("@host", host)
+print("@port", port)

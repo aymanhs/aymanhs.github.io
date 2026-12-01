@@ -1,0 +1,3 @@
+s = Stack()
+s["push"] = 3
+print("@s", s)

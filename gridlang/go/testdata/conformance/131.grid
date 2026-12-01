@@ -1,0 +1,6 @@
+obj = {x: 10, y: 20}
+vals = values(obj)
+print(len(vals))
+print(vals[0] + vals[1])
+print("@obj", obj)
+print("@vals", vals)

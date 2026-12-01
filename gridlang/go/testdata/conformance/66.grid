@@ -1,0 +1,44 @@
+
+            coords = [2, 3]
+            s = Set(["b", "a", "b", coords])
+            before = len(s)
+            same = coords in s
+            other = [2, 3] in s
+            s.add("c")
+            found = s.has("a")
+            removed = s.remove("a")
+            missing = s.remove("a")
+            s.add("a")
+            values = s.values()
+            display = str(Set(["x", "y"]))
+            specials = Set([null, undefined])
+            hasUndefined = undefined in specials
+            removedUndefined = specials.remove(undefined)
+            iterated = []
+            indexed = []
+            for value in s {
+                iterated.push(value)
+                s.add("later")
+            }
+            for i, value in Set(["x", "y"]) {
+                indexed.push([i, value])
+            }
+            s.clear()
+            empty = s.isEmpty()
+        
+print("@coords", coords)
+print("@s", s)
+print("@before", before)
+print("@same", same)
+print("@other", other)
+print("@found", found)
+print("@removed", removed)
+print("@missing", missing)
+print("@values", values)
+print("@display", display)
+print("@specials", specials)
+print("@hasUndefined", hasUndefined)
+print("@removedUndefined", removedUndefined)
+print("@iterated", iterated)
+print("@indexed", indexed)
+print("@empty", empty)

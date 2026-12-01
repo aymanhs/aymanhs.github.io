@@ -1,0 +1,10 @@
+@d [object Object]
+@emptyEnds [null, null, null, null]
+@front first
+@back last
+@count 3
+@removed [first, last, middle]
+@nullPresent true
+@nullValue null
+@empty true
+@afterClear again

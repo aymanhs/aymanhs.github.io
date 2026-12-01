@@ -1,0 +1,4 @@
+print(floor(3.7))
+print(ceil(3.2))
+print(round(3.5))
+

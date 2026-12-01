@@ -1,0 +1,3 @@
+s = "  hello  "
+print(trim(s))
+print("@s", s)

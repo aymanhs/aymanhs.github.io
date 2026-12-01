@@ -1,0 +1,4 @@
+print(clamp(10, 0, 5))
+print(clamp(-5, 0, 10))
+print(clamp(3, 0, 5))
+

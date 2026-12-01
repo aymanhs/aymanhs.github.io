@@ -1,0 +1,3 @@
+s = "hello"
+print(s.length)
+print("@s", s)

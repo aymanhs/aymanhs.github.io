@@ -1,0 +1,23 @@
+
+            source = {pear: 10, apple: 2, plum: 2}
+            byKey = sort(source)
+            byValue = sort(source, func(a, b) { return a[1] - b[1] })
+            descending = sort(source, func(a, b) { return b[1] - a[1] })
+            originalKeys = keys(source)
+            byValue[0][1] = 99
+            unchanged = source.apple
+            numeric = {}
+            numeric[10] = "ten"
+            numeric[2] = "two"
+            numericOrder = sort(numeric)
+            empty = sort({})
+        
+print("@source", source)
+print("@byKey", byKey)
+print("@byValue", byValue)
+print("@descending", descending)
+print("@originalKeys", originalKeys)
+print("@unchanged", unchanged)
+print("@numeric", numeric)
+print("@numericOrder", numericOrder)
+print("@empty", empty)

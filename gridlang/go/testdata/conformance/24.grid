@@ -1,0 +1,3 @@
+p = Point(1, 2)
+p["y"] = 9
+print("@p", p)

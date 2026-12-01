@@ -1,0 +1,4 @@
+grid = Grid([[1, 2]])
+grid.diags = true
+print(grid.diags)
+print("@grid", grid)

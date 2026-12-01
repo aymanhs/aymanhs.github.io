@@ -1,0 +1,2 @@
+Point(1, 2).inRect(Point(0, 0), Point(2, 2, 0))
+

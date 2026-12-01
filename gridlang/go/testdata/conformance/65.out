@@ -1,0 +1,9 @@
+@m {b: 2, c: 3, a: 5}
+@found true
+@missing false
+@nullKey true
+@undefinedKey true
+@order [b, c, a]
+@arr [10]
+@removed 20
+@last 30

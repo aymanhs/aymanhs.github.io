@@ -1,0 +1,3 @@
+data = {user: {id: 123, name: "Charlie"}}
+print(f"User ID: {data.user.id}, Name: {data.user.name}")
+print("@data", data)

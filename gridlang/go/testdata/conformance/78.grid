@@ -1,0 +1,2 @@
+sort({a: 1, b: 2}, func(a, b) { return "wrong" })
+

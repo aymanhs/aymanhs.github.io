@@ -1,0 +1,7 @@
+a = 1
+b = 2
+c = 3
+print(f"{a} and {b} and {c}")
+print("@a", a)
+print("@b", b)
+print("@c", c)

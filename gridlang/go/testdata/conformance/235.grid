@@ -1,0 +1,3 @@
+arr = ["a", "b", "c"]
+print(arr.join("-"))
+print("@arr", arr)

@@ -1,0 +1,5 @@
+m = {"a": null}
+print("a" in m)
+print(m["a"] == undefined)
+print(m["b"] == undefined)
+print("@m", m)

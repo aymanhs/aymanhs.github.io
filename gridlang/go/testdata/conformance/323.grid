@@ -1,0 +1,3 @@
+grid = Grid([["a", "b"]])
+grid.visit(func(x, y, v) { print(x, y, v) })
+print("@grid", grid)

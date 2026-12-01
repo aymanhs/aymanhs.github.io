@@ -1,0 +1,31 @@
+
+            ordinary = Map()
+            missing = ordinary["x"]
+            unchanged = "x" in ordinary
+            counts = Map([["existing", null]], 0)
+            existing = counts.existing
+            initiallyMissing = "apple" in counts
+            counts["apple"] += 1
+            counts["apple"] += 1
+            appleCount = counts.apple
+            zero = counts.pear
+            order = keys(counts)
+            remove(counts, "apple")
+            reset = counts["apple"]
+            undefinedDefault = Map([], undefined)
+            missingValue = undefinedDefault["x"]
+            undefinedStored = "x" in undefinedDefault
+        
+print("@ordinary", ordinary)
+print("@missing", missing)
+print("@unchanged", unchanged)
+print("@counts", counts)
+print("@existing", existing)
+print("@initiallyMissing", initiallyMissing)
+print("@appleCount", appleCount)
+print("@zero", zero)
+print("@order", order)
+print("@reset", reset)
+print("@undefinedDefault", undefinedDefault)
+print("@missingValue", missingValue)
+print("@undefinedStored", undefinedStored)

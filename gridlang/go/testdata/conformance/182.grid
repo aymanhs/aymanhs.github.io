@@ -1,0 +1,5 @@
+name = "Bob"
+score = 95.5
+print(f"{name} scored {score} points")
+print("@name", name)
+print("@score", score)

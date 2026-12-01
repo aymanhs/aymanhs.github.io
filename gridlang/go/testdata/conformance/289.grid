@@ -1,0 +1,4 @@
+obj = {count: 50}
+obj.count -= 20
+print(obj.count)
+print("@obj", obj)

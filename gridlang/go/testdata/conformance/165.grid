@@ -1,0 +1,2 @@
+print(repeat("ab", 3))
+

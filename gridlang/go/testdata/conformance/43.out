@@ -1,0 +1,10 @@
+@c [object Object]
+@missing 0
+@top [[apple, 4], [pear, 2]]
+@bottom [[pear, 2], [plum, 2]]
+@all [[apple, 4], [pear, 2], [plum, 2]]
+@zero []
+@beyond [[pear, 2], [plum, 2], [apple, 4]]
+@noLimit [[apple, 4], [pear, 2], [plum, 2]]
+@distinct 3
+@empty true

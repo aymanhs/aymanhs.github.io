@@ -1,0 +1,6 @@
+count = 0
+for i in range(5) {
+  count += i
+}
+print(count)
+print("@count", count)

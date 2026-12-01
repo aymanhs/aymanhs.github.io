@@ -1,0 +1,11 @@
+@s [object Object]
+@stackPeek second
+@stackValues [second, first, null]
+@q [object Object]
+@nullItem null
+@queueEmpty true
+@p [object Object]
+@priorityPeek first
+@priorities [first, second, middle, later, null]
+@prioritySize 0
+@emptyPeek null

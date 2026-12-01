@@ -1,0 +1,15 @@
+@calls 2
+@groups {a: [a, 1, 2], b: [b, 3]}
+@missing false
+@beforeCalls 0
+@beforeSize 0
+@first [a, 1, 2]
+@second [b, 3]
+@size 2
+@totalCalls 2
+@template [9]
+@shared {a: [9], b: [9]}
+@sharedValue [9]
+@before 2
+@alreadyPresent false
+@after 2

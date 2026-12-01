@@ -1,0 +1,60 @@
+
+            equal = 1L == 1
+            unequal = 9007199254740993L != 9007199254740992
+            greater = 9007199254740993L > 9007199254740992
+            listHas = 1L in [1]
+            listIndex = [1L].indexOf(1)
+            m = Map([[1, "first"], [1L, "updated"], [2L, "second"]])
+            count = len(m)
+            found = m[1L]
+            firstKey = keys(m)[0]
+            removed = remove(m, 1L)
+            gone = not (1 in m)
+            m[1L] = "again"
+            reinserted = keys(m)[1]
+            defaults = Map([], 0)
+            defaults[3L] += 1
+            defaultValue = defaults[3]
+            set = Set([1L, 1, 2])
+            setSize = len(set)
+            setHas = 2L in set
+            counter = Counter()
+            counter.add(9L)
+            counter.add(9)
+            counted = counter.get(9L)
+            pairs = sort(Map([[4L, "four"], [2, "two"]]))
+            sortedKey = pairs[0][0]
+            reversePairs = sort(Map([[4L, "four"], [2, "two"]]), func(left, right) { return right[0] - left[0] })
+            reverseKey = reversePairs[0][0]
+            pq = PriorityQueue()
+            pq.push("first", 1L)
+            pq.push("second", 1)
+            first = pq.pop()
+            second = pq.pop()
+        
+print("@equal", equal)
+print("@unequal", unequal)
+print("@greater", greater)
+print("@listHas", listHas)
+print("@listIndex", listIndex)
+print("@m", m)
+print("@count", count)
+print("@found", found)
+print("@firstKey", firstKey)
+print("@removed", removed)
+print("@gone", gone)
+print("@reinserted", reinserted)
+print("@defaults", defaults)
+print("@defaultValue", defaultValue)
+print("@set", set)
+print("@setSize", setSize)
+print("@setHas", setHas)
+print("@counter", counter)
+print("@counted", counted)
+print("@pairs", pairs)
+print("@sortedKey", sortedKey)
+print("@reversePairs", reversePairs)
+print("@reverseKey", reverseKey)
+print("@pq", pq)
+print("@first", first)
+print("@second", second)

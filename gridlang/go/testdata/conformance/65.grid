@@ -1,0 +1,23 @@
+
+            m = {a: null, b: 2, c: 3}
+            found = remove(m, "a")
+            missing = remove(m, "missing")
+            m[null] = 4
+            nullKey = remove(m, null)
+            m[undefined] = 8
+            undefinedKey = remove(m, undefined)
+            m.a = 5
+            order = keys(m)
+            arr = [10, 20, 30]
+            removed = remove(arr, 1)
+            last = remove(arr)
+        
+print("@m", m)
+print("@found", found)
+print("@missing", missing)
+print("@nullKey", nullKey)
+print("@undefinedKey", undefinedKey)
+print("@order", order)
+print("@arr", arr)
+print("@removed", removed)
+print("@last", last)

@@ -1,0 +1,3 @@
+arr = [2, 4, 6]
+print(arr.every(func(x) { return x % 2 == 0 }))
+print("@arr", arr)

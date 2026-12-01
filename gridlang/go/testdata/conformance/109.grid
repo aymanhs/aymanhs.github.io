@@ -1,0 +1,6 @@
+log = r"\[(?<level>\w+)\] (?<time>[\d:]+) - (?<message>.+)"
+groups = log.groups("[ERROR] 12:34:56 - Connection timeout")
+print(groups.level)
+print(groups.time)
+print("@log", log)
+print("@groups", groups)

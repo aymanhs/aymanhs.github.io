@@ -1,0 +1,5 @@
+hello
+world
+foo
+@words r"\s+"
+@parts [hello, world, foo]

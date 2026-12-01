@@ -1,0 +1,4 @@
+123
+4 red
+@game r"Game (\d+): (.+)"
+@groups [123, 4 red]

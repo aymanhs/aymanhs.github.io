@@ -1,0 +1,3 @@
+print(index_of("hello", "l"))
+print(index_of([1,2,3], 2))
+

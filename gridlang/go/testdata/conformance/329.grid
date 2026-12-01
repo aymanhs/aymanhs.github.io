@@ -1,0 +1,3 @@
+m = {"x": 10}
+if "x" in m { print("found") } else { print("not found") }
+print("@m", m)

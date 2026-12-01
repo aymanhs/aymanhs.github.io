@@ -1,0 +1,5 @@
+m = {}
+val = m["key"] ?: "not found"
+print(val)
+print("@m", m)
+print("@val", val)

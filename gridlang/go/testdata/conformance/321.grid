@@ -1,0 +1,4 @@
+grid = Grid([[".", "#"]])
+print(grid.colorMap["."] != null)
+print(grid.colorMap["#"] != null)
+print("@grid", grid)

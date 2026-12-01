@@ -1,0 +1,4 @@
+matrix = [[1,2],[3,4]]
+matrix[0][1] = 99
+print(matrix[0][1])
+print("@matrix", matrix)

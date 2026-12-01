@@ -1,0 +1,5 @@
+grid = Grid([[1, 2], [3, 4]])
+print(grid.inBounds(0, 0))
+print(grid.inBounds(5, 5))
+print(grid.inBounds(-1, 0))
+print("@grid", grid)

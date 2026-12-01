@@ -1,0 +1,4 @@
+ERROR
+12:34:56
+@log r"\[(?<level>\w+)\] (?<time>[\d:]+) - (?<message>.+)"
+@groups {level: ERROR, time: 12:34:56, message: Connection timeout}

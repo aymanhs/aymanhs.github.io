@@ -1,0 +1,15 @@
+
+            d = Deque()
+            for i in range(8) { d.pushBack(i) }
+            for i in range(5) { assert(d.popFront() == i) }
+            for i in range(8, 15) { d.pushBack(i) }
+            for i in range(15) { d.pushFront(-i - 1) }
+            assert(d.size() == 25)
+            for i in range(15) { assert(d.popFront() == i - 15) }
+            for i in range(14, 4, -1) { assert(d.popBack() == i) }
+            assert(d.isEmpty())
+            for i in range(100) { d.pushFront(i) }
+            for i in range(100) { assert(d.popBack() == i) }
+            assert(d.isEmpty())
+        
+print("@d", d)

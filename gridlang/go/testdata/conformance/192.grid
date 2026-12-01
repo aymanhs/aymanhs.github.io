@@ -1,0 +1,3 @@
+obj = {a: {b: {c: {d: "deep"}}}}
+print(f"Value: {obj.a.b.c.d}")
+print("@obj", obj)

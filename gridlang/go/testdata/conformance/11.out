@@ -1,0 +1,20 @@
+@gcd 6
+@zeroGcd 0
+@lcm 42
+@zeroLcm 0
+@bigLcm 18014398509481982
+@modPow 7
+@modOne 0
+@modInverse 7
+@prime true
+@composite false
+@largePrime true
+@pseudoprime false
+@primes [2, 3, 5, 7, 11]
+@root 999999999999
+@factorial 2432902008176640000
+@choose 161700
+@zeroFactorial 1
+@rootZero 0
+@rootSquare 12
+@chooseZero 1

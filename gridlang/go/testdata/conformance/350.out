@@ -1,0 +1,5 @@
+localhost
+8080
+@config {port: 8080}
+@host localhost
+@port 8080

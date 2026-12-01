@@ -1,0 +1,39 @@
+
+            calls = 0
+            groups = Map([], func(key) {
+                calls += 1
+                return [key]
+            })
+            missing = "never" in groups
+            beforeCalls = calls
+            beforeSize = len(groups)
+            groups["a"].push(1)
+            groups["a"].push(2)
+            groups.b.push(3)
+            first = groups["a"]
+            second = groups["b"]
+            size = len(groups)
+            totalCalls = calls
+            template = []
+            shared = Map([], template)
+            shared.a.push(9)
+            sharedValue = shared.b
+            before = len(shared)
+            alreadyPresent = "c" in shared
+            after = len(shared)
+        
+print("@calls", calls)
+print("@groups", groups)
+print("@missing", missing)
+print("@beforeCalls", beforeCalls)
+print("@beforeSize", beforeSize)
+print("@first", first)
+print("@second", second)
+print("@size", size)
+print("@totalCalls", totalCalls)
+print("@template", template)
+print("@shared", shared)
+print("@sharedValue", sharedValue)
+print("@before", before)
+print("@alreadyPresent", alreadyPresent)
+print("@after", after)

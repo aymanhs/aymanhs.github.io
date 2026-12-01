@@ -1,0 +1,3 @@
+s = "hello world"
+print(s.replace("world", "python"))
+print("@s", s)

@@ -1,0 +1,3 @@
+data = {user: {name: "Alice", score: 100}}
+print(f"Player: {data.user.name}, Score: {data.user.score}")
+print("@data", data)

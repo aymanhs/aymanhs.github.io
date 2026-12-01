@@ -1,0 +1,45 @@
+{
+  "name": "gridlang",
+  "displayName": "GridLang",
+  "description": "GridLang syntax highlighting",
+  "version": "0.1.0",
+  "publisher": "aymanhs",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "gridlang",
+        "aliases": [
+          "GridLang",
+          "gridlang"
+        ],
+        "extensions": [
+          ".grid"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "gridlang",
+        "scopeName": "source.gridlang",
+        "path": "./syntaxes/gridlang.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "gridlang",
+        "path": "./snippets/gridlang.json"
+      }
+    ]
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:gridlang"
+  ]
+}

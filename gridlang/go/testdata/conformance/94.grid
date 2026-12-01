@@ -1,0 +1,4 @@
+data = {user: {name: "Bob", score: 100}}
+print(data.user.name)
+print(data["user"]["score"])
+print("@data", data)

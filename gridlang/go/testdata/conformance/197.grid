@@ -1,0 +1,3 @@
+s = input_string("missing")
+print(len(s))
+print("@s", s)

@@ -1,0 +1,7 @@
+grid = Grid([[".", "S"], [".", "."]])
+x, y = grid.find(func(v) { return v == "S" })
+print(x)
+print(y)
+print("@grid", grid)
+print("@x", x)
+print("@y", y)

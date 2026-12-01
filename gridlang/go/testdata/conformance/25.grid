@@ -1,0 +1,28 @@
+
+            p = Point(0, 0)
+            q = Point(3, 4)
+            manhattan = p.manhattan(q)
+            distance = p.distance(q)
+            fractional = Point(-0.5, 1).manhattan(Point(1, -1))
+            zero = p.distance(Point(0, 0))
+            boundMethod = q["distance"]
+            boundDistance = boundMethod(p)
+            four = p.neighbors4()
+            eight = p.neighbors8()
+            neighborsAreKeys = Point(-1, -1) in Set(eight)
+            originalX = p.x
+            originalY = p.y
+        
+print("@p", p)
+print("@q", q)
+print("@manhattan", manhattan)
+print("@distance", distance)
+print("@fractional", fractional)
+print("@zero", zero)
+print("@boundMethod", boundMethod)
+print("@boundDistance", boundDistance)
+print("@four", four)
+print("@eight", eight)
+print("@neighborsAreKeys", neighborsAreKeys)
+print("@originalX", originalX)
+print("@originalY", originalY)

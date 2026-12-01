@@ -1,0 +1,18 @@
+
+            raw = input_lines()
+            numbers = input_lines(int)
+            names = input_lines("named")
+            namedNumbers = input_lines("named", int)
+            alternate = input_lines(int, "named")
+            trimmed = input_lines(func(line) { return substr(line, 1) })
+            calls = 0
+            mapped = input_lines(func(line) { calls += 1 return line })
+        
+print("@raw", raw)
+print("@numbers", numbers)
+print("@names", names)
+print("@namedNumbers", namedNumbers)
+print("@alternate", alternate)
+print("@trimmed", trimmed)
+print("@calls", calls)
+print("@mapped", mapped)

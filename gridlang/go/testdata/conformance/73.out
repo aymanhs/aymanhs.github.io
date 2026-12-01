@@ -1,0 +1,5 @@
+@records {a: {rank: 3}, b: {rank: 1}, c: {rank: 2}}
+@ranked {b: {rank: 1}, c: {rank: 2}, a: {rank: 3}}
+@reversed {c: {rank: 2}, b: {rank: 1}, a: {rank: 3}}
+@rankedKeys [b, c, a]
+@reversedKeys [c, b, a]

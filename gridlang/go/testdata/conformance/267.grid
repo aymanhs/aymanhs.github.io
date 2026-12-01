@@ -1,0 +1,5 @@
+arr = [2, 3, 4]
+product = arr.reduce(func(acc, x) { return acc * x })
+print(product)
+print("@arr", arr)
+print("@product", product)

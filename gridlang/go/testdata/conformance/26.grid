@@ -1,0 +1,61 @@
+
+            flat = Point(2, 3)
+            zero = Point(2, 3, 0)
+            high = Point(2, 3, 4)
+            equal = flat == zero
+            unequal = flat != high
+            flatZ = flat.z
+            highZ = high["z"]
+            originalText = str(flat)
+            threeText = str(high)
+            manhattan3 = flat.manhattan(high)
+            distance3 = Point(0, 0, 0).distance(Point(1, 2, 2))
+            neighbors = high.neighbors4()
+            neighbors8 = high.neighbors8()
+            neighborZ = neighbors[0].z
+            neighborText = str(neighbors[0])
+            m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
+            size = len(m)
+            lookup = m[Point(2, 3, 4)]
+            removed = remove(m, zero)
+            stillHigh = high in m
+            absentFlat = not (flat in m)
+            defaults = Map([], 0)
+            defaults[flat] += 1
+            defaultValue = defaults[zero]
+            defaultSize = len(defaults)
+            values = Set([flat, zero, high])
+            setSize = len(values)
+            counter = Counter()
+            counter.add(flat)
+            counter.add(zero)
+            count = counter.get(flat)
+        
+print("@flat", flat)
+print("@zero", zero)
+print("@high", high)
+print("@equal", equal)
+print("@unequal", unequal)
+print("@flatZ", flatZ)
+print("@highZ", highZ)
+print("@originalText", originalText)
+print("@threeText", threeText)
+print("@manhattan3", manhattan3)
+print("@distance3", distance3)
+print("@neighbors", neighbors)
+print("@neighbors8", neighbors8)
+print("@neighborZ", neighborZ)
+print("@neighborText", neighborText)
+print("@m", m)
+print("@size", size)
+print("@lookup", lookup)
+print("@removed", removed)
+print("@stillHigh", stillHigh)
+print("@absentFlat", absentFlat)
+print("@defaults", defaults)
+print("@defaultValue", defaultValue)
+print("@defaultSize", defaultSize)
+print("@values", values)
+print("@setSize", setSize)
+print("@counter", counter)
+print("@count", count)

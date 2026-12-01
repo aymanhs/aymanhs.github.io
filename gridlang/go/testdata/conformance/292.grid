@@ -1,0 +1,4 @@
+obj = {n: 23}
+obj.n %= 7
+print(obj.n)
+print("@obj", obj)

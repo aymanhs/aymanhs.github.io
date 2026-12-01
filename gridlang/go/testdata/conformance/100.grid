@@ -1,0 +1,4 @@
+func double(x) { return x * 2 }
+y = double(5)
+print(y)
+print("@y", y)

@@ -1,0 +1,3 @@
+q = Queue()
+q.push(undefined)
+print("@q", q)

@@ -1,0 +1,5 @@
+arr = [1, 2, 3]
+append(arr, 4)
+print(len(arr))
+print(arr[3])
+print("@arr", arr)

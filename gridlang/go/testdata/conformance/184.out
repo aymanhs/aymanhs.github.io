@@ -1,0 +1,2 @@
+User ID: 123, Name: Charlie
+@data {user: {id: 123, name: Charlie}}

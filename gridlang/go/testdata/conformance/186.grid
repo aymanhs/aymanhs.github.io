@@ -1,0 +1,7 @@
+arr = [1, 2, 3]
+first = arr[0]
+last = arr[2]
+print(f"First: {first}, Last: {last}")
+print("@arr", arr)
+print("@first", first)
+print("@last", last)

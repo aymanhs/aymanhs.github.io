@@ -1,0 +1,5 @@
+m = {"apple": 5, "banana": 3}
+key = "apple"
+print(key in m)
+print("@m", m)
+print("@key", key)

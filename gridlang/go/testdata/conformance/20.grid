@@ -1,0 +1,78 @@
+
+            a = Point(2, 3)
+            b = Point(2, 3)
+            different = Point(3, 2)
+            equal = a == b
+            unequal = a != different
+            coordX = a.x
+            coordY = a["y"]
+            listHas = b in [a]
+            array = [a, b]
+            arrayHas = array.contains(Point(2, 3))
+            arrayIndex = array.indexOf(Point(2, 3))
+            arrayCount = array.count(Point(2, 3))
+            unique = len(array.union([Point(2, 3)]))
+            array.remove(Point(2, 3))
+            remaining = len(array)
+            gridCount = Grid([[a, different]]).count(b)
+            union = Set([a]).union(Set([b, different]))
+            unionSize = len(union)
+            pairMap = Map([[a, 1], [b, 2]])
+            pairMapCount = len(pairMap)
+            pairMapValue = pairMap[a]
+            m = {}
+            m[a] = "first"
+            m[b] = "updated"
+            m["Point(2, 3)"] = "string"
+            value = m[Point(2, 3)]
+            exists = Point(2, 3) in m
+            count = len(m)
+            removed = remove(m, b)
+            missing = Point(2, 3) in m
+            s = Set([a, b, different])
+            setSize = len(s)
+            setFound = Point(2, 3) in s
+            s.remove(b)
+            setRemoved = not (a in s)
+            defaults = Map([], 0)
+            defaults[a] += 1
+            defaultValue = defaults[b]
+            counter = Counter()
+            counter.add(a)
+            counter.add(b)
+            counterCount = counter.get(Point(2, 3))
+        
+print("@a", a)
+print("@b", b)
+print("@different", different)
+print("@equal", equal)
+print("@unequal", unequal)
+print("@coordX", coordX)
+print("@coordY", coordY)
+print("@listHas", listHas)
+print("@array", array)
+print("@arrayHas", arrayHas)
+print("@arrayIndex", arrayIndex)
+print("@arrayCount", arrayCount)
+print("@unique", unique)
+print("@remaining", remaining)
+print("@gridCount", gridCount)
+print("@union", union)
+print("@unionSize", unionSize)
+print("@pairMap", pairMap)
+print("@pairMapCount", pairMapCount)
+print("@pairMapValue", pairMapValue)
+print("@m", m)
+print("@value", value)
+print("@exists", exists)
+print("@count", count)
+print("@removed", removed)
+print("@missing", missing)
+print("@s", s)
+print("@setSize", setSize)
+print("@setFound", setFound)
+print("@setRemoved", setRemoved)
+print("@defaults", defaults)
+print("@defaultValue", defaultValue)
+print("@counter", counter)
+print("@counterCount", counterCount)

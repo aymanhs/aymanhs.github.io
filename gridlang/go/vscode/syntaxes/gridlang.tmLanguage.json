@@ -1,0 +1,90 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "GridLang",
+  "scopeName": "source.gridlang",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#fstring" },
+    { "include": "#regex" },
+    { "include": "#string" },
+    { "include": "#funcdef" },
+    { "include": "#number" },
+    { "include": "#keyword" },
+    { "include": "#constant" },
+    { "include": "#builtin" },
+    { "include": "#call" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": { "name": "comment.line.number-sign.gridlang", "match": "#.*$" },
+    "escape": { "name": "constant.character.escape.gridlang", "match": "\\\\." },
+    "string": {
+      "patterns": [
+        { "name": "string.quoted.double.gridlang", "begin": "\"", "end": "\"|$", "patterns": [{ "include": "#escape" }] },
+        { "name": "string.quoted.single.gridlang", "begin": "'", "end": "'|$", "patterns": [{ "include": "#escape" }] }
+      ]
+    },
+    "regex": {
+      "patterns": [
+        { "name": "string.regexp.gridlang", "begin": "\\br\"", "end": "\"|$", "patterns": [{ "match": "\\\\." }] },
+        { "name": "string.regexp.gridlang", "begin": "\\br'", "end": "'|$", "patterns": [{ "match": "\\\\." }] }
+      ]
+    },
+    "interp": {
+      "name": "meta.interpolation.gridlang",
+      "match": "(\\{)([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)(\\})",
+      "captures": {
+        "1": { "name": "punctuation.section.embedded.begin.gridlang" },
+        "2": { "name": "variable.other.gridlang" },
+        "3": { "name": "punctuation.section.embedded.end.gridlang" }
+      }
+    },
+    "fstring": {
+      "patterns": [
+        { "name": "string.quoted.double.interpolated.gridlang", "begin": "\\bf\"", "end": "\"|$", "patterns": [{ "include": "#escape" }, { "include": "#interp" }] },
+        { "name": "string.quoted.single.interpolated.gridlang", "begin": "\\bf'", "end": "'|$", "patterns": [{ "include": "#escape" }, { "include": "#interp" }] }
+      ]
+    },
+    "funcdef": {
+      "match": "\\b(func)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "storage.type.function.gridlang" },
+        "2": { "name": "entity.name.function.gridlang" }
+      }
+    },
+    "number": {
+      "patterns": [
+        { "name": "constant.numeric.hex.gridlang", "match": "\\b0[xX][0-9a-fA-F_]+\\b" },
+        { "name": "constant.numeric.binary.gridlang", "match": "\\b0[bB][01_]+\\b" },
+        { "name": "constant.numeric.decimal.gridlang", "match": "\\b\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b" }
+      ]
+    },
+    "keyword": {
+      "patterns": [
+        { "name": "keyword.control.gridlang", "match": "\\b(if|elsif|elif|else|for|while|return|break|continue)\\b" },
+        { "name": "keyword.operator.word.gridlang", "match": "\\b(in|and|or|not)\\b" },
+        { "name": "storage.type.function.gridlang", "match": "\\bfunc\\b" }
+      ]
+    },
+    "constant": {
+      "name": "constant.language.gridlang",
+      "match": "\\b(true|false|null|undefined)\\b"
+    },
+    "builtin": {
+      "name": "support.function.builtin.gridlang",
+      "match": "\\b(abs|add|animate|append|assert|begin_3d_batch|benchmark|bigint|bool|ceil|char_at|char_code|choose|clamp|clear_3d|clear_canvas|clear_recording|clock|contains|cos|debug|draw_circle|draw_line|draw_rect|end_3d_batch|ends_with|factorial|file_exists|float|floor|from_char_code|gcd|get_animation_frames|get_voxel|hsl|index_of|init_2d|init_3d|input|input_grid|input_lines|input_string|int|isqrt|join|keys|lcm|len|lerp|max|min|pow|primes|print|random|range|read_file|record_animation|remove|remove_voxel|repeat|replace|reverse|rgb|round|save_animation_gif|set_cell|set_debug|set_pixel|set_voxel|sign|sin|slice|sort|split|sqrt|starts_with|stop_animation|stop_recording|str|substr|tan|time|values|write_file)(?=\\s*\\()"
+    },
+    "call": {
+      "name": "entity.name.function.call.gridlang",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    },
+    "operator": {
+      "patterns": [
+        { "name": "keyword.operator.assignment.gridlang", "match": "[+\\-*/%]?=(?!=)" },
+        { "name": "keyword.operator.comparison.gridlang", "match": "==|!=|<=|>=|<|>" },
+        { "name": "keyword.operator.arithmetic.gridlang", "match": "\\*\\*|[+\\-*/%]" },
+        { "name": "keyword.operator.ternary.gridlang", "match": "\\?:|\\?|:" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+s = Stack()
+s.push(undefined)
+print("@s", s)

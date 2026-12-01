@@ -1,0 +1,7 @@
+grid = Grid([[1, 2], [3, 4]])
+grid.diags = false
+count = 0
+grid.neighbors(0, 0, func(x, y, v) { count += 1 })
+print(count)
+print("@grid", grid)
+print("@count", count)

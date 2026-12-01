@@ -1,0 +1,3 @@
+lines = input_lines("data")
+print(len(lines))
+print("@lines", lines)

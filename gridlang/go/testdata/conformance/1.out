@@ -1,0 +1,26 @@
+@equal true
+@unequal true
+@greater true
+@listHas true
+@listIndex 0
+@m {2: second, 1: again}
+@count 2
+@found updated
+@firstKey 1
+@removed true
+@gone true
+@reinserted 1
+@defaults {3: 1}
+@defaultValue 1
+@set Set([1, 2])
+@setSize 2
+@setHas true
+@counter [object Object]
+@counted 2
+@pairs [[2, two], [4, four]]
+@sortedKey 2
+@reversePairs [[4, four], [2, two]]
+@reverseKey 4
+@pq [object Object]
+@first first
+@second second

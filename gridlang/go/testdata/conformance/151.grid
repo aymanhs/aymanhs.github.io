@@ -1,0 +1,4 @@
+print(int(3.7))
+print(int("42"))
+print(int(true))
+

@@ -1,0 +1,13 @@
+@p Point(0, 0)
+@q Point(3, 4)
+@manhattan 7
+@distance 5
+@fractional 3.5
+@zero 0
+@boundMethod <function>
+@boundDistance 5
+@four [Point(0, -1), Point(-1, 0), Point(1, 0), Point(0, 1)]
+@eight [Point(-1, -1), Point(0, -1), Point(1, -1), Point(-1, 0), Point(1, 0), Point(-1, 1), Point(0, 1), Point(1, 1)]
+@neighborsAreKeys true
+@originalX 0
+@originalY 0

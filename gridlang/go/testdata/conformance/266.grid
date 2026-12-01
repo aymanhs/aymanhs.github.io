@@ -1,0 +1,5 @@
+arr = [1, 2, 3, 4]
+sum = arr.reduce(func(acc, x) { return acc + x }, 0)
+print(sum)
+print("@arr", arr)
+print("@sum", sum)

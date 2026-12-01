@@ -1,0 +1,20 @@
+
+            g = Grid([[1, 2, 3], [4, 5, 6]])
+            p = Point(1, 0, 9)
+            before = g.get(p)
+            g.set(p, 8)
+            after = g.get(1, 0)
+            within = g.inBounds(p)
+            outside = g.inBounds(Point(3, 1))
+            sum = 0
+            g.neighbors(p, func(x, y, value) { sum += value })
+            missing = g.get(Point(-1, 0))
+        
+print("@g", g)
+print("@p", p)
+print("@before", before)
+print("@after", after)
+print("@within", within)
+print("@outside", outside)
+print("@sum", sum)
+print("@missing", missing)

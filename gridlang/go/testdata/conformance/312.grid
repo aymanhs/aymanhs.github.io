@@ -1,0 +1,6 @@
+grid = Grid([[1, 2], [3, 4]])
+count = 0
+grid.visit(func(x, y, v) { count += v })
+print(count)
+print("@grid", grid)
+print("@count", count)

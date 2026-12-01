@@ -1,0 +1,4 @@
+grid = Grid([[1, 2]])
+grid.cellSize = 30
+print(grid.cellSize)
+print("@grid", grid)

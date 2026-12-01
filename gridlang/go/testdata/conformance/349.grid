@@ -1,0 +1,9 @@
+a = null
+b = undefined
+c = 0
+d = a ?: b ?: c ?: "final"
+print(d)
+print("@a", a)
+print("@b", b)
+print("@c", c)
+print("@d", d)

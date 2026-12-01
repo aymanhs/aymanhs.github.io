@@ -1,0 +1,37 @@
+
+            s = Stack()
+            s.push("first")
+            s.push("second")
+            stackPeek = s.peek()
+            stackValues = [s.pop(), s.pop(), s.pop()]
+            q = Queue()
+            for i in range(150) { q.push(i) }
+            for i in range(100) { assert(q.pop() == i) }
+            for i in range(150, 200) { q.push(i) }
+            for i in range(100, 200) { assert(q.pop() == i) }
+            q.push(null)
+            nullItem = q.pop()
+            queueEmpty = q.isEmpty()
+            p = PriorityQueue()
+            p.push("later", 10)
+            p.push("first", 1)
+            p.push("second", 1)
+            p.push("middle", 5)
+            priorityPeek = p.peek()
+            priorities = [p.pop(), p.pop(), p.pop(), p.pop(), p.pop()]
+            p.push("discard", 3)
+            p.clear()
+            prioritySize = p.size()
+            emptyPeek = p.peek()
+        
+print("@s", s)
+print("@stackPeek", stackPeek)
+print("@stackValues", stackValues)
+print("@q", q)
+print("@nullItem", nullItem)
+print("@queueEmpty", queueEmpty)
+print("@p", p)
+print("@priorityPeek", priorityPeek)
+print("@priorities", priorities)
+print("@prioritySize", prioritySize)
+print("@emptyPeek", emptyPeek)

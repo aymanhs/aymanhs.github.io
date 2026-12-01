@@ -1,0 +1,44 @@
+
+            a = 9007199254740993L
+            sum = a + 2
+            difference = 10 - 3L
+            product = 3L * 4
+            quotient = -5L / 2
+            remainder = -5L % 2
+            power = 2L ** 64
+            powerFn = pow(2, 10L)
+            absolute = abs(-5L)
+            smallest = min(3L, 2, 4L)
+            largest = max(3L, 2, 4L)
+            zeroFalse = not 0L
+            text = str(a)
+            formatted = f"value={a}"
+            parsed = bigint(text)
+            converted = int(5L)
+            asFloat = float(5L)
+            lines = input_lines(bigint)
+            sequence = range(1L, 5, 2)
+            descending = range(3L, 0, -1)
+            sorted = sort([3L, 1L, 2L], func(left, right) { return left - right })
+        
+print("@a", a)
+print("@sum", sum)
+print("@difference", difference)
+print("@product", product)
+print("@quotient", quotient)
+print("@remainder", remainder)
+print("@power", power)
+print("@powerFn", powerFn)
+print("@absolute", absolute)
+print("@smallest", smallest)
+print("@largest", largest)
+print("@zeroFalse", zeroFalse)
+print("@text", text)
+print("@formatted", formatted)
+print("@parsed", parsed)
+print("@converted", converted)
+print("@asFloat", asFloat)
+print("@lines", lines)
+print("@sequence", sequence)
+print("@descending", descending)
+print("@sorted", sorted)
