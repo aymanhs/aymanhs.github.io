@@ -1418,7 +1418,7 @@ class VM {
                     } else if (iter.type === 'map') {
                         if (iter.index < iter.keys.length) {
                             first = iter.keys[iter.index];
-                            second = iter.obj.get(iter.keys[iter.index]);
+                            second = iter.obj.has(first) ? iter.obj.get(first) : undefined;
                             iter.index++;
                             hasNext = true;
                         }

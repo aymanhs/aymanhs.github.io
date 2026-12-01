@@ -296,6 +296,121 @@ for (const engine of ['interpreter', 'vm']) {
 }
 
 for (const engine of ['interpreter', 'vm']) {
+    runner.test(`Default map: scalar defaults and existing keys (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            ordinary = Map()
+            missing = ordinary["x"]
+            unchanged = "x" in ordinary
+            counts = Map([["existing", null]], 0)
+            existing = counts.existing
+            initiallyMissing = "apple" in counts
+            counts["apple"] += 1
+            counts["apple"] += 1
+            appleCount = counts.apple
+            zero = counts.pear
+            order = keys(counts)
+            remove(counts, "apple")
+            reset = counts["apple"]
+            undefinedDefault = Map([], undefined)
+            missingValue = undefinedDefault["x"]
+            undefinedStored = "x" in undefinedDefault
+        `, engine);
+        assertEqual(env.get('missing'), undefined);
+        assertEqual(env.get('unchanged'), false);
+        assertEqual(env.get('existing'), null);
+        assertEqual(env.get('initiallyMissing'), false);
+        assertEqual(env.get('appleCount'), 2);
+        assertEqual(env.get('zero'), 0);
+        assertArrayEqual(env.get('order'), ['existing', 'apple', 'pear']);
+        assertEqual(env.get('reset'), 0);
+        assertEqual(env.get('missingValue'), undefined);
+        assertEqual(env.get('undefinedStored'), true);
+    });
+
+    runner.test(`Default map: factory creates one value per key (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            calls = 0
+            groups = Map([], func(key) {
+                calls += 1
+                return [key]
+            })
+            missing = "never" in groups
+            beforeCalls = calls
+            beforeSize = len(groups)
+            groups["a"].push(1)
+            groups["a"].push(2)
+            groups.b.push(3)
+            first = groups["a"]
+            second = groups["b"]
+            size = len(groups)
+            totalCalls = calls
+            template = []
+            shared = Map([], template)
+            shared.a.push(9)
+            sharedValue = shared.b
+            before = len(shared)
+            alreadyPresent = "c" in shared
+            after = len(shared)
+        `, engine);
+        assertArrayEqual(env.get('first'), ['a', 1, 2]);
+        assertArrayEqual(env.get('second'), ['b', 3]);
+        assertEqual(env.get('missing'), false);
+        assertEqual(env.get('beforeCalls'), 0);
+        assertEqual(env.get('beforeSize'), 0);
+        assertEqual(env.get('size'), 2);
+        assertEqual(env.get('totalCalls'), 2);
+        assertArrayEqual(env.get('sharedValue'), [9]);
+        assertEqual(env.get('before'), 2);
+        assertEqual(env.get('alreadyPresent'), false);
+        assertEqual(env.get('after'), 2);
+    });
+
+    runner.test(`Default map: f-string access initializes a missing property (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            m = Map([], func(key) { return key + "!" })
+            before = "hello" in m
+            message = f"{m.hello}"
+            after = "hello" in m
+        `, engine);
+        assertEqual(env.get('before'), false);
+        assertEqual(env.get('message'), 'hello!');
+        assertEqual(env.get('after'), true);
+    });
+
+    runner.test(`Default map: removing during iteration does not recreate keys (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            m = Map([["a", 1], ["b", 2]], 0)
+            for key, value in m {
+                if key == "a" { remove(m, "b") }
+            }
+            exists = "b" in m
+        `, engine);
+        assertEqual(env.get('exists'), false);
+    });
+
+    runner.test(`Default map: factory errors are propagated without insertion (${engine})`, () => {
+        const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
+        const runtime = engine === 'vm'
+            ? new VM(null, null, consoleElement, null, '', null, {})
+            : new Interpreter(null, null, consoleElement, null, '', null, {});
+        const run = code => {
+            const ast = new Parser(new Lexer(code).tokenize()).parse();
+            runtime.run(engine === 'vm' ? new Compiler().compile(ast) : ast);
+        };
+        run('m = Map([], func(key) { assert(false, "factory failed") })');
+        const env = engine === 'vm' ? runtime.globals : runtime.globalEnv;
+        for (const expression of ['m["x"]', 'm.x', 'f"{m.x}"']) {
+            let error;
+            try {
+                run(expression);
+            } catch (caught) {
+                error = caught;
+            }
+            assert(error && error.message.includes('factory failed'), `Expected factory error for ${expression}`);
+            assertEqual(env.get('m').has('x'), false);
+        }
+    });
+
     runner.test(`Maps: remove keys without changing array removal (${engine})`, () => {
         const env = runProgramWithEngine(`
             m = {a: null, b: 2, c: 3}
@@ -466,7 +581,8 @@ for (const engine of ['interpreter', 'vm']) {
             ['Map(3)', 'requires an array'],
             ['Map([["a"]])', 'each entry'],
             ['Map([["a", 1, 2]])', 'each entry'],
-            ['Map([1])', 'each entry']
+            ['Map([1])', 'each entry'],
+            ['Map([], 0, 1)', 'at most one default']
         ]) {
             let error;
             try {

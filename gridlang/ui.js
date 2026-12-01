@@ -210,7 +210,7 @@ const builtinFunctions = {
         { name: "keys(obj)", desc: "Get array of keys from Map or Object." },
         { name: "values(obj)", desc: "Get array of values from Map or Object." },
         { name: "sort(collection, compareFn=null)", desc: "Return a sorted array. For maps, return [key, value] pairs; comparator receives two pairs." },
-        { name: "Map(pairs)", desc: "Create a map from an array of [key, value] pairs. Omit pairs for an empty map." },
+        { name: "Map(pairs, default)", desc: "Create a map from pairs. Optional default value or factory(key) is stored on a missing-key read." },
         { name: "append(arr, val)", desc: "Append element to array (legacy, use add)." },
         { name: "merge(arr1, arr2)", desc: "Concatenate two arrays." },
         { name: "diff(arr1, arr2)", desc: "Return elements in arr1 that are not in arr2 (set difference)." },
@@ -376,7 +376,7 @@ const builtinFunctions = {
         { name: "input_grid(type='int', separator=auto, filename=null)", desc: "Parse input as 2D grid. type: 'int', 'float', 'char', or 'string'. Auto-detects separator (space/comma/tabs). If filename is provided, reads from that named input." },
     ],
     "Operators": [
-        { name: "key in map", desc: "Check if key exists in Map: returns true/false." },
+        { name: "key in map", desc: "Check if a key exists without creating a default: returns true/false." },
         { name: "value in array", desc: "Check if value exists in an array or set: returns true/false." },
         { name: "substring in string", desc: "Check if substring exists in string: returns true/false." },
         { name: "condition ? true_val : false_val", desc: "Ternary operator: Returns true_val if condition is truthy, else false_val." },

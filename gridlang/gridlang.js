@@ -270,7 +270,7 @@ const collectionBuiltins = {
     Deque: () => new DequeObject(),
     PriorityQueue: () => new PriorityQueueObject(),
     Set: (values = []) => new SetObject(values),
-    Map: (pairs = []) => mapFromPairs(pairs)
+    Map: (...args) => mapFromPairs(...args)
 };
 
 function removeMapKey(map, args) {
@@ -280,11 +280,33 @@ function removeMapKey(map, args) {
     return map.delete(args[0]);
 }
 
-function mapFromPairs(pairs) {
+class DefaultMap extends Map {
+    #defaultValue;
+
+    constructor(defaultValue) {
+        super();
+        this.#defaultValue = defaultValue;
+    }
+
+    get(key) {
+        if (!this.has(key)) {
+            const value = typeof this.#defaultValue === 'function'
+                ? this.#defaultValue(key)
+                : this.#defaultValue;
+            this.set(key, value);
+        }
+        return super.get(key);
+    }
+}
+
+function mapFromPairs(pairs = [], ...defaults) {
     if (!Array.isArray(pairs)) {
         throw new Error('Map() requires an array of [key, value] pairs');
     }
-    const result = new Map();
+    if (defaults.length > 1) {
+        throw new Error('Map() accepts at most one default value');
+    }
+    const result = defaults.length ? new DefaultMap(defaults[0]) : new Map();
     for (const pair of pairs) {
         if (!Array.isArray(pair) || pair.length !== 2) {
             throw new Error('Map() requires each entry to be a [key, value] pair');
@@ -1783,7 +1805,7 @@ class Interpreter {
                 } else if (Array.isArray(obj)) {
                     return obj[index];
                 } else if (obj instanceof Map) {
-                    return obj.has(index) ? obj.get(index) : undefined;
+                    return obj.get(index);
                 } else if (typeof obj === 'string') {
                     return obj[index];
                 } else if (typeof obj === 'object' && obj !== null) {
@@ -2026,25 +2048,23 @@ class Interpreter {
                         let value;
 
                         try {
-                            // Start with the first variable name from environment
-                            const varName = part.path[0];
-                            value = env.get(varName);
-
-                            // Follow the rest of the path (dot notation)
-                            for (let i = 1; i < part.path.length; i++) {
-                                const prop = part.path[i];
-                                if (value instanceof Map) {
-                                    value = value.get(prop);
-                                } else if (value && typeof value === 'object') {
-                                    value = value[prop];
-                                } else {
-                                    value = undefined;
-                                    break;
-                                }
-                            }
+                            value = env.get(part.path[0]);
                         } catch (e) {
                             // Variable not found - use undefined
                             value = undefined;
+                        }
+
+                        // Follow the rest of the path (dot notation)
+                        for (let i = 1; i < part.path.length; i++) {
+                            const prop = part.path[i];
+                            if (value instanceof Map) {
+                                value = value.get(prop);
+                            } else if (value && typeof value === 'object') {
+                                value = value[prop];
+                            } else {
+                                value = undefined;
+                                break;
+                            }
                         }
 
                         result += this.toString(value);

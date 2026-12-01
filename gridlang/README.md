@@ -85,8 +85,9 @@ if total > 20 {
 - F-strings use `f"Hello {name}"` or `f"{person.name}"`: interpolation is
   for variable names and dotted properties, not arbitrary expressions. Compute
   an expression first, then interpolate its variable.
-- Missing map keys return `undefined`; `null` is an explicit empty value.
-  Use `"key" in map` to distinguish a missing key from one set to `null`.
+- Missing keys in ordinary maps return `undefined`; `null` is an explicit
+  empty value. Use `"key" in map` to check existence without creating a key,
+  even on a [map with a default](#maps-with-defaults).
 - Maps retain insertion order when iterated; they are not automatically sorted.
   See [Maps](#maps-objects) for details.
 
@@ -316,14 +317,15 @@ x = 10
 name = "GridLang"
 flag = true
 empty = null         # Explicit null value
-notFound = undefined # Undefined value (returned when map key doesn't exist)
+notFound = undefined # Undefined value (returned for missing ordinary map keys)
 ```
 
 **Special Values:**
 - `null` - Explicit null/empty value (falsey)
-- `undefined` - Returned when accessing non-existent map keys (falsey)
+- `undefined` - Returned when accessing non-existent ordinary map keys (falsey)
 - Use `key in map` to check if a key exists (even if value is `null`)
-- Use `map[key] == undefined` to check if key is missing
+- A key may itself hold `undefined`; checking its value does not prove absence.
+  A map with a default also creates missing keys when read.
 
 ```go
 # undefined vs null
@@ -400,6 +402,40 @@ later goes to the end.
 
 Avoid adding or removing keys while iterating: the browser VM snapshots the
 keys at the start of the loop, while the CLI interpreter iterates the live map.
+
+#### Maps with defaults
+
+`Map(pairs, default)` creates a map that stores a default when a missing key
+is read. Use `[]` for `pairs` to start empty. Existing keys—including keys
+whose value is `null` or `undefined`—are never replaced by the default.
+
+```go
+counts = Map([], 0)
+print("apple" in counts)  # false: checking existence does not insert
+counts["apple"] += 1     # read creates apple with 0, then increments
+print(counts.apple)      # 1
+print("apple" in counts) # true
+```
+
+For a fresh mutable value per key, pass a factory function. It receives the
+missing key and runs once when that key is first read:
+
+```go
+groups = Map([], func(key) { return [] })
+groups["fruit"].push("apple")
+groups["fruit"].push("pear")
+groups["vegetable"].push("carrot")
+print(groups["fruit"])  # [apple, pear]
+```
+
+Bracket access, dot access, and f-string property access all create missing
+entries. `key in map` only checks existence and never invokes the factory.
+Removing a key and reading it again creates a new default. If a factory fails,
+the error is propagated and the read does not insert the key (any changes
+made by the factory itself remain). A non-function default
+is reused as-is; for arrays or maps, use a factory to avoid sharing one
+mutable value across keys. `Map()` and `Map(pairs)` without a default retain
+ordinary missing-key behavior.
 
 #### Sorting maps
 
@@ -767,7 +803,7 @@ if "key" in map {
 }
 
 if map["key"] == undefined {
-    # Key definitely doesn't exist
+    # Value is undefined; it might be present, or a default may be created
 }
 ```
 
