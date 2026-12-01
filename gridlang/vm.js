@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, indexOfValue, containsValue, valueSet, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
+var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -17,9 +17,14 @@ if (typeof module !== 'undefined' && module.exports) {
         PointObject = gridlang.PointObject;
         PointMap = gridlang.PointMap;
         equalValues = gridlang.equalValues;
+        expandPoint = gridlang.expandPoint;
         indexOfValue = gridlang.indexOfValue;
         containsValue = gridlang.containsValue;
         valueSet = gridlang.valueSet;
+        arithmetic = gridlang.arithmetic;
+        bigintRange = gridlang.bigintRange;
+        numericBuiltins = gridlang.numericBuiltins;
+        createMathObject = gridlang.createMathObject;
         CollectionObject = gridlang.CollectionObject;
         SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
@@ -47,9 +52,14 @@ if (typeof module !== 'undefined' && module.exports) {
     PointObject = window.PointObject;
     PointMap = window.PointMap;
     equalValues = window.equalValues;
+    expandPoint = window.expandPoint;
     indexOfValue = window.indexOfValue;
     containsValue = window.containsValue;
     valueSet = window.valueSet;
+    arithmetic = window.arithmetic;
+    bigintRange = window.bigintRange;
+    numericBuiltins = window.numericBuiltins;
+    createMathObject = window.createMathObject;
     CollectionObject = window.CollectionObject;
     SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
@@ -166,6 +176,7 @@ class VM {
 
         // Range function
         this.globals.set('range', (start, end, step = 1) => {
+            if ([start, end, step].some(value => typeof value === 'bigint')) return bigintRange(start, end, step);
             if (end === undefined) {
                 end = start;
                 start = 0;
@@ -185,17 +196,15 @@ class VM {
         });
 
         // Math functions
-        this.globals.set('abs', Math.abs);
+        for (const [name, fn] of Object.entries(numericBuiltins)) this.globals.set(name, fn);
+        this.globals.set('math', createMathObject());
         this.globals.set('sqrt', Math.sqrt);
-        this.globals.set('pow', Math.pow);
         this.globals.set('floor', Math.floor);
         this.globals.set('ceil', Math.ceil);
         this.globals.set('round', Math.round);
         this.globals.set('sin', Math.sin);
         this.globals.set('cos', Math.cos);
         this.globals.set('tan', Math.tan);
-        this.globals.set('min', Math.min);
-        this.globals.set('max', Math.max);
         this.globals.set('random', () => Math.random());
 
         this.globals.set('clamp', (val, min, max) => {
@@ -357,6 +366,12 @@ class VM {
         });
 
         this.globals.set('int', (val) => {
+            if (typeof val === 'bigint') {
+                if (val > BigInt(Number.MAX_SAFE_INTEGER) || val < BigInt(Number.MIN_SAFE_INTEGER)) {
+                    throw new Error('int() cannot safely convert this BigInt');
+                }
+                return Number(val);
+            }
             if (typeof val === 'number') return Math.floor(val);
             if (typeof val === 'string') {
                 const parsed = parseInt(val, 10);
@@ -367,6 +382,7 @@ class VM {
         });
 
         this.globals.set('float', (val) => {
+            if (typeof val === 'bigint') return Number(val);
             if (typeof val === 'number') return val;
             if (typeof val === 'string') {
                 const parsed = parseFloat(val);
@@ -546,7 +562,10 @@ class VM {
             }
         });
 
-        this.globals.set('set_cell', (row, col, color = 'black') => {
+        this.globals.set('set_cell', (...args) => {
+            const point = args[0] instanceof PointObject;
+            let [row, col, color = 'black'] = expandPoint(args, 0);
+            if (point) [row, col] = [col, row];
             if (row < 0 || row >= this.gridRows || col < 0 || col >= this.gridCols) {
                 return;
             }
@@ -564,12 +583,14 @@ class VM {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         });
 
-        this.globals.set('set_pixel', (x, y, color = 'black') => {
+        this.globals.set('set_pixel', (...args) => {
+            const [x, y, color = 'black'] = expandPoint(args, 0);
             this.ctx.fillStyle = color;
             this.ctx.fillRect(x, y, 1, 1);
         });
 
-        this.globals.set('draw_line', (x1, y1, x2, y2, color = 'black', width = 1) => {
+        this.globals.set('draw_line', (...args) => {
+            const [x1, y1, x2, y2, color = 'black', width = 1] = expandPoint(expandPoint(args, 0), 2);
             this.ctx.strokeStyle = color;
             this.ctx.lineWidth = width;
             this.ctx.beginPath();
@@ -578,7 +599,8 @@ class VM {
             this.ctx.stroke();
         });
 
-        this.globals.set('draw_circle', (x, y, radius, color = 'black', fill = true) => {
+        this.globals.set('draw_circle', (...args) => {
+            const [x, y, radius, color = 'black', fill = true] = expandPoint(args, 0);
             this.ctx.beginPath();
             this.ctx.arc(x, y, radius, 0, Math.PI * 2);
             if (fill) {
@@ -590,7 +612,8 @@ class VM {
             }
         });
 
-        this.globals.set('draw_rect', (x, y, width, height, color = 'black', fill = true) => {
+        this.globals.set('draw_rect', (...args) => {
+            const [x, y, width, height, color = 'black', fill = true] = expandPoint(args, 0);
             if (fill) {
                 this.ctx.fillStyle = color;
                 this.ctx.fillRect(x, y, width, height);
@@ -632,19 +655,22 @@ class VM {
             }
         });
 
-        this.globals.set('set_voxel', (x, y, z, color = '#4ec9b0') => {
+        this.globals.set('set_voxel', (...args) => {
+            const [x, y, z, color = '#4ec9b0'] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 this.renderer3d.setVoxel(x, y, z, color);
             }
         });
 
-        this.globals.set('remove_voxel', (x, y, z) => {
+        this.globals.set('remove_voxel', (...args) => {
+            const [x, y, z] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 this.renderer3d.removeVoxel(x, y, z);
             }
         });
 
-        this.globals.set('get_voxel', (x, y, z) => {
+        this.globals.set('get_voxel', (...args) => {
+            const [x, y, z] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 return this.renderer3d.getVoxel(x, y, z);
             }
@@ -1104,42 +1130,42 @@ class VM {
                 case OpCode.ADD: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(a + b);
+                    stack.push(arithmetic('+', a, b));
                     break;
                 }
                 
                 case OpCode.SUB: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(a - b);
+                    stack.push(arithmetic('-', a, b));
                     break;
                 }
                 
                 case OpCode.MUL: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(a * b);
+                    stack.push(arithmetic('*', a, b));
                     break;
                 }
                 
                 case OpCode.DIV: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(a / b);
+                    stack.push(arithmetic('/', a, b));
                     break;
                 }
                 
                 case OpCode.MOD: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(a % b);
+                    stack.push(arithmetic('%', a, b));
                     break;
                 }
                 
                 case OpCode.POW: {
                     const b = stack.pop();
                     const a = stack.pop();
-                    stack.push(Math.pow(a, b));
+                    stack.push(arithmetic('**', a, b));
                     break;
                 }
                 
@@ -1614,7 +1640,7 @@ class VM {
     }
     
     isTruthy(value) {
-        return value !== null && value !== false && value !== undefined && value !== 0 && value !== '';
+        return value !== null && value !== false && value !== undefined && value !== 0 && value !== 0n && value !== '';
     }
     
     toString(value) {

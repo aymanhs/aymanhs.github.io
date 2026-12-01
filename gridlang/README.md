@@ -6,6 +6,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 
 ✅ **Go-like syntax** - Clean with `func` and braces  
 ✅ **Arithmetic operations** - `+`, `-`, `*`, `/`, `%`, `**`  
+✅ **Exact integers** - BigInt literals, arithmetic, and Advent of Code math helpers<br>
 ✅ **Compound assignments** - `+=`, `-=`, `*=`, `/=`, `%=`  
 ✅ **Multiple assignment** - Destructuring: `a, b, c = [1, 2, 3]`  
 ✅ **Arrays** - Including multi-dimensional: `[[1,2], [3,4]]`  
@@ -91,6 +92,58 @@ if total > 20 {
   even on a [map with a default](#maps-with-defaults).
 - Maps retain insertion order when iterated; they are not automatically sorted.
   See [Maps](#maps-objects) for details.
+
+### Exact integers and math
+
+Ordinary numbers use floating-point arithmetic. Add `L` to an integer literal
+for an exact BigInt, or parse a decimal input string with `bigint`:
+
+```go
+large = 9007199254740993L
+print(large + 2)                   # 9007199254740995
+print(bigint("12345678901234567890"))
+values = input_lines(bigint)      # parse each nonempty input line exactly
+print(math.gcd(84, 30))           # 6
+print(math.modPow(2L, 100, 13))  # 3
+print(math.choose(100L, 3))       # 161700
+```
+
+`+`, `-`, `*`, `/`, `%`, `**`, and the compound assignments `+=`, `-=`,
+`*=`, `/=`, `%=` work with BigInts. A mixed operand must be a safe whole number (at most
+`9007199254740991` in magnitude); it is promoted to BigInt. Fractional and
+unsafe mixed operands raise an error. BigInt division truncates toward zero,
+remainder has the dividend's sign, and division by zero or a negative BigInt
+exponent raises an error. BigInt operations stay exact and return a BigInt;
+ordinary-number-only arithmetic is unchanged.
+
+`bigint(value)` accepts a decimal integer string, a safe integer number, or a
+BigInt. `str` and printing show the digits without an `L`. `int(bigint)` works
+only within the safe integer range; `float(bigint)` explicitly converts to a
+number and may lose precision. `abs`, `pow`, `min`, `max`, and `range` support
+BigInts; other existing numeric functions still operate on ordinary numbers.
+`0L` is falsey. Comparisons work across numeric types, and equal integers
+such as `1` and `1L` are the same map key, set element, or array member.
+The first representation inserted as a map key is retained when it is updated.
+
+The `math` object provides exact integer helpers:
+
+| Method | Result |
+| --- | --- |
+| `math.gcd(a, b)`, `math.lcm(a, b)` | Non-negative greatest common divisor or least common multiple; both accept negative inputs. |
+| `math.modPow(base, exponent, modulus)` | Non-negative modular power; exponent must be non-negative and modulus positive. |
+| `math.modInverse(value, modulus)` | Non-negative modular inverse; modulus must exceed 1 and the arguments must be coprime. |
+| `math.isPrime(n)` | Exact primality test. |
+| `math.primes(limit)` | Array of primes up to and including `limit`. |
+| `math.isqrt(n)` | Floor of the square root of non-negative `n`. |
+| `math.factorial(n)` | Factorial of non-negative `n`. |
+| `math.choose(n, k)` | Combinations; requires `0 <= k <= n`. |
+
+Helpers accept BigInts or safe integer numbers. Integer results are BigInts if
+any input is a BigInt or the exact result exceeds the safe number range;
+otherwise they are ordinary numbers. `primes` returns BigInts when its limit is
+a BigInt. It cannot enumerate a limit above 4294967294, and large limits use
+significant memory. `isPrime` uses a deterministic test through 64-bit values
+and exact trial division above that range; very large primes can be slow.
 
 ### Sample: transform data
 
@@ -205,8 +258,9 @@ that order; `for i, value in set` also supplies an index.
 
 ### Sample: coordinate keys
 
-`Point(x, y)` creates an immutable coordinate. Two points with the same finite
-numeric coordinates compare equal, even when created separately:
+`Point(x, y)` or `Point(x, y, z)` creates an immutable coordinate with finite
+numeric values. A missing z is zero: `Point(2, 3) == Point(2, 3, 0)`.
+Two points with the same coordinates compare equal, even when created separately:
 
 ```go
 visited = Set()
@@ -218,6 +272,8 @@ distance[Point(2, 3)] = 7
 print(distance[Point(2, 3)])  # 7
 p = Point(2, 3)
 print(p.x, p.y)               # 2 3
+print(p.z)                    # 0
+print(Point(2, 3, 4).z)       # 4
 ```
 
 Point keys work in ordinary and default maps, sets, and counters. Coordinates
@@ -232,14 +288,25 @@ p = Point(0, 0)
 q = Point(3, 4)
 print(p.manhattan(q))  # 7
 print(p.distance(q))   # 5 (Euclidean distance)
+print(p.inRect(Point(4, 5), Point(-1, -2)))  # true, corners in either order
 print(p.neighbors4())  # [Point(0, -1), Point(-1, 0), Point(1, 0), Point(0, 1)]
 print(p.neighbors8())  # also includes the four diagonal neighbors
 ```
 
 `neighbors4()` returns up, left, right, and down; `neighbors8()` returns all
 eight neighbors in row order, from top left to bottom right. Each neighbor is
-a new Point one unit away on each relevant axis. These methods do not check
-grid bounds; use `grid.inBounds(point.x, point.y)` when needed.
+a new Point one unit away on each relevant axis; on a 3D Point they stay in the
+same z plane. These methods do not check grid bounds; use `grid.inBounds(point)`
+when needed. Distance methods include z, treating a missing z as zero.
+
+`point.inRect(corner1, corner2)` checks inclusive bounds, regardless of corner
+order. With three 3D Points it checks all three axes as an inclusive box. All
+three Points must have matching dimensions, even though 2D and 3D Points with
+z zero compare equal.
+
+Grid methods accept Points: `grid.get(p)`, `grid.set(p, value)`,
+`grid.inBounds(p)`, and `grid.neighbors(p, callback)`. The neighbor callback
+still receives `(x, y, value)`. A Grid uses x/y and ignores z.
 
 ### Sample: stacks, queues, and priorities
 
@@ -262,7 +329,7 @@ print(todo.pop())   # now: lowest numeric priority first
 
 All three support `peek()`, `pop()`, `size()`, `isEmpty()`, and `clear()`.
 `peek()` and `pop()` return `null` when empty; use `isEmpty()` to distinguish
-an empty collection from one holding `null`. Priority must be a finite number;
+an empty collection from one holding `null`. Priority must be a finite number or BigInt;
 equal-priority items come out in insertion order. These collections reject
 `undefined` values; use `null` instead. Queue operations are
 amortized O(1); priority queue insertion and removal are O(log n).
@@ -520,9 +587,9 @@ ordered = Map(byValue)
 print(ordered)  # {apple: 2, plum: 2, pear: 10}
 ```
 
-By default, map keys must be all finite numbers (numeric order) or all strings
-(lexicographic order). For other keys or a custom order, pass a comparator
-that returns a finite negative number, zero, or positive number. Equal entries
+By default, map keys must be all finite numbers or BigInts (numeric order),
+or all strings (lexicographic order). For other keys or a custom order, pass a
+comparator that returns a finite number or BigInt indicating the order. Equal entries
 retain their original insertion order. The returned pairs are new arrays, but
 their keys and values are shared references.
 
@@ -888,6 +955,19 @@ draw_circle(x, y, radius, color, fill)
 draw_rect(x, y, width, height, color, fill)
 ```
 
+You can use a Point instead of the x/y pair:
+
+```go
+set_cell(Point(2, 1), "red")       # column 2, row 1
+set_pixel(Point(4, 5), "blue")
+draw_line(Point(0, 0), Point(10, 5), "green", 2)
+draw_circle(Point(5, 5), 3, "red")
+draw_rect(Point(1, 2), 5, 4, "blue")
+```
+
+`draw_line` accepts a Point for either endpoint. `draw_rect` uses a Point
+for its origin; width and height remain numbers. In 2D, a Point's z is ignored.
+
 ### 3D Graphics
 ```go
 init_3d(voxelSize, spacing)           # Initialize 3D mode
@@ -900,6 +980,9 @@ clear_3d()                            # Clear all voxels
 begin_3d_batch()
 end_3d_batch()
 ```
+
+`set_voxel(point, color)`, `remove_voxel(point)`, and `get_voxel(point)` accept
+Points. A 2D Point uses z = 0; a 3D Point supplies all three coordinates.
 
 ### Animation
 ```go

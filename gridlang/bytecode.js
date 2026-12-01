@@ -167,7 +167,8 @@ class BytecodeChunk {
             case OpCode.CALL: {
                 const operand = this.code[offset + 1];
                 if (opcode === OpCode.LOAD_CONST) {
-                    output += ` ${operand} (${JSON.stringify(this.constants[operand])})`;
+                    const constant = this.constants[operand];
+                    output += ` ${operand} (${typeof constant === 'bigint' ? `${constant}L` : JSON.stringify(constant)})`;
                 } else if (opcode === OpCode.LOAD_VAR || opcode === OpCode.STORE_VAR) {
                     output += ` ${operand} (${this.names[operand]})`;
                 } else {

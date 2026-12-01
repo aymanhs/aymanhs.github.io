@@ -254,6 +254,7 @@ const builtinFunctions = {
     "Type Conversion": [
         { name: "str(value)", desc: "Convert any value to string." },
         { name: "int(value)", desc: "Convert to integer (floors floats, parses strings)." },
+        { name: "bigint(value)", desc: "Create an exact integer from a decimal string or safe integer. Integer literals can use the L suffix." },
         { name: "float(value)", desc: "Convert to float (parses strings)." },
         { name: "bool(value)", desc: "Convert to boolean (truthy check)." },
     ],
@@ -298,11 +299,13 @@ const builtinFunctions = {
     ],
     "Collections": [
         { name: "Set(values)", desc: "Create a set from an optional array. Use add, remove, has, values, union, intersect, diff, size, isEmpty, and clear." },
-        { name: "Point(x, y)", desc: "Immutable coordinate with value equality; use as a map key or set value." },
+        { name: "Point(x, y, z)", desc: "Immutable 2D or 3D coordinate; omitted z is zero. Use as a map key or set value." },
         { name: "point.manhattan(other)", desc: "Return Manhattan distance to another Point." },
         { name: "point.distance(other)", desc: "Return Euclidean distance to another Point." },
-        { name: "point.neighbors4()", desc: "Return four unbounded orthogonal neighboring Points." },
-        { name: "point.neighbors8()", desc: "Return eight unbounded neighboring Points, including diagonals." },
+        { name: "point.inRect(corner1, corner2)", desc: "Check inclusive rectangle or 3D box bounds; all Points must have matching dimensions." },
+        { name: "point.neighbors4()", desc: "Return four unbounded orthogonal neighbors in the same z plane." },
+        { name: "point.neighbors8()", desc: "Return eight unbounded neighbors in the same z plane, including diagonals." },
+        { name: "grid.get(point), grid.set(point, value)", desc: "Access a grid by Point; grid.inBounds(point) and grid.neighbors(point, callback) also accept Points." },
         { name: "grid.rows()", desc: "Return copies of the grid's rows." },
         { name: "grid.columns()", desc: "Return copies of the grid's columns." },
         { name: "grid.transpose()", desc: "Return a new transposed Grid." },
@@ -328,6 +331,15 @@ const builtinFunctions = {
         { name: "Named groups example", desc: "r\"(?<year>\\d{4})-(?<month>\\d{2})\".groups(\"2025-12\") returns {year: \"2025\", month: \"12\"}. Access via .year or [\"year\"]." },
     ],
     "Math": [
+        { name: "math.gcd(a, b)", desc: "Greatest common divisor of two integers." },
+        { name: "math.lcm(a, b)", desc: "Least common multiple of two integers." },
+        { name: "math.modPow(base, exponent, modulus)", desc: "Exact modular exponentiation with non-negative exponent and positive modulus." },
+        { name: "math.modInverse(value, modulus)", desc: "Modular inverse of coprime integers; modulus must exceed 1." },
+        { name: "math.isPrime(n)", desc: "Test primality exactly; very large inputs can be slow." },
+        { name: "math.primes(limit)", desc: "List primes up to and including limit." },
+        { name: "math.isqrt(n)", desc: "Floor of the exact square root of a non-negative integer." },
+        { name: "math.factorial(n)", desc: "Exact factorial of a non-negative integer." },
+        { name: "math.choose(n, k)", desc: "Exact number of k-element combinations from n elements." },
         { name: "abs(x)", desc: "Absolute value." },
         { name: "sqrt(x)", desc: "Square root of x." },
         { name: "pow(x, y)", desc: "x raised to power y." },
@@ -360,12 +372,12 @@ const builtinFunctions = {
     ],
     "2D Drawing": [
         { name: "init_2d(gridSize, cellSize=20)", desc: "Initialize 2D grid. gridSize can be a number (square) or [rows, cols]." },
-        { name: "set_cell(row, col, color)", desc: "Set cell color. Color can be hex (#ff0000) or from rgb()/hsl()." },
+        { name: "set_cell(row, col, color)", desc: "Set cell color; alternatively use set_cell(point, color), with point.x as column and point.y as row." },
         { name: "clear_canvas()", desc: "Clear the 2D canvas." },
-        { name: "set_pixel(x, y, color)", desc: "Set individual pixel (no grid)." },
-        { name: "draw_line(x1, y1, x2, y2, color, width=1)", desc: "Draw a line." },
-        { name: "draw_circle(x, y, radius, color, fill=true)", desc: "Draw a circle." },
-        { name: "draw_rect(x, y, width, height, color, fill=true)", desc: "Draw a rectangle." },
+        { name: "set_pixel(x, y, color)", desc: "Set individual pixel; the x/y pair can be a Point." },
+        { name: "draw_line(x1, y1, x2, y2, color, width=1)", desc: "Draw a line; either endpoint can be a Point." },
+        { name: "draw_circle(x, y, radius, color, fill=true)", desc: "Draw a circle; the center can be a Point." },
+        { name: "draw_rect(x, y, width, height, color, fill=true)", desc: "Draw a rectangle; the origin can be a Point." },
     ],
     "Colors": [
         { name: "rgb(r, g, b)", desc: "Create RGB color. Values 0-255." },
@@ -373,9 +385,9 @@ const builtinFunctions = {
     ],
     "3D Voxels": [
         { name: "init_3d(voxelSize=8, spacing=10)", desc: "Initialize 3D renderer with voxel size and spacing." },
-        { name: "set_voxel(x, y, z, color)", desc: "Place a voxel (cube) at coordinates with color." },
-        { name: "remove_voxel(x, y, z)", desc: "Remove voxel at coordinates." },
-        { name: "get_voxel(x, y, z)", desc: "Get color of voxel at coordinates, or null if empty." },
+        { name: "set_voxel(x, y, z, color)", desc: "Place a voxel; coordinates can be a Point (missing z is zero)." },
+        { name: "remove_voxel(x, y, z)", desc: "Remove a voxel by coordinates or Point." },
+        { name: "get_voxel(x, y, z)", desc: "Get voxel color by coordinates or Point, or null if empty." },
         { name: "clear_3d()", desc: "Remove all voxels from scene." },
         { name: "begin_3d_batch()", desc: "Start batching 3D updates for better performance. Call end_3d_batch() when done." },
         { name: "end_3d_batch()", desc: "End batching and render all 3D updates at once." },
@@ -1388,8 +1400,12 @@ function jumpToLine(lineNumber) {
 
 // Override Prism to highlight our built-in functions and keywords
 Prism.languages.insertBefore('python', 'function', {
+    'bigint-literal': {
+        pattern: /\b\d+L\b/,
+        alias: 'number'
+    },
     'builtin-function': {
-        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

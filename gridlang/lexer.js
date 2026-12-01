@@ -154,6 +154,14 @@ class Lexer {
             }
         }
         
+        if (this.current() === 'L') {
+            if (hasDot) throw new Error(`BigInt literal must be an integer at line ${this.line}, col ${this.col}`);
+            this.advance();
+            if (this.current() && /[a-zA-Z0-9_]/.test(this.current())) {
+                throw new Error(`Invalid BigInt literal at line ${this.line}, col ${this.col}`);
+            }
+            return BigInt(num);
+        }
         return parseFloat(num);
     }
 

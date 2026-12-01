@@ -23,42 +23,67 @@ class GridLangError extends Error {
 
 // ============= COLLECTIONS =============
 class PointObject {
-    constructor(x, y) {
+    #hasZ;
+
+    constructor(x, y, z) {
         if (typeof x !== 'number' || !Number.isFinite(x) ||
             typeof y !== 'number' || !Number.isFinite(y)) {
             throw new Error('Point() requires two finite numbers');
         }
+        if (z !== undefined && (typeof z !== 'number' || !Number.isFinite(z))) {
+            throw new Error('Point() z must be a finite number');
+        }
         this.x = x;
         this.y = y;
+        this.z = z === undefined ? 0 : z;
+        this.#hasZ = z !== undefined;
         Object.freeze(this);
     }
 
-    toString() { return `Point(${this.x}, ${this.y})`; }
+    toString() { return `Point(${this.x}, ${this.y}${this.#hasZ ? `, ${this.z}` : ''})`; }
 
     manhattan(other) {
         if (!(other instanceof PointObject)) throw new Error('Point.manhattan() requires a Point');
-        return Math.abs(this.x - other.x) + Math.abs(this.y - other.y);
+        return Math.abs(this.x - other.x) + Math.abs(this.y - other.y) + Math.abs(this.z - other.z);
     }
 
     distance(other) {
         if (!(other instanceof PointObject)) throw new Error('Point.distance() requires a Point');
-        return Math.hypot(this.x - other.x, this.y - other.y);
+        return Math.hypot(this.x - other.x, this.y - other.y, this.z - other.z);
+    }
+
+    inRect(a, b) {
+        if (!(a instanceof PointObject) || !(b instanceof PointObject)) {
+            throw new Error('Point.inRect() requires two Points');
+        }
+        if (this.#hasZ !== a.#hasZ || this.#hasZ !== b.#hasZ) {
+            throw new Error('Point.inRect() requires Points with matching dimensions');
+        }
+        return this.x >= Math.min(a.x, b.x) && this.x <= Math.max(a.x, b.x) &&
+            this.y >= Math.min(a.y, b.y) && this.y <= Math.max(a.y, b.y) &&
+            this.z >= Math.min(a.z, b.z) && this.z <= Math.max(a.z, b.z);
+    }
+
+    #offsetXY(dx, dy) {
+        return this.#hasZ
+            ? new PointObject(this.x + dx, this.y + dy, this.z)
+            : new PointObject(this.x + dx, this.y + dy);
     }
 
     neighbors4() {
         return [[0, -1], [-1, 0], [1, 0], [0, 1]]
-            .map(([dx, dy]) => new PointObject(this.x + dx, this.y + dy));
+            .map(([dx, dy]) => this.#offsetXY(dx, dy));
     }
 
     neighbors8() {
         return [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
-            .map(([dx, dy]) => new PointObject(this.x + dx, this.y + dy));
+            .map(([dx, dy]) => this.#offsetXY(dx, dy));
     }
 
     member(name) {
         switch (name) {
-            case 'x': case 'y': return this[name];
-            case 'manhattan': case 'distance': case 'neighbors4': case 'neighbors8':
+            case 'x': case 'y': case 'z': return this[name];
+            case 'manhattan': case 'distance': case 'inRect': case 'neighbors4': case 'neighbors8':
                 return this[name].bind(this);
             default: return null;
         }
@@ -67,26 +92,41 @@ class PointObject {
 
 function equalValues(a, b) {
     if (a instanceof PointObject && b instanceof PointObject) {
-        return a.x === b.x && a.y === b.y;
+        return a.x === b.x && a.y === b.y && a.z === b.z;
+    }
+    if ((typeof a === 'bigint' && typeof b === 'number') ||
+        (typeof a === 'number' && typeof b === 'bigint')) {
+        return a == b;
     }
     return a === b;
 }
 
 class PointMap extends Map {
     #points = new Map();
+    #integers = new Map();
+
+    #integerKey(key) {
+        if (typeof key === 'bigint') return key;
+        if (typeof key === 'number' && Number.isFinite(key) && Number.isInteger(key)) return BigInt(key);
+        return null;
+    }
 
     has(key) {
         if (key instanceof PointObject) {
-            return this.#points.get(key.x)?.has(key.y) ?? false;
+            return this.#points.get(key.x)?.get(key.y)?.has(key.z) ?? false;
         }
+        const integer = this.#integerKey(key);
+        if (integer !== null) return this.#integers.has(integer);
         return super.has(key);
     }
 
     get(key) {
         if (key instanceof PointObject) {
-            const point = this.#points.get(key.x)?.get(key.y);
+            const point = this.#points.get(key.x)?.get(key.y)?.get(key.z);
             return point === undefined ? undefined : super.get(point);
         }
+        const integer = this.#integerKey(key);
+        if (integer !== null) return this.#integers.has(integer) ? super.get(this.#integers.get(integer)) : undefined;
         return super.get(key);
     }
 
@@ -97,10 +137,21 @@ class PointMap extends Map {
                 column = new Map();
                 this.#points.set(key.x, column);
             }
-            if (column.has(key.y)) {
-                key = column.get(key.y);
+            let depth = column.get(key.y);
+            if (!depth) {
+                depth = new Map();
+                column.set(key.y, depth);
+            }
+            if (depth.has(key.z)) {
+                key = depth.get(key.z);
             } else {
-                column.set(key.y, key);
+                depth.set(key.z, key);
+            }
+        } else {
+            const integer = this.#integerKey(key);
+            if (integer !== null) {
+                if (this.#integers.has(integer)) key = this.#integers.get(integer);
+                else this.#integers.set(integer, key);
             }
         }
         return super.set(key, value);
@@ -109,11 +160,20 @@ class PointMap extends Map {
     delete(key) {
         if (key instanceof PointObject) {
             const column = this.#points.get(key.x);
-            if (!column || !column.has(key.y)) return false;
-            const point = column.get(key.y);
-            column.delete(key.y);
+            const depth = column?.get(key.y);
+            if (!depth || !depth.has(key.z)) return false;
+            const point = depth.get(key.z);
+            depth.delete(key.z);
+            if (depth.size === 0) column.delete(key.y);
             if (column.size === 0) this.#points.delete(key.x);
             return super.delete(point);
+        }
+        const integer = this.#integerKey(key);
+        if (integer !== null) {
+            if (!this.#integers.has(integer)) return false;
+            const original = this.#integers.get(integer);
+            this.#integers.delete(integer);
+            return super.delete(original);
         }
         return super.delete(key);
     }
@@ -121,23 +181,235 @@ class PointMap extends Map {
     clear() {
         super.clear();
         this.#points.clear();
+        this.#integers.clear();
     }
 }
 
+function expandPoint(args, index, dimensions = 2) {
+    const point = args[index];
+    if (!(point instanceof PointObject)) return args;
+    const coordinates = dimensions === 3 ? [point.x, point.y, point.z] : [point.x, point.y];
+    return [...args.slice(0, index), ...coordinates, ...args.slice(index + 1)];
+}
+
 function indexOfValue(array, value) {
-    return value instanceof PointObject
+    return value instanceof PointObject || typeof value === 'number' || typeof value === 'bigint'
         ? array.findIndex(item => equalValues(item, value))
         : array.indexOf(value);
 }
 
 function containsValue(array, value) {
-    return value instanceof PointObject ? indexOfValue(array, value) !== -1 : array.includes(value);
+    if (value instanceof PointObject || typeof value === 'bigint' ||
+        (typeof value === 'number' && !Number.isNaN(value))) {
+        return indexOfValue(array, value) !== -1;
+    }
+    return array.includes(value);
 }
 
 function valueSet(values) {
     const result = new PointMap();
     for (const value of values) result.set(value, true);
     return result;
+}
+
+function toBigInt(value) {
+    if (typeof value === 'bigint') return value;
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+    if (typeof value === 'string' && /^[+-]?\d+$/.test(value.trim())) return BigInt(value.trim());
+    throw new Error('bigint() requires an integer string or a safe integer');
+}
+
+function bigintOperands(a, b) {
+    if ((typeof a !== 'bigint' && !(typeof a === 'number' && Number.isSafeInteger(a))) ||
+        (typeof b !== 'bigint' && !(typeof b === 'number' && Number.isSafeInteger(b)))) {
+        throw new Error('BigInt arithmetic requires BigInts or safe integer numbers');
+    }
+    return [BigInt(a), BigInt(b)];
+}
+
+function bigintRange(start, end, step) {
+    if (end === undefined) [start, end] = [0, start];
+    [start, end] = bigintOperands(start, end);
+    step = bigintOperands(step, 0n)[0];
+    if (step === 0n) throw new Error('range() step cannot be zero');
+    const result = [];
+    for (let i = start; step > 0n ? i < end : i > end; i += step) result.push(i);
+    return result;
+}
+
+function arithmetic(op, a, b) {
+    if ((typeof a === 'bigint' || typeof b === 'bigint') &&
+        !(op === '+' && (typeof a === 'string' || typeof b === 'string'))) {
+        [a, b] = bigintOperands(a, b);
+    }
+    switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return a / b;
+        case '%': return a % b;
+        case '**': return typeof a === 'bigint' ? a ** b : Math.pow(a, b);
+        default: throw new Error(`Unknown arithmetic operator: ${op}`);
+    }
+}
+
+function comparatorResult(value) {
+    if (typeof value === 'bigint') return value < 0n ? -1 : value > 0n ? 1 : 0;
+    return value;
+}
+
+function numericMinMax(values, minimum) {
+    if (!values.some(value => typeof value === 'bigint')) {
+        return (minimum ? Math.min : Math.max)(...values);
+    }
+    const integers = values.map(value => bigintOperands(value, 0n)[0]);
+    return integers.reduce((result, value) => (minimum ? value < result : value > result) ? value : result);
+}
+
+const numericBuiltins = {
+    bigint: toBigInt,
+    abs: value => typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value),
+    pow: (a, b) => arithmetic('**', a, b),
+    min: (...values) => numericMinMax(values, true),
+    max: (...values) => numericMinMax(values, false)
+};
+
+function integerArgs(name, values) {
+    if (values.some(value => typeof value !== 'bigint' &&
+        !(typeof value === 'number' && Number.isSafeInteger(value)))) {
+        throw new Error(`math.${name}() requires safe integers or BigInts`);
+    }
+    return values.map(value => BigInt(value));
+}
+
+function integerResult(value, inputs) {
+    return inputs.some(input => typeof input === 'bigint') ||
+        value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)
+        ? value : Number(value);
+}
+
+function gcdBigInt(a, b) {
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b !== 0n) [a, b] = [b, a % b];
+    return a;
+}
+
+function modularPower(base, exponent, modulus) {
+    base = ((base % modulus) + modulus) % modulus;
+    let result = 1n % modulus;
+    while (exponent > 0n) {
+        if (exponent % 2n) result = (result * base) % modulus;
+        base = (base * base) % modulus;
+        exponent /= 2n;
+    }
+    return result;
+}
+
+function isPrimeBigInt(n) {
+    if (n < 2n) return false;
+    if (n % 2n === 0n) return n === 2n;
+    if (n % 3n === 0n) return n === 3n;
+    if (n < 18446744073709551616n) {
+        let d = n - 1n;
+        let powers = 0;
+        while (d % 2n === 0n) { d /= 2n; powers++; }
+        // This witness set is deterministic for all unsigned 64-bit integers.
+        for (const witness of [2n, 325n, 9375n, 28178n, 450775n, 9780504n, 1795265022n]) {
+            if (witness % n === 0n) continue;
+            let x = modularPower(witness, d, n);
+            if (x === 1n || x === n - 1n) continue;
+            let passed = false;
+            for (let r = 1; r < powers; r++) {
+                x = (x * x) % n;
+                if (x === n - 1n) { passed = true; break; }
+            }
+            if (!passed) return false;
+        }
+        return true;
+    }
+    for (let d = 5n; d <= n / d; d += 6n) {
+        if (n % d === 0n || n % (d + 2n) === 0n) return false;
+    }
+    return true;
+}
+
+function createMathObject() {
+    const math = new PointMap();
+    const add = (name, fn) => math.set(name, fn);
+    add('gcd', (a, b) => {
+        const [x, y] = integerArgs('gcd', [a, b]);
+        return integerResult(gcdBigInt(x, y), [a, b]);
+    });
+    add('lcm', (a, b) => {
+        const [x, y] = integerArgs('lcm', [a, b]);
+        const gcd = gcdBigInt(x, y);
+        const result = gcd === 0n ? 0n : (x / gcd) * y;
+        return integerResult(result < 0n ? -result : result, [a, b]);
+    });
+    add('modPow', (base, exponent, modulus) => {
+        const [b, e, m] = integerArgs('modPow', [base, exponent, modulus]);
+        if (e < 0n || m <= 0n) throw new Error('math.modPow() requires a non-negative exponent and positive modulus');
+        return integerResult(modularPower(b, e, m), [base, exponent, modulus]);
+    });
+    add('modInverse', (value, modulus) => {
+        let [a, m] = integerArgs('modInverse', [value, modulus]);
+        if (m <= 1n) throw new Error('math.modInverse() requires a modulus greater than 1');
+        a = ((a % m) + m) % m;
+        let [oldR, r, oldT, t] = [m, a, 0n, 1n];
+        while (r !== 0n) {
+            const quotient = oldR / r;
+            [oldR, r] = [r, oldR - quotient * r];
+            [oldT, t] = [t, oldT - quotient * t];
+        }
+        if (oldR !== 1n) throw new Error('math.modInverse() requires coprime values');
+        return integerResult(((oldT % m) + m) % m, [value, modulus]);
+    });
+    add('isPrime', value => {
+        const [n] = integerArgs('isPrime', [value]);
+        return isPrimeBigInt(n);
+    });
+    add('primes', limit => {
+        const [n] = integerArgs('primes', [limit]);
+        if (n > 4294967294n) throw new Error('math.primes() limit is too large to enumerate');
+        if (n < 2n) return [];
+        const max = Number(n);
+        const composite = new Uint8Array(max + 1);
+        for (let i = 2; i <= Math.floor(max / i); i++) {
+            if (!composite[i]) for (let j = i * i; j <= max; j += i) composite[j] = 1;
+        }
+        const result = [];
+        for (let i = 2; i <= max; i++) if (!composite[i]) result.push(typeof limit === 'bigint' ? BigInt(i) : i);
+        return result;
+    });
+    add('isqrt', value => {
+        const [n] = integerArgs('isqrt', [value]);
+        if (n < 0n) throw new Error('math.isqrt() requires a non-negative integer');
+        if (n < 2n) return integerResult(n, [value]);
+        let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2));
+        let y = (x + n / x) / 2n;
+        while (y < x) {
+            x = y;
+            y = (x + n / x) / 2n;
+        }
+        return integerResult(x, [value]);
+    });
+    add('factorial', value => {
+        const [n] = integerArgs('factorial', [value]);
+        if (n < 0n) throw new Error('math.factorial() requires a non-negative integer');
+        let result = 1n;
+        for (let i = 2n; i <= n; i++) result *= i;
+        return integerResult(result, [value]);
+    });
+    add('choose', (nValue, kValue) => {
+        let [n, k] = integerArgs('choose', [nValue, kValue]);
+        if (n < 0n || k < 0n || k > n) throw new Error('math.choose() requires 0 <= k <= n');
+        if (k > n - k) k = n - k;
+        let result = 1n;
+        for (let i = 1n; i <= k; i++) result = result * (n - k + i) / i;
+        return integerResult(result, [nValue, kValue]);
+    });
+    return math;
 }
 
 class CollectionObject {
@@ -333,12 +605,12 @@ class PriorityQueueObject extends CollectionObject {
     #sequence = 0;
 
     #before(a, b) {
-        return a.priority < b.priority || (a.priority === b.priority && a.order < b.order);
+        return a.priority < b.priority || (equalValues(a.priority, b.priority) && a.order < b.order);
     }
 
     push(value, priority) {
         requireCollectionValue(value);
-        if (typeof priority !== 'number' || !Number.isFinite(priority)) {
+        if (typeof priority !== 'bigint' && (typeof priority !== 'number' || !Number.isFinite(priority))) {
             throw new Error('PriorityQueue.push() priority must be a finite number');
         }
         const item = { value, priority, order: this.#sequence++ };
@@ -387,7 +659,7 @@ const collectionBuiltins = {
     Queue: () => new QueueObject(),
     Deque: () => new DequeObject(),
     PriorityQueue: () => new PriorityQueueObject(),
-    Point: (x, y) => new PointObject(x, y),
+    Point: (x, y, z) => new PointObject(x, y, z),
     Set: (values = []) => new SetObject(values),
     Map: (...args) => mapFromPairs(...args)
 };
@@ -453,7 +725,7 @@ function sortCollection(value, compareFn = null) {
     if (Array.isArray(value)) {
         const copy = [...value];
         if (compareFn && typeof compareFn === 'function') {
-            return copy.sort((a, b) => compareFn(a, b));
+            return copy.sort((a, b) => comparatorResult(compareFn(a, b)));
         }
         return copy.sort((a, b) => {
             const aStr = String(a);
@@ -470,15 +742,17 @@ function sortCollection(value, compareFn = null) {
     const entries = [...value.entries()];
     if (compareFn == null && entries.length) {
         const type = typeof entries[0][0];
-        if ((type !== 'number' && type !== 'string') ||
-            entries.some(entry => typeof entry[0] !== type ||
-                (type === 'number' && !Number.isFinite(entry[0])))) {
+        const numeric = type === 'number' || type === 'bigint';
+        if ((!numeric && type !== 'string') ||
+            entries.some(entry => numeric
+                ? (typeof entry[0] !== 'bigint' && (typeof entry[0] !== 'number' || !Number.isFinite(entry[0])))
+                : typeof entry[0] !== type)) {
             throw new Error('sort() requires map keys to be all finite numbers or all strings, or a comparator');
         }
     }
     entries.sort((a, b) => {
         if (compareFn != null) {
-            const result = compareFn(a, b);
+            const result = comparatorResult(compareFn(a, b));
             if (typeof result !== 'number' || !Number.isFinite(result)) {
                 throw new Error('sort() map comparator must return a finite number');
             }
@@ -512,6 +786,7 @@ class GridObject {
     }
 
     get(x, y) {
+        if (x instanceof PointObject) [x, y] = [x.x, x.y];
         if (!this.inBounds(x, y)) {
             return null;
         }
@@ -519,6 +794,7 @@ class GridObject {
     }
 
     set(x, y, value) {
+        if (x instanceof PointObject) [x, y, value] = [x.x, x.y, y];
         if (!this.inBounds(x, y)) {
             throw new GridLangError(`Grid index out of bounds: (${x}, ${y})`, null, null, 'IndexError');
         }
@@ -526,10 +802,12 @@ class GridObject {
     }
 
     inBounds(x, y) {
+        if (x instanceof PointObject) [x, y] = [x.x, x.y];
         return x >= 0 && x < this.width && y >= 0 && y < this.height;
     }
 
     neighbors(x, y, callback) {
+        if (x instanceof PointObject) [x, y, callback] = [x.x, x.y, y];
         const directions = this.diags
             ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
             : [[0, -1], [-1, 0], [1, 0], [0, 1]]; // 4-directional: up, left, right, down
@@ -830,6 +1108,7 @@ class Interpreter {
 
         // Range function
         this.globalEnv.set('range', (start, end, step = 1) => {
+            if ([start, end, step].some(value => typeof value === 'bigint')) return bigintRange(start, end, step);
             if (end === undefined) {
                 end = start;
                 start = 0;
@@ -849,17 +1128,15 @@ class Interpreter {
         });
 
         // Math functions
-        this.globalEnv.set('abs', Math.abs);
+        for (const [name, fn] of Object.entries(numericBuiltins)) this.globalEnv.set(name, fn);
+        this.globalEnv.set('math', createMathObject());
         this.globalEnv.set('sqrt', Math.sqrt);
-        this.globalEnv.set('pow', Math.pow);
         this.globalEnv.set('floor', Math.floor);
         this.globalEnv.set('ceil', Math.ceil);
         this.globalEnv.set('round', Math.round);
         this.globalEnv.set('sin', Math.sin);
         this.globalEnv.set('cos', Math.cos);
         this.globalEnv.set('tan', Math.tan);
-        this.globalEnv.set('min', Math.min);
-        this.globalEnv.set('max', Math.max);
         this.globalEnv.set('random', () => Math.random());
 
         this.globalEnv.set('clamp', (val, min, max) => {
@@ -987,6 +1264,12 @@ class Interpreter {
         });
 
         this.globalEnv.set('int', (val) => {
+            if (typeof val === 'bigint') {
+                if (val > BigInt(Number.MAX_SAFE_INTEGER) || val < BigInt(Number.MIN_SAFE_INTEGER)) {
+                    throw new Error('int() cannot safely convert this BigInt');
+                }
+                return Number(val);
+            }
             if (typeof val === 'number') return Math.floor(val);
             if (typeof val === 'string') {
                 const parsed = parseInt(val, 10);
@@ -997,6 +1280,7 @@ class Interpreter {
         });
 
         this.globalEnv.set('float', (val) => {
+            if (typeof val === 'bigint') return Number(val);
             if (typeof val === 'number') return val;
             if (typeof val === 'string') {
                 const parsed = parseFloat(val);
@@ -1163,7 +1447,10 @@ class Interpreter {
             }
         });
 
-        this.globalEnv.set('set_cell', (row, col, color = 'black') => {
+        this.globalEnv.set('set_cell', (...args) => {
+            const point = args[0] instanceof PointObject;
+            let [row, col, color = 'black'] = expandPoint(args, 0);
+            if (point) [row, col] = [col, row];
             if (row < 0 || row >= this.gridRows || col < 0 || col >= this.gridCols) {
                 return;
             }
@@ -1181,12 +1468,14 @@ class Interpreter {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         });
 
-        this.globalEnv.set('set_pixel', (x, y, color = 'black') => {
+        this.globalEnv.set('set_pixel', (...args) => {
+            const [x, y, color = 'black'] = expandPoint(args, 0);
             this.ctx.fillStyle = color;
             this.ctx.fillRect(x, y, 1, 1);
         });
 
-        this.globalEnv.set('draw_line', (x1, y1, x2, y2, color = 'black', width = 1) => {
+        this.globalEnv.set('draw_line', (...args) => {
+            const [x1, y1, x2, y2, color = 'black', width = 1] = expandPoint(expandPoint(args, 0), 2);
             this.ctx.strokeStyle = color;
             this.ctx.lineWidth = width;
             this.ctx.beginPath();
@@ -1195,7 +1484,8 @@ class Interpreter {
             this.ctx.stroke();
         });
 
-        this.globalEnv.set('draw_circle', (x, y, radius, color = 'black', fill = true) => {
+        this.globalEnv.set('draw_circle', (...args) => {
+            const [x, y, radius, color = 'black', fill = true] = expandPoint(args, 0);
             this.ctx.beginPath();
             this.ctx.arc(x, y, radius, 0, Math.PI * 2);
             if (fill) {
@@ -1207,7 +1497,8 @@ class Interpreter {
             }
         });
 
-        this.globalEnv.set('draw_rect', (x, y, width, height, color = 'black', fill = true) => {
+        this.globalEnv.set('draw_rect', (...args) => {
+            const [x, y, width, height, color = 'black', fill = true] = expandPoint(args, 0);
             if (fill) {
                 this.ctx.fillStyle = color;
                 this.ctx.fillRect(x, y, width, height);
@@ -1249,19 +1540,22 @@ class Interpreter {
             }
         });
 
-        this.globalEnv.set('set_voxel', (x, y, z, color = '#4ec9b0') => {
+        this.globalEnv.set('set_voxel', (...args) => {
+            const [x, y, z, color = '#4ec9b0'] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 this.renderer3d.setVoxel(x, y, z, color);
             }
         });
 
-        this.globalEnv.set('remove_voxel', (x, y, z) => {
+        this.globalEnv.set('remove_voxel', (...args) => {
+            const [x, y, z] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 this.renderer3d.removeVoxel(x, y, z);
             }
         });
 
-        this.globalEnv.set('get_voxel', (x, y, z) => {
+        this.globalEnv.set('get_voxel', (...args) => {
+            const [x, y, z] = expandPoint(args, 0, 3);
             if (this.renderer3d) {
                 return this.renderer3d.getVoxel(x, y, z);
             }
@@ -2075,7 +2369,7 @@ class Interpreter {
                                     if (typeof compareFn !== 'function') {
                                         throw new Error('sort() comparator must be a function');
                                     }
-                                    return [...obj].sort((a, b) => compareFn(a, b));
+                                    return [...obj].sort((a, b) => comparatorResult(compareFn(a, b)));
                                 }
                             };
                         case 'join':
@@ -2303,12 +2597,8 @@ class Interpreter {
         const right = this.eval(node.right, env);
 
         switch (node.op) {
-            case '+': return left + right;
-            case '-': return left - right;
-            case '*': return left * right;
-            case '/': return left / right;
-            case '%': return left % right;
-            case '**': return Math.pow(left, right);
+            case '+': case '-': case '*': case '/': case '%': case '**':
+                return arithmetic(node.op, left, right);
             case '==': return equalValues(left, right);
             case '!=': return !equalValues(left, right);
             case '<': return left < right;
@@ -2344,14 +2634,14 @@ class Interpreter {
 
     isTruthy(value) {
         if (value === null || value === false || value === undefined) return false;
-        if (value === 0 || value === '') return false;
+        if (value === 0 || value === 0n || value === '') return false;
         return true;
     }
 }
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { Interpreter, GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, indexOfValue, containsValue, valueSet, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
+    module.exports = { Interpreter, GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.Interpreter = Interpreter;
@@ -2361,9 +2651,14 @@ if (typeof module !== 'undefined' && module.exports) {
     window.PointObject = PointObject;
     window.PointMap = PointMap;
     window.equalValues = equalValues;
+    window.expandPoint = expandPoint;
     window.indexOfValue = indexOfValue;
     window.containsValue = containsValue;
     window.valueSet = valueSet;
+    window.arithmetic = arithmetic;
+    window.bigintRange = bigintRange;
+    window.numericBuiltins = numericBuiltins;
+    window.createMathObject = createMathObject;
     window.CollectionObject = CollectionObject;
     window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;

@@ -141,6 +141,153 @@ function runProgramWithEngine(code, engine, inputData = '', inputsMap = {}) {
 }
 
 for (const engine of ['interpreter', 'vm']) {
+    runner.test(`BigInts: literals, arithmetic, input and conversions (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            a = 9007199254740993L
+            sum = a + 2
+            difference = 10 - 3L
+            product = 3L * 4
+            quotient = -5L / 2
+            remainder = -5L % 2
+            power = 2L ** 64
+            powerFn = pow(2, 10L)
+            absolute = abs(-5L)
+            smallest = min(3L, 2, 4L)
+            largest = max(3L, 2, 4L)
+            zeroFalse = not 0L
+            text = str(a)
+            formatted = f"value={a}"
+            parsed = bigint(text)
+            converted = int(5L)
+            asFloat = float(5L)
+            lines = input_lines(bigint)
+            sequence = range(1L, 5, 2)
+            descending = range(3L, 0, -1)
+            sorted = sort([3L, 1L, 2L], func(left, right) { return left - right })
+        `, engine, '9007199254740993\n-7\n');
+        for (const [name, value] of Object.entries({
+            a: 9007199254740993n, sum: 9007199254740995n, difference: 7n,
+            product: 12n, quotient: -2n, remainder: -1n, power: 18446744073709551616n,
+            powerFn: 1024n, absolute: 5n, smallest: 2n, largest: 4n,
+            zeroFalse: true, text: '9007199254740993', formatted: 'value=9007199254740993', parsed: 9007199254740993n,
+            converted: 5, asFloat: 5
+        })) assertEqual(env.get(name), value, `${engine}: ${name}`);
+        assertArrayEqual(env.get('lines').map(String), ['9007199254740993', '-7']);
+        assertArrayEqual(env.get('sequence').map(String), ['1', '3']);
+        assertArrayEqual(env.get('descending').map(String), ['3', '2', '1']);
+        assertArrayEqual(env.get('sorted').map(String), ['1', '2', '3']);
+    });
+
+    runner.test(`BigInts: equality and collection keys (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            equal = 1L == 1
+            unequal = 9007199254740993L != 9007199254740992
+            greater = 9007199254740993L > 9007199254740992
+            listHas = 1L in [1]
+            listIndex = [1L].indexOf(1)
+            m = Map([[1, "first"], [1L, "updated"], [2L, "second"]])
+            count = len(m)
+            found = m[1L]
+            firstKey = keys(m)[0]
+            removed = remove(m, 1L)
+            gone = not (1 in m)
+            m[1L] = "again"
+            reinserted = keys(m)[1]
+            defaults = Map([], 0)
+            defaults[3L] += 1
+            defaultValue = defaults[3]
+            set = Set([1L, 1, 2])
+            setSize = len(set)
+            setHas = 2L in set
+            counter = Counter()
+            counter.add(9L)
+            counter.add(9)
+            counted = counter.get(9L)
+            pairs = sort(Map([[4L, "four"], [2, "two"]]))
+            sortedKey = pairs[0][0]
+            reversePairs = sort(Map([[4L, "four"], [2, "two"]]), func(left, right) { return right[0] - left[0] })
+            reverseKey = reversePairs[0][0]
+            pq = PriorityQueue()
+            pq.push("first", 1L)
+            pq.push("second", 1)
+            first = pq.pop()
+            second = pq.pop()
+        `, engine);
+        for (const name of ['equal', 'unequal', 'greater', 'listHas', 'removed', 'gone', 'setHas']) assertEqual(env.get(name), true);
+        for (const [name, value] of Object.entries({
+            listIndex: 0, count: 2, found: 'updated', firstKey: 1, reinserted: 1n,
+            defaultValue: 1, setSize: 2, counted: 2, sortedKey: 2, reverseKey: 4n, first: 'first', second: 'second'
+        })) assertEqual(env.get(name), value, `${engine}: ${name}`);
+    });
+
+    runner.test(`BigInts: reject unsafe conversions and arithmetic (${engine})`, () => {
+        for (const [code, message] of [
+            ['1L + 1.5', 'safe integer'],
+            ['1.5L', 'must be an integer'],
+            ['123Labc', 'invalid bigint literal'],
+            ['1L * 9007199254740992', 'safe integer'],
+            ['bigint("1.2")', 'integer string'],
+            ['bigint(9007199254740992)', 'safe integer'],
+            ['int(9007199254740993L)', 'safely convert'],
+            ['1L / 0', 'zero'],
+            ['range(1L, 3, 0)', 'zero']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.toLowerCase().includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Math: exact integer helpers (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            gcd = math.gcd(-84, 30)
+            zeroGcd = math.gcd(0, 0)
+            lcm = math.lcm(21, 6)
+            zeroLcm = math.lcm(0L, 6)
+            bigLcm = math.lcm(9007199254740991, 2)
+            modPow = math.modPow(-2L, 5, 13)
+            modOne = math.modPow(2, 0, 1)
+            modInverse = math.modInverse(-3, 11)
+            prime = math.isPrime(97L)
+            composite = math.isPrime(91)
+            largePrime = math.isPrime(2305843009213693951L)
+            pseudoprime = math.isPrime(341550071728321L)
+            primes = math.primes(12L)
+            root = math.isqrt(999999999999999999999999L)
+            factorial = math.factorial(20)
+            choose = math.choose(100L, 3)
+            zeroFactorial = math.factorial(0)
+            rootZero = math.isqrt(0)
+            rootSquare = math.isqrt(144)
+            chooseZero = math.choose(4, 0)
+        `, engine);
+        for (const [name, value] of Object.entries({
+            gcd: 6, zeroGcd: 0, lcm: 42, zeroLcm: 0n, bigLcm: 18014398509481982n,
+            modPow: 7n, modOne: 0, modInverse: 7,
+            prime: true, composite: false, largePrime: true, pseudoprime: false, root: 999999999999n,
+            factorial: 2432902008176640000n, choose: 161700n, zeroFactorial: 1,
+            rootZero: 0, rootSquare: 12, chooseZero: 1
+        })) assertEqual(env.get(name), value, `${engine}: ${name}`);
+        assertArrayEqual(env.get('primes').map(String), ['2', '3', '5', '7', '11']);
+    });
+
+    runner.test(`Math: reject invalid integer helper inputs (${engine})`, () => {
+        for (const [code, message] of [
+            ['math.gcd(1.5, 2)', 'safe integers'],
+            ['math.modPow(2, -1, 5)', 'non-negative exponent'],
+            ['math.modPow(2, 3, 0)', 'positive modulus'],
+            ['math.modInverse(6, 9)', 'coprime'],
+            ['math.isqrt(-1)', 'non-negative'],
+            ['math.factorial(-1)', 'non-negative'],
+            ['math.choose(4, 5)', '0 <= k <= n'],
+            ['math.primes(4294967295L)', 'too large']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
     runner.test(`Points: equality and map/set keys (${engine})`, () => {
         const env = runProgramWithEngine(`
             a = Point(2, 3)
@@ -249,6 +396,159 @@ for (const engine of ['interpreter', 'vm']) {
         assertEqual(env.get('neighborsAreKeys'), true);
         assertEqual(env.get('originalX'), 0);
         assertEqual(env.get('originalY'), 0);
+    });
+
+    runner.test(`Points: 3D coordinates, equality, keys and distances (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            flat = Point(2, 3)
+            zero = Point(2, 3, 0)
+            high = Point(2, 3, 4)
+            equal = flat == zero
+            unequal = flat != high
+            flatZ = flat.z
+            highZ = high["z"]
+            originalText = str(flat)
+            threeText = str(high)
+            manhattan3 = flat.manhattan(high)
+            distance3 = Point(0, 0, 0).distance(Point(1, 2, 2))
+            neighbors = high.neighbors4()
+            neighbors8 = high.neighbors8()
+            neighborZ = neighbors[0].z
+            neighborText = str(neighbors[0])
+            m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
+            size = len(m)
+            lookup = m[Point(2, 3, 4)]
+            removed = remove(m, zero)
+            stillHigh = high in m
+            absentFlat = not (flat in m)
+            defaults = Map([], 0)
+            defaults[flat] += 1
+            defaultValue = defaults[zero]
+            defaultSize = len(defaults)
+            values = Set([flat, zero, high])
+            setSize = len(values)
+            counter = Counter()
+            counter.add(flat)
+            counter.add(zero)
+            count = counter.get(flat)
+        `, engine);
+        for (const [name, value] of Object.entries({
+            equal: true, unequal: true, flatZ: 0, highZ: 4, originalText: 'Point(2, 3)',
+            threeText: 'Point(2, 3, 4)', manhattan3: 4, distance3: 3, neighborZ: 4,
+            neighborText: 'Point(2, 2, 4)', size: 2, lookup: 'high', removed: true,
+            stillHigh: true, absentFlat: true, defaultValue: 1, defaultSize: 1, setSize: 2, count: 2
+        })) assertEqual(env.get(name), value, `${engine}: ${name}`);
+        assertEqual(env.get('neighbors8').length, 8);
+        assert(env.get('neighbors8').every(point => point.z === 4), '3D neighbors should retain z');
+    });
+
+    runner.test(`Points: inclusive rectangle and box (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            lo = Point(-2, 1)
+            hi = Point(4, 5)
+            edge = Point(-2, 5).inRect(hi, lo)
+            inside = Point(0, 3).inRect(lo, hi)
+            outside = Point(5, 3).inRect(lo, hi)
+            boxEdge = Point(1, 2, 5).inRect(Point(4, 6, 5), Point(-1, -2, -3))
+            boxOutside = Point(1, 2, 6).inRect(Point(-1, -2, -3), Point(4, 6, 5))
+            single = Point(1, 1).inRect(Point(1, 1), Point(1, 1))
+        `, engine);
+        for (const name of ['edge', 'inside', 'boxEdge', 'single']) assertEqual(env.get(name), true, name);
+        for (const name of ['outside', 'boxOutside']) assertEqual(env.get(name), false, name);
+        for (const [code, message] of [
+            ['Point(1, 2, "3")', 'z must be a finite number'],
+            ['Point(1, 2, 1L)', 'z must be a finite number'],
+            ['p = Point(1, 2, 3)\np.z = 4', 'immutable'],
+            ['Point(1, 2).inRect(Point(0, 0), 3)', 'requires two Points'],
+            ['Point(1, 2).inRect(Point(0, 0), Point(2, 2, 0))', 'matching dimensions']
+        ]) {
+            let error;
+            try { runProgramWithEngine(code, engine); } catch (caught) { error = caught; }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Grid: Point arguments (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            g = Grid([[1, 2, 3], [4, 5, 6]])
+            p = Point(1, 0, 9)
+            before = g.get(p)
+            g.set(p, 8)
+            after = g.get(1, 0)
+            within = g.inBounds(p)
+            outside = g.inBounds(Point(3, 1))
+            sum = 0
+            g.neighbors(p, func(x, y, value) { sum += value })
+            missing = g.get(Point(-1, 0))
+        `, engine);
+        for (const [name, value] of Object.entries({
+            before: 2, after: 8, within: true, outside: false, sum: 9, missing: null
+        })) assertEqual(env.get(name), value, `${engine}: ${name}`);
+    });
+
+    runner.test(`Graphics: Point coordinates and existing numeric calls (${engine})`, () => {
+        const calls = [];
+        const ctx = {
+            fillRect: (...args) => calls.push(['fillRect', ...args, ctx.fillStyle]),
+            strokeRect: (...args) => calls.push(['strokeRect', ...args, ctx.strokeStyle]),
+            beginPath: () => {},
+            moveTo: (...args) => calls.push(['moveTo', ...args]),
+            lineTo: (...args) => calls.push(['lineTo', ...args]),
+            arc: (...args) => calls.push(['arc', ...args]),
+            fill: () => calls.push(['fill', ctx.fillStyle]),
+            stroke: () => calls.push(['stroke', ctx.strokeStyle, ctx.lineWidth])
+        };
+        const voxels = new Map();
+        const renderer = {
+            setVoxel: (x, y, z, color) => voxels.set(`${x},${y},${z}`, color),
+            getVoxel: (x, y, z) => voxels.get(`${x},${y},${z}`) ?? null,
+            removeVoxel: (x, y, z) => voxels.delete(`${x},${y},${z}`)
+        };
+        const canvas = { getContext: () => ctx };
+        const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
+        const runtime = engine === 'interpreter'
+            ? new Interpreter(canvas, null, consoleElement, renderer, '', null, {})
+            : new VM(canvas, null, consoleElement, renderer, '', null, {});
+        runtime.gridRows = 3;
+        runtime.gridCols = 4;
+        runtime.cellSize = 20;
+        const ast = new Parser(new Lexer(`
+            set_cell(Point(2, 1, 9), "red")
+            set_cell(1, 2, "blue")
+            set_pixel(Point(4, 5), "green")
+            draw_line(Point(1, 2), Point(3, 4, 5), "orange", 2)
+            draw_line(1, 2, 3, 4)
+            draw_line(Point(1, 2), 3, 4)
+            draw_line(1, 2, Point(3, 4))
+            draw_circle(Point(5, 6), 7, "cyan", false)
+            draw_rect(Point(8, 9), 10, 11, "pink")
+            set_voxel(Point(1, 2, 3), "purple")
+            voxel = get_voxel(1, 2, 3)
+            set_voxel(Point(4, 5), "yellow")
+            flatVoxel = get_voxel(Point(4, 5, 0))
+            set_voxel(6, 7, 8, "white")
+            numericVoxel = get_voxel(Point(6, 7, 8))
+            remove_voxel(6, 7, 8)
+            remove_voxel(Point(1, 2, 3))
+            removedVoxel = get_voxel(Point(1, 2, 3))
+        `).tokenize()).parse();
+        runtime.run(engine === 'interpreter' ? ast : new Compiler().compile(ast));
+        const env = engine === 'interpreter' ? runtime.globalEnv : runtime.globals;
+        assertArrayEqual(calls, [
+            ['fillRect', 41, 21, 18, 18, 'red'],
+            ['fillRect', 41, 21, 18, 18, 'blue'],
+            ['fillRect', 4, 5, 1, 1, 'green'],
+            ['moveTo', 1, 2], ['lineTo', 3, 4], ['stroke', 'orange', 2],
+            ['moveTo', 1, 2], ['lineTo', 3, 4], ['stroke', 'black', 1],
+            ['moveTo', 1, 2], ['lineTo', 3, 4], ['stroke', 'black', 1],
+            ['moveTo', 1, 2], ['lineTo', 3, 4], ['stroke', 'black', 1],
+            ['arc', 5, 6, 7, 0, Math.PI * 2], ['stroke', 'cyan', 1],
+            ['fillRect', 8, 9, 10, 11, 'pink']
+        ]);
+        assertEqual(env.get('voxel'), 'purple');
+        assertEqual(env.get('flatVoxel'), 'yellow');
+        assertEqual(env.get('numericVoxel'), 'white');
+        assertEqual(env.get('removedVoxel'), null);
     });
 
     runner.test(`Points: distance methods require another Point (${engine})`, () => {
