@@ -207,6 +207,54 @@ for (const engine of ['interpreter', 'vm']) {
         assertEqual(env.get('emptyPeek'), null);
     });
 
+    runner.test(`Deque: both ends, empty and clear (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            d = Deque()
+            emptyEnds = [d.peekFront(), d.peekBack(), d.popFront(), d.popBack()]
+            d.pushBack("middle")
+            d.pushFront("first")
+            d.pushBack("last")
+            front = d.peekFront()
+            back = d.peekBack()
+            count = d.size()
+            removed = [d.popFront(), d.popBack(), d.popFront()]
+            d.pushFront(null)
+            nullPresent = not d.isEmpty()
+            nullValue = d.popBack()
+            d.pushBack("discard")
+            d.clear()
+            empty = d.isEmpty()
+            d.pushFront("again")
+            afterClear = d.popBack()
+        `, engine);
+        assertArrayEqual(env.get('emptyEnds'), [null, null, null, null]);
+        assertEqual(env.get('front'), 'first');
+        assertEqual(env.get('back'), 'last');
+        assertEqual(env.get('count'), 3);
+        assertArrayEqual(env.get('removed'), ['first', 'last', 'middle']);
+        assertEqual(env.get('nullPresent'), true);
+        assertEqual(env.get('nullValue'), null);
+        assertEqual(env.get('empty'), true);
+        assertEqual(env.get('afterClear'), 'again');
+    });
+
+    runner.test(`Deque: wrapped buffer grows and preserves order (${engine})`, () => {
+        runProgramWithEngine(`
+            d = Deque()
+            for i in range(8) { d.pushBack(i) }
+            for i in range(5) { assert(d.popFront() == i) }
+            for i in range(8, 15) { d.pushBack(i) }
+            for i in range(15) { d.pushFront(-i - 1) }
+            assert(d.size() == 25)
+            for i in range(15) { assert(d.popFront() == i - 15) }
+            for i in range(14, 4, -1) { assert(d.popBack() == i) }
+            assert(d.isEmpty())
+            for i in range(100) { d.pushFront(i) }
+            for i in range(100) { assert(d.popBack() == i) }
+            assert(d.isEmpty())
+        `, engine);
+    });
+
     runner.test(`Collections: reject invalid inputs (${engine})`, () => {
         for (const [code, message] of [
             ['c = Counter()\nc.add("x", 0)', 'positive integer'],
@@ -217,6 +265,8 @@ for (const engine of ['interpreter', 'vm']) {
             ['p = PriorityQueue()\np.push("x")', 'finite number'],
             ['s = Stack()\ns.push(undefined)', 'cannot store undefined'],
             ['q = Queue()\nq.push(undefined)', 'cannot store undefined'],
+            ['d = Deque()\nd.pushFront(undefined)', 'cannot store undefined'],
+            ['d = Deque()\nd.pushBack(undefined)', 'cannot store undefined'],
             ['p = PriorityQueue()\np.push(undefined, 1)', 'cannot store undefined'],
             ['s = Stack()\ns.push = 3', 'Cannot assign collection members'],
             ['s = Stack()\ns["push"] = 3', 'Cannot assign collection members']
@@ -246,6 +296,111 @@ for (const engine of ['interpreter', 'vm']) {
 }
 
 for (const engine of ['interpreter', 'vm']) {
+    runner.test(`Maps: remove keys without changing array removal (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            m = {a: null, b: 2, c: 3}
+            found = remove(m, "a")
+            missing = remove(m, "missing")
+            m[null] = 4
+            nullKey = remove(m, null)
+            m[undefined] = 8
+            undefinedKey = remove(m, undefined)
+            m.a = 5
+            order = keys(m)
+            arr = [10, 20, 30]
+            removed = remove(arr, 1)
+            last = remove(arr)
+        `, engine);
+        assertEqual(env.get('found'), true);
+        assertEqual(env.get('missing'), false);
+        assertEqual(env.get('nullKey'), true);
+        assertEqual(env.get('undefinedKey'), true);
+        assertArrayEqual(env.get('order'), ['b', 'c', 'a']);
+        assertEqual(env.get('removed'), 20);
+        assertEqual(env.get('last'), 30);
+        assertArrayEqual(env.get('arr'), [10]);
+    });
+
+    runner.test(`Sets: membership, iteration and identity (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            coords = [2, 3]
+            s = Set(["b", "a", "b", coords])
+            before = len(s)
+            same = coords in s
+            other = [2, 3] in s
+            s.add("c")
+            found = s.has("a")
+            removed = s.remove("a")
+            missing = s.remove("a")
+            s.add("a")
+            values = s.values()
+            display = str(Set(["x", "y"]))
+            specials = Set([null, undefined])
+            hasUndefined = undefined in specials
+            removedUndefined = specials.remove(undefined)
+            iterated = []
+            indexed = []
+            for value in s {
+                iterated.push(value)
+                s.add("later")
+            }
+            for i, value in Set(["x", "y"]) {
+                indexed.push([i, value])
+            }
+            s.clear()
+            empty = s.isEmpty()
+        `, engine);
+        assertEqual(env.get('before'), 3);
+        assertEqual(env.get('same'), true);
+        assertEqual(env.get('other'), false);
+        assertEqual(env.get('found'), true);
+        assertEqual(env.get('removed'), true);
+        assertEqual(env.get('missing'), false);
+        assertArrayEqual(env.get('values'), ['b', [2, 3], 'c', 'a']);
+        assertEqual(env.get('display'), 'Set([x, y])');
+        assertEqual(env.get('hasUndefined'), true);
+        assertEqual(env.get('removedUndefined'), true);
+        assertArrayEqual(env.get('iterated'), ['b', [2, 3], 'c', 'a']);
+        assertArrayEqual(env.get('indexed'), [[0, 'x'], [1, 'y']]);
+        assertEqual(env.get('empty'), true);
+    });
+
+    runner.test(`Sets: algebra returns independent ordered sets (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            a = Set(["b", "a", "c"])
+            b = Set(["c", "a", "d"])
+            combined = a.union(b)
+            common = a.intersect(b)
+            difference = a.diff(b)
+            combined.add("new")
+            original = a.values()
+            unionValues = combined.values()
+            commonValues = common.values()
+            diffValues = difference.values()
+        `, engine);
+        assertArrayEqual(env.get('original'), ['b', 'a', 'c']);
+        assertArrayEqual(env.get('unionValues'), ['b', 'a', 'c', 'd', 'new']);
+        assertArrayEqual(env.get('commonValues'), ['a', 'c']);
+        assertArrayEqual(env.get('diffValues'), ['b']);
+    });
+
+    runner.test(`Maps and sets: reject invalid inputs (${engine})`, () => {
+        for (const [code, message] of [
+            ['remove({})', 'requires exactly one key'],
+            ['remove({}, "a", "b")', 'requires exactly one key'],
+            ['Set(1)', 'requires an array'],
+            ['Set().union([1])', 'require another Set']
+        ]) {
+            let error;
+            try {
+                runProgramWithEngine(code, engine);
+            } catch (caught) {
+                error = caught;
+            }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
     runner.test(`Map sorting: return pairs in key or value order (${engine})`, () => {
         const env = runProgramWithEngine(`
             source = {pear: 10, apple: 2, plum: 2}

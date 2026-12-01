@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, CollectionObject, collectionBuiltins, sortCollection;
+var OpCode, GridLangError, GridObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -15,8 +15,10 @@ if (typeof module !== 'undefined' && module.exports) {
         GridLangError = gridlang.GridLangError;
         GridObject = gridlang.GridObject;
         CollectionObject = gridlang.CollectionObject;
+        SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
         sortCollection = gridlang.sortCollection;
+        removeMapKey = gridlang.removeMapKey;
     } catch (e) {
         // GridLangError not available, define it
         class GridLangErrorLocal extends Error {
@@ -36,8 +38,10 @@ if (typeof module !== 'undefined' && module.exports) {
     GridLangError = window.GridLangError;
     GridObject = window.GridObject;
     CollectionObject = window.CollectionObject;
+    SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
     sortCollection = window.sortCollection;
+    removeMapKey = window.removeMapKey;
 }
 
 // ChainedMap - a Map with a parent for fallback lookup (lexical scoping)
@@ -219,6 +223,8 @@ class VM {
         this.globals.set('len', (arr) => {
             if (Array.isArray(arr) || typeof arr === 'string') {
                 return arr.length;
+            } else if (arr instanceof SetObject) {
+                return arr.size();
             } else if (arr instanceof Map) {
                 return arr.size;
             }
@@ -256,7 +262,11 @@ class VM {
         });
 
         // Global remove function - removes by INDEX (or pops if no index)
-        this.globals.set('remove', (arr, index = null) => {
+        this.globals.set('remove', (arr, ...args) => {
+            if (arr instanceof Map) {
+                return removeMapKey(arr, args);
+            }
+            const index = args[0] === undefined ? null : args[0];
             if (Array.isArray(arr)) {
                 if (index === null) {
                     // Pop from end if no index specified
@@ -324,6 +334,7 @@ class VM {
         this.globals.set('str', (val) => {
             if (val === null) return 'null';
             if (val === undefined) return 'undefined';
+            if (val instanceof SetObject) return this.toString(val);
             if (typeof val === 'string') return val;
             if (typeof val === 'number') return val.toString();
             if (typeof val === 'boolean') return val.toString();
@@ -1165,6 +1176,8 @@ class VM {
                     const item = stack.pop();
                     if (container instanceof Map) {
                         stack.push(container.has(item));
+                    } else if (container instanceof SetObject) {
+                        stack.push(container.has(item));
                     } else if (Array.isArray(container)) {
                         stack.push(container.includes(item));
                     } else if (typeof container === 'string') {
@@ -1368,7 +1381,9 @@ class VM {
                     const obj = stack.pop();
                     const iterLine = this.chunk.lines[this.ip - 1]; // Line of GET_ITER opcode
                     // Create iterator object
-                    if (Array.isArray(obj)) {
+                    if (obj instanceof SetObject) {
+                        stack.push({ type: 'array', obj: obj.values(), index: 0 });
+                    } else if (Array.isArray(obj)) {
                         stack.push({ type: 'array', obj, index: 0 });
                     } else if (obj instanceof Map) {
                         stack.push({ type: 'map', obj, keys: Array.from(obj.keys()), index: 0 });
@@ -1585,6 +1600,9 @@ class VM {
         if (value === null) return 'null';
         if (value === undefined) return 'undefined';
         if (typeof value === 'string') return value;
+        if (value instanceof SetObject) {
+            return 'Set([' + value.values().map(v => this.toString(v)).join(', ') + '])';
+        }
         if (Array.isArray(value)) {
             return '[' + value.map(v => this.toString(v)).join(', ') + ']';
         }

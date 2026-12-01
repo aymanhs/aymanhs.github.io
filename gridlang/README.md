@@ -10,7 +10,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 ✅ **Multiple assignment** - Destructuring: `a, b, c = [1, 2, 3]`  
 ✅ **Arrays** - Including multi-dimensional: `[[1,2], [3,4]]`  
 ✅ **Maps/Objects** - JS-style: `{x: 10, y: 20}` with dot notation  
-✅ **Collections** - Counter, stack, queue, and priority queue<br>
+✅ **Collections** - Set, counter, stack, queue, deque, and priority queue<br>
 ✅ **Grid object** - For 2D grids with visualization and pathfinding helpers  
 ✅ **Template strings** - Python f-strings: `f"Hello {name}!"`  
 ✅ **Functions** - With recursion support  
@@ -157,6 +157,35 @@ highest count first. Ties keep the order in which values were first added.
 `isEmpty()` and `clear()` are also available. Keys use value equality for
 numbers, strings, booleans, and null; arrays and maps are compared by identity.
 
+### Sample: track visited values
+
+```go
+visited = Set(["0,0"])
+visited.add("1,0")
+visited.add("1,0")  # duplicates are ignored
+print("1,0" in visited)  # true
+print(visited.remove("0,0"))  # true
+
+other = Set(["1,0", "2,0"])
+print(visited.union(other).values())      # [1,0, 2,0]
+print(visited.intersect(other).values())  # [1,0]
+```
+
+`Set()` creates an empty set; `Set(array)` adds the array's values.
+`add(value)` mutates the set; `remove(value)` returns whether the value was
+present. Use `has(value)` or `value in set` for membership, `values()` for a
+new array, and `size()` or `len(set)` for its size. `isEmpty()` and `clear()`
+are also available. `union`, `intersect`, and `diff` take another set and
+return a new set without changing either input.
+
+Sets use map-key equality: primitive values compare by value, but arrays and
+maps compare by identity, not contents. For coordinates, use a consistent
+string such as `f"{x},{y}"` if separately created coordinates should match.
+Sets retain insertion order; removing and re-adding a value puts it at the
+end. Set algebra preserves the left set's order, with new union values
+appended in the right set's order. `for value in set` iterates a snapshot in
+that order; `for i, value in set` also supplies an index.
+
 ### Sample: stacks, queues, and priorities
 
 ```go
@@ -182,6 +211,25 @@ an empty collection from one holding `null`. Priority must be a finite number;
 equal-priority items come out in insertion order. These collections reject
 `undefined` values; use `null` instead. Queue operations are
 amortized O(1); priority queue insertion and removal are O(log n).
+
+### Sample: deque
+
+A deque (double-ended queue) lets you add and remove at either end:
+
+```go
+work = Deque()
+work.pushBack("later")
+work.pushFront("now")
+print(work.peekFront())  # now
+print(work.popFront())   # now
+print(work.popBack())    # later
+```
+
+Use `pushFront(value)` / `pushBack(value)`, `popFront()` / `popBack()`, and
+`peekFront()` / `peekBack()`. It also supports `size()`, `isEmpty()`, and
+`clear()`. Peeking or popping an empty deque returns `null`; use `isEmpty()`
+to distinguish an empty deque from one containing `null`. Like queues, deques
+reject `undefined` values. End operations take amortized O(1) time.
 
 ### Sample: draw a checkerboard (browser)
 
@@ -346,8 +394,12 @@ for fruit, score in scores {
 }
 ```
 
-Avoid adding keys while iterating: the browser VM snapshots the keys at the
-start of the loop, while the CLI interpreter iterates the live map.
+Use `remove(map, key)` to delete a key. It returns `true` if the key existed,
+even if its value was `null`, and `false` otherwise. A removed key reinserted
+later goes to the end.
+
+Avoid adding or removing keys while iterating: the browser VM snapshots the
+keys at the start of the loop, while the CLI interpreter iterates the live map.
 
 #### Sorting maps
 

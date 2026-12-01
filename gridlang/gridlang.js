@@ -28,6 +28,48 @@ class CollectionObject {
     }
 }
 
+class SetObject extends CollectionObject {
+    static members = ['add', 'remove', 'has', 'size', 'isEmpty', 'clear', 'values', 'union', 'intersect', 'diff'];
+    #values = new Map();
+
+    constructor(values = []) {
+        super();
+        if (!Array.isArray(values)) {
+            throw new Error('Set() requires an array of values');
+        }
+        for (const value of values) this.#values.set(value, true);
+    }
+
+    add(value) { this.#values.set(value, true); return null; }
+    remove(value) { return this.#values.delete(value); }
+    has(value) { return this.#values.has(value); }
+    size() { return this.#values.size; }
+    isEmpty() { return this.#values.size === 0; }
+    clear() { this.#values.clear(); return null; }
+    values() { return [...this.#values.keys()]; }
+
+    union(other) {
+        this.#requireSet(other);
+        return new SetObject([...this.values(), ...other.values()]);
+    }
+
+    intersect(other) {
+        this.#requireSet(other);
+        return new SetObject(this.values().filter(value => other.has(value)));
+    }
+
+    diff(other) {
+        this.#requireSet(other);
+        return new SetObject(this.values().filter(value => !other.has(value)));
+    }
+
+    #requireSet(other) {
+        if (!(other instanceof SetObject)) {
+            throw new Error('Set operations require another Set');
+        }
+    }
+}
+
 function requireCollectionValue(value) {
     if (value === undefined) {
         throw new Error('Collections cannot store undefined; use null instead');
@@ -109,6 +151,64 @@ class QueueObject extends CollectionObject {
     clear() { this.#items = []; this.#head = 0; return null; }
 }
 
+class DequeObject extends CollectionObject {
+    static members = ['pushFront', 'pushBack', 'popFront', 'popBack', 'peekFront', 'peekBack', 'size', 'isEmpty', 'clear'];
+    #items = new Array(8);
+    #head = 0;
+    #size = 0;
+
+    #grow() {
+        if (this.#size < this.#items.length) return;
+        const items = new Array(this.#items.length * 2);
+        for (let i = 0; i < this.#size; i++) {
+            items[i] = this.#items[(this.#head + i) % this.#items.length];
+        }
+        this.#items = items;
+        this.#head = 0;
+    }
+
+    pushFront(value) {
+        requireCollectionValue(value);
+        this.#grow();
+        this.#head = (this.#head - 1 + this.#items.length) % this.#items.length;
+        this.#items[this.#head] = value;
+        this.#size++;
+        return null;
+    }
+
+    pushBack(value) {
+        requireCollectionValue(value);
+        this.#grow();
+        this.#items[(this.#head + this.#size) % this.#items.length] = value;
+        this.#size++;
+        return null;
+    }
+
+    popFront() {
+        if (this.isEmpty()) return null;
+        const value = this.#items[this.#head];
+        this.#items[this.#head] = undefined;
+        this.#head = (this.#head + 1) % this.#items.length;
+        this.#size--;
+        return value;
+    }
+
+    popBack() {
+        if (this.isEmpty()) return null;
+        const index = (this.#head + this.#size - 1) % this.#items.length;
+        const value = this.#items[index];
+        this.#items[index] = undefined;
+        this.#size--;
+        return value;
+    }
+
+    peekFront() { return this.isEmpty() ? null : this.#items[this.#head]; }
+    peekBack() { return this.isEmpty() ? null : this.#items[(this.#head + this.#size - 1) % this.#items.length]; }
+    size() { return this.#size; }
+    isEmpty() { return this.#size === 0; }
+    clear() { this.#items = new Array(8); this.#head = 0; this.#size = 0; return null; }
+}
+
 class PriorityQueueObject extends CollectionObject {
     static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
     #heap = [];
@@ -167,9 +267,18 @@ const collectionBuiltins = {
     Counter: () => new CounterObject(),
     Stack: () => new StackObject(),
     Queue: () => new QueueObject(),
+    Deque: () => new DequeObject(),
     PriorityQueue: () => new PriorityQueueObject(),
+    Set: (values = []) => new SetObject(values),
     Map: (pairs = []) => mapFromPairs(pairs)
 };
+
+function removeMapKey(map, args) {
+    if (args.length !== 1) {
+        throw new Error('remove(map, key) requires exactly one key');
+    }
+    return map.delete(args[0]);
+}
 
 function mapFromPairs(pairs) {
     if (!Array.isArray(pairs)) {
@@ -604,6 +713,8 @@ class Interpreter {
         this.globalEnv.set('len', (arr) => {
             if (Array.isArray(arr) || typeof arr === 'string') {
                 return arr.length;
+            } else if (arr instanceof SetObject) {
+                return arr.size();
             } else if (arr instanceof Map) {
                 return arr.size;
             }
@@ -631,7 +742,11 @@ class Interpreter {
             return arr;
         });
 
-        this.globalEnv.set('remove', (arr, index = null) => {
+        this.globalEnv.set('remove', (arr, ...args) => {
+            if (arr instanceof Map) {
+                return removeMapKey(arr, args);
+            }
+            const index = args[0] === undefined ? null : args[0];
             if (Array.isArray(arr)) {
                 if (index === null) {
                     // Pop from end if no index specified
@@ -675,6 +790,7 @@ class Interpreter {
         this.globalEnv.set('str', (val) => {
             if (val === null) return 'null';
             if (val === undefined) return 'undefined';
+            if (val instanceof SetObject) return this.toString(val);
             if (typeof val === 'string') return val;
             if (typeof val === 'number') return val.toString();
             if (typeof val === 'boolean') return val.toString();
@@ -1324,6 +1440,9 @@ class Interpreter {
         if (typeof value === 'boolean') return value.toString();
         if (typeof value === 'number') return value.toString();
         if (typeof value === 'string') return value;
+        if (value instanceof SetObject) {
+            return 'Set([' + value.values().map(v => this.toString(v)).join(', ') + '])';
+        }
         if (value instanceof Regex) return value.toString();
         if (Array.isArray(value)) return '[' + value.map(v => this.toString(v)).join(', ') + ']';
         if (value instanceof Map) {
@@ -1402,7 +1521,10 @@ class Interpreter {
                 return null;
 
             case 'For': {
-                const iterable = this.eval(node.iterable, env);
+                let iterable = this.eval(node.iterable, env);
+                if (iterable instanceof SetObject) {
+                    iterable = iterable.values();
+                }
                 const loopEnv = new Environment(env);
 
                 if (Array.isArray(iterable)) {
@@ -1992,6 +2114,8 @@ class Interpreter {
             case 'in':
                 if (right instanceof Map) {
                     return right.has(left);
+                } else if (right instanceof SetObject) {
+                    return right.has(left);
                 } else if (Array.isArray(right)) {
                     return right.includes(left);
                 } else if (typeof right === 'string') {
@@ -2023,7 +2147,7 @@ class Interpreter {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { Interpreter, GridLangError, Regex, GridObject, CollectionObject, collectionBuiltins, sortCollection };
+    module.exports = { Interpreter, GridLangError, Regex, GridObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.Interpreter = Interpreter;
@@ -2031,7 +2155,9 @@ if (typeof module !== 'undefined' && module.exports) {
     window.Regex = Regex;
     window.GridObject = GridObject;
     window.CollectionObject = CollectionObject;
+    window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;
     window.sortCollection = sortCollection;
+    window.removeMapKey = removeMapKey;
 }
 
