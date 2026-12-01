@@ -10,6 +10,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 ✅ **Multiple assignment** - Destructuring: `a, b, c = [1, 2, 3]`  
 ✅ **Arrays** - Including multi-dimensional: `[[1,2], [3,4]]`  
 ✅ **Maps/Objects** - JS-style: `{x: 10, y: 20}` with dot notation  
+✅ **Collections** - Counter, stack, queue, and priority queue<br>
 ✅ **Grid object** - For 2D grids with visualization and pathfinding helpers  
 ✅ **Template strings** - Python f-strings: `f"Hello {name}!"`  
 ✅ **Functions** - With recursion support  
@@ -22,11 +23,242 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 
 ## Quick Start
 
+GridLang is a small scripting language for experimenting with data, drawing 2D
+grids, and building 3D voxel scenes. This guide is a quick refresher; the
+[language reference](#language-reference) below has more details.
+
+### Run a program
+
+**In the browser:** from the repository root, start a local server:
+
 ```bash
-# Serve locally
 python3 -m http.server 8000
-# Open http://localhost:8000/gridlang.html
 ```
+
+Open <http://localhost:8000/gridlang/gridlang.html>, paste a sample into the
+editor, and press the **Run** button (or Ctrl+Enter). Output appears in the
+console; drawing programs also show a canvas. The examples dropdown, F1 help,
+and Ctrl+Space autocomplete are handy when exploring.
+
+**From the terminal:** with Node.js installed, save a non-graphics sample as
+`hello.grid` and run it from the repository root:
+
+```bash
+node gridlang/gridlang-cli.js hello.grid
+```
+
+The CLI is for console programs, not browser graphics or animation. See the
+[CLI guide](CLI-README.md) for file I/O and other CLI features.
+
+### Syntax at a glance
+
+```go
+# Comments start with #. Variables need no declaration.
+name = "Ada"
+numbers = [2, 4, 6]
+person = {name: name, active: true}
+
+func double(n) {
+    return n * 2
+}
+
+total = 0
+for n in numbers {
+    total += double(n)
+}
+
+if total > 20 {
+    print(f"{person.name}: {total}")  # Ada: 24
+} else {
+    print("Small total")
+}
+```
+
+- Blocks use `{ }`; use `if` / `elsif` / `else`, `for` / `while`,
+  `break`, and `continue`.
+- `range(4)` gives 0 through 3; `for i, value in array` also gives the index.
+  Arrays are zero-indexed; maps support `person.name` and `person["name"]`.
+- Arithmetic includes `+ - * / % **`; comparisons include `== != < <= > >=`.
+  Use `and`, `or`, `not`, and `in` for logic and membership.
+- `condition ? yes : no` chooses a value; `value ?: fallback` uses the
+  fallback when the value is falsey (including zero, false, null or undefined).
+- F-strings use `f"Hello {name}"` or `f"{person.name}"`: interpolation is
+  for variable names and dotted properties, not arbitrary expressions. Compute
+  an expression first, then interpolate its variable.
+- Missing map keys return `undefined`; `null` is an explicit empty value.
+  Use `"key" in map` to distinguish a missing key from one set to `null`.
+- Maps retain insertion order when iterated; they are not automatically sorted.
+  See [Maps](#maps-objects) for details.
+
+### Sample: transform data
+
+Arrays have methods such as `map`, `filter`, and `reduce`; functions can be
+passed as values. Regex literals use `r"..."`.
+
+```go
+values = [1, 2, 3, 4, 5]
+evens = values.filter(func(n) { return n % 2 == 0 })
+squares = evens.map(func(n) { return n * n })
+total = squares.reduce(func(sum, n) { return sum + n }, 0)
+print(squares)  # [4, 16]
+print(total)    # 20
+
+numbers = r"\d+".find_all("items: 12, 34")
+print(numbers)  # [12, 34]
+```
+
+### Sample: solve with a grid
+
+`Grid` wraps a 2D array and uses `(x, y)` coordinates: x is the column, y is
+the row. It offers bounds checks, searching, counting, visiting, and neighbors.
+This sample also works in the CLI.
+
+```go
+grid = Grid([
+    [".", "S", "#"],
+    [".", ".", "#"],
+    [".", ".", "."]
+])
+
+start = grid.find(func(value) { return value == "S" })
+x, y = start
+print(f"Start: ({x}, {y})")  # Start: (1, 0)
+print("Walls:", grid.count("#"))  # Walls: 2
+
+grid.neighbors(x, y, func(nx, ny, value) {
+    print(nx, ny, value)
+})
+```
+
+Neighbors are in bounds and orthogonal by default; set `grid.diags = true` to
+include diagonals. In the browser, set `grid.colorMap` and `grid.cellSize`,
+then call `grid.draw()` to visualize its values.
+
+### Sample: count and rank values
+
+```go
+counts = Counter()
+for word in ["apple", "pear", "apple", "plum", "pear", "apple"] {
+    counts.add(word)
+}
+print(counts.get("apple"))    # 3; missing values return 0
+print(counts.mostCommon(2))   # [[apple, 3], [pear, 2]]
+print(counts.leastCommon(1))  # [[plum, 1]]
+for pair in counts.entries() {
+    print(pair[0], pair[1])  # value and count, highest count first
+}
+```
+
+`counts.add(value, amount)` adds a positive integer amount (default 1) and
+returns the new count. `mostCommon(n)` and `leastCommon(n)` return up to `n`
+`[value, count]` pairs; omit `n` for all pairs. `entries()` returns all pairs
+highest count first. Ties keep the order in which values were first added.
+`n` must be a non-negative integer. `size()` counts distinct values;
+`isEmpty()` and `clear()` are also available. Keys use value equality for
+numbers, strings, booleans, and null; arrays and maps are compared by identity.
+
+### Sample: stacks, queues, and priorities
+
+```go
+stack = Stack()
+stack.push("first")
+stack.push("second")
+print(stack.pop())  # second: last in, first out
+
+queue = Queue()
+queue.push("first")
+queue.push("second")
+print(queue.pop())  # first: first in, first out
+
+todo = PriorityQueue()
+todo.push("later", 10)
+todo.push("now", 1)
+print(todo.pop())   # now: lowest numeric priority first
+```
+
+All three support `peek()`, `pop()`, `size()`, `isEmpty()`, and `clear()`.
+`peek()` and `pop()` return `null` when empty; use `isEmpty()` to distinguish
+an empty collection from one holding `null`. Priority must be a finite number;
+equal-priority items come out in insertion order. These collections reject
+`undefined` values; use `null` instead. Queue operations are
+amortized O(1); priority queue insertion and removal are O(log n).
+
+### Sample: draw a checkerboard (browser)
+
+`init_2d([rows, cols], cellSize)` creates a canvas; `set_cell` takes **row,
+column**, unlike `Grid.get(x, y)`. Colors can be CSS color strings or values
+from `rgb()` and `hsl()`.
+
+```go
+init_2d([8, 8], 30)
+for row in range(8) {
+    for col in range(8) {
+        color = (row + col) % 2 == 0 ? "#4ec9b0" : "#ce9178"
+        set_cell(row, col, color)
+    }
+}
+```
+
+For pixel-level drawing, try `set_pixel`, `draw_line`, `draw_circle`, and
+`draw_rect`.
+
+### Sample: animate a moving cell (browser)
+
+`animate` calls a function with elapsed time in seconds. Return `false` to
+stop, or call `stop_animation()`.
+
+```go
+init_2d([5, 10], 30)
+
+func frame(t) {
+    if t >= 5 { return false }
+    clear_canvas()
+    col = floor(t * 2) % 10
+    set_cell(2, col, "#4ec9b0")
+}
+
+animate(frame)
+```
+
+### Sample: build a 3D voxel tower (browser)
+
+```go
+init_3d(7, 10)
+for y in range(5) {
+    set_voxel(0, y, 0, hsl(y * 60, 80, 60))
+}
+```
+
+Use `remove_voxel` and `clear_3d` to change the scene. For animation,
+`animate(frame, {clear3d: true})` clears the scene before each frame; redraw
+the voxels inside the callback.
+
+### Sample: process input
+
+In the browser, paste the following into the **Input** panel:
+
+```text
+10
+20
+30
+```
+
+Then run:
+
+```go
+total = 0
+for line in input_lines() {
+    total += int(line)
+}
+print(f"Total: {total}")  # Total: 60
+```
+
+`input_string()` returns the active input, `input_lines()` splits it into
+non-empty lines, and `input_grid()` parses a character grid. Named inputs can
+be added in the panel and read with e.g. `input_lines("test")`; numeric grids
+can use `input_grid("int")`. In the CLI, the optional input-file argument is
+read line by line with `input()` instead; use `read_file(path)` to read a
+whole file. See [multi-input examples](examples/multi-input.md).
 
 ## Language Reference
 
@@ -99,6 +331,53 @@ print(person["age"])
 person.age = 31
 person["city"] = "NYC"
 ```
+
+Maps preserve **insertion order**, not key or value sort order. Iterating with
+`for key, value in map`, as well as `keys(map)` and `values(map)`, follows
+that order. Updating an existing key leaves its position unchanged; a new key
+is added at the end.
+
+```go
+scores = {pear: 2, apple: 4}
+scores.pear = 3
+scores.plum = 1
+for fruit, score in scores {
+    print(fruit, score)  # pear 3, then apple 4, then plum 1
+}
+```
+
+Avoid adding keys while iterating: the browser VM snapshots the keys at the
+start of the loop, while the CLI interpreter iterates the live map.
+
+#### Sorting maps
+
+`sort(map)` returns a new array of `[key, value]` pairs, ordered by key. The
+original map is unchanged. Pass a comparator to order the pairs differently:
+
+```go
+scores = {pear: 10, apple: 2, plum: 2}
+print(sort(scores))  # [[apple, 2], [pear, 10], [plum, 2]]
+
+# Ascending numeric values: a and b are [key, value] pairs
+byValue = sort(scores, func(a, b) { return a[1] - b[1] })
+print(byValue)  # [[apple, 2], [plum, 2], [pear, 10]]
+
+# Make a new map when needed
+ordered = Map(byValue)
+print(ordered)  # {apple: 2, plum: 2, pear: 10}
+```
+
+By default, map keys must be all finite numbers (numeric order) or all strings
+(lexicographic order). For other keys or a custom order, pass a comparator
+that returns a finite negative number, zero, or positive number. Equal entries
+retain their original insertion order. The returned pairs are new arrays, but
+their keys and values are shared references.
+
+`Map(pairs)` accepts an array of exactly two-element `[key, value]` arrays;
+`Map()` creates an empty map. Duplicate keys use the last value but keep their
+first insertion position. Like `sort(map)`, this makes a shallow copy.
+`sort(array, comparator)` also returns a new array; without a comparator, the
+global function orders array elements by their string representations.
 
 ### Template Strings (F-Strings)
 ```go

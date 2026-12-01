@@ -209,6 +209,8 @@ const builtinFunctions = {
         { name: "remove(arr, index=null)", desc: "Remove element from array (pop or remove at index). If index is null, removes last element." },
         { name: "keys(obj)", desc: "Get array of keys from Map or Object." },
         { name: "values(obj)", desc: "Get array of values from Map or Object." },
+        { name: "sort(collection, compareFn=null)", desc: "Return a sorted array. For maps, return [key, value] pairs; comparator receives two pairs." },
+        { name: "Map(pairs)", desc: "Create a map from an array of [key, value] pairs. Omit pairs for an empty map." },
         { name: "append(arr, val)", desc: "Append element to array (legacy, use add)." },
         { name: "merge(arr1, arr2)", desc: "Concatenate two arrays." },
         { name: "diff(arr1, arr2)", desc: "Return elements in arr1 that are not in arr2 (set difference)." },
@@ -293,6 +295,15 @@ const builtinFunctions = {
         { name: "f\"Hello {name}!\"", desc: "Basic interpolation. Evaluates to 'Hello Alice!' if name='Alice'." },
         { name: "f\"{obj.prop}\"", desc: "Supports dot notation. Access nested properties: f\"{person.name}\"." },
         { name: "f\"{{literal}}\"", desc: "Use {{ and }} for literal braces. f\"{{value}}\" outputs '{value}'." },
+    ],
+    "Collections": [
+        { name: "Counter()", desc: "Count values with add(value, amount=1) and get(value). Missing values have count 0." },
+        { name: "counter.mostCommon(n)", desc: "Return up to n [value, count] pairs, highest count first. Omit n for all." },
+        { name: "counter.leastCommon(n)", desc: "Return up to n [value, count] pairs, lowest count first. Omit n for all." },
+        { name: "counter.entries()", desc: "Return all [value, count] pairs, highest count first." },
+        { name: "Stack()", desc: "Last-in-first-out collection: push(value), pop(), peek(), size(), isEmpty(), clear()." },
+        { name: "Queue()", desc: "First-in-first-out collection: push(value), pop(), peek(), size(), isEmpty(), clear()." },
+        { name: "PriorityQueue()", desc: "Lowest-priority-first collection: push(value, priority), pop(), peek(), size(), isEmpty(), clear()." },
     ],
     "Regular Expressions": [
         { name: "r\"pattern\"", desc: "Create regex literal. Use raw strings (r\"...\") to avoid escaping backslashes." },
@@ -1366,7 +1377,7 @@ function jumpToLine(lineNumber) {
 // Override Prism to highlight our built-in functions and keywords
 Prism.languages.insertBefore('python', 'function', {
     'builtin-function': {
-        pattern: /\b(print|debug|set_debug|range|len|append|str|int|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Stack|Queue|PriorityQueue|Map|sort|print|debug|set_debug|range|len|append|str|int|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

@@ -127,6 +127,203 @@ function evaluate(code, inputData = '', inputsMap = {}) {
 // Test Suite
 const runner = new TestRunner();
 
+function runProgramWithEngine(code, engine) {
+    const ast = new Parser(new Lexer(code).tokenize()).parse();
+    const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
+    if (engine === 'interpreter') {
+        const interpreter = new Interpreter(null, null, consoleElement, null, '', null, {});
+        interpreter.run(ast);
+        return interpreter.globalEnv;
+    }
+    const vm = new VM(null, null, consoleElement, null, '', null, {});
+    vm.run(new Compiler().compile(ast));
+    return vm.globals;
+}
+
+for (const engine of ['interpreter', 'vm']) {
+    runner.test(`Collections: Counter ranking and ties (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            c = Counter()
+            c.add("pear", 2)
+            c.add("apple", 3)
+            c.add("plum", 2)
+            c.add("apple")
+            missing = c.get("missing")
+            top = c.mostCommon(2)
+            bottom = c.leastCommon(2)
+            all = c.entries()
+            zero = c.mostCommon(0)
+            beyond = c.leastCommon(10)
+            noLimit = c.mostCommon()
+            distinct = c.size()
+            c.clear()
+            empty = c.isEmpty()
+        `, engine);
+        assertEqual(env.get('missing'), 0);
+        assertArrayEqual(env.get('top'), [['apple', 4], ['pear', 2]]);
+        assertArrayEqual(env.get('bottom'), [['pear', 2], ['plum', 2]]);
+        assertArrayEqual(env.get('all'), [['apple', 4], ['pear', 2], ['plum', 2]]);
+        assertArrayEqual(env.get('zero'), []);
+        assertArrayEqual(env.get('beyond'), [['pear', 2], ['plum', 2], ['apple', 4]]);
+        assertArrayEqual(env.get('noLimit'), env.get('all'));
+        assertEqual(env.get('distinct'), 3);
+        assertEqual(env.get('empty'), true);
+    });
+
+    runner.test(`Collections: stack, queue and priority order (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            s = Stack()
+            s.push("first")
+            s.push("second")
+            stackPeek = s.peek()
+            stackValues = [s.pop(), s.pop(), s.pop()]
+            q = Queue()
+            for i in range(150) { q.push(i) }
+            for i in range(100) { assert(q.pop() == i) }
+            for i in range(150, 200) { q.push(i) }
+            for i in range(100, 200) { assert(q.pop() == i) }
+            q.push(null)
+            nullItem = q.pop()
+            queueEmpty = q.isEmpty()
+            p = PriorityQueue()
+            p.push("later", 10)
+            p.push("first", 1)
+            p.push("second", 1)
+            p.push("middle", 5)
+            priorityPeek = p.peek()
+            priorities = [p.pop(), p.pop(), p.pop(), p.pop(), p.pop()]
+            p.push("discard", 3)
+            p.clear()
+            prioritySize = p.size()
+            emptyPeek = p.peek()
+        `, engine);
+        assertEqual(env.get('stackPeek'), 'second');
+        assertArrayEqual(env.get('stackValues'), ['second', 'first', null]);
+        assertEqual(env.get('queueEmpty'), true);
+        assertEqual(env.get('nullItem'), null);
+        assertEqual(env.get('priorityPeek'), 'first');
+        assertArrayEqual(env.get('priorities'), ['first', 'second', 'middle', 'later', null]);
+        assertEqual(env.get('prioritySize'), 0);
+        assertEqual(env.get('emptyPeek'), null);
+    });
+
+    runner.test(`Collections: reject invalid inputs (${engine})`, () => {
+        for (const [code, message] of [
+            ['c = Counter()\nc.add("x", 0)', 'positive integer'],
+            ['c = Counter()\nc.add("x", 1.5)', 'positive integer'],
+            ['c = Counter()\nc.mostCommon(-1)', 'non-negative integer'],
+            ['c = Counter()\nc.leastCommon(1.5)', 'non-negative integer'],
+            ['p = PriorityQueue()\np.push("x", "high")', 'finite number'],
+            ['p = PriorityQueue()\np.push("x")', 'finite number'],
+            ['s = Stack()\ns.push(undefined)', 'cannot store undefined'],
+            ['q = Queue()\nq.push(undefined)', 'cannot store undefined'],
+            ['p = PriorityQueue()\np.push(undefined, 1)', 'cannot store undefined'],
+            ['s = Stack()\ns.push = 3', 'Cannot assign collection members'],
+            ['s = Stack()\ns["push"] = 3', 'Cannot assign collection members']
+        ]) {
+            let error;
+            try {
+                runProgramWithEngine(code, engine);
+            } catch (caught) {
+                error = caught;
+            }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+
+    runner.test(`Collections: priority heap with mixed and equal priorities (${engine})`, () => {
+        const items = Array.from({ length: 120 }, (_, i) => ({ value: i, priority: (i * 37) % 17 }));
+        const pushes = items.map(item => `p.push(${item.value}, ${item.priority})`).join('\n');
+        const env = runProgramWithEngine(`
+            p = PriorityQueue()
+            ${pushes}
+            values = []
+            while not p.isEmpty() { values.push(p.pop()) }
+        `, engine);
+        const expected = [...items].sort((a, b) => a.priority - b.priority).map(item => item.value);
+        assertArrayEqual(env.get('values'), expected);
+    });
+}
+
+for (const engine of ['interpreter', 'vm']) {
+    runner.test(`Map sorting: return pairs in key or value order (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            source = {pear: 10, apple: 2, plum: 2}
+            byKey = sort(source)
+            byValue = sort(source, func(a, b) { return a[1] - b[1] })
+            descending = sort(source, func(a, b) { return b[1] - a[1] })
+            originalKeys = keys(source)
+            byValue[0][1] = 99
+            unchanged = source.apple
+            numeric = {}
+            numeric[10] = "ten"
+            numeric[2] = "two"
+            numericOrder = sort(numeric)
+            empty = sort({})
+        `, engine);
+        assertArrayEqual(env.get('originalKeys'), ['pear', 'apple', 'plum']);
+        assertArrayEqual(env.get('byKey'), [['apple', 2], ['pear', 10], ['plum', 2]]);
+        assertArrayEqual(env.get('byValue'), [['apple', 99], ['plum', 2], ['pear', 10]]);
+        assertArrayEqual(env.get('descending'), [['pear', 10], ['apple', 2], ['plum', 2]]);
+        assertEqual(env.get('unchanged'), 2);
+        assertArrayEqual(env.get('numericOrder'), [[2, 'two'], [10, 'ten']]);
+        assertArrayEqual(env.get('empty'), []);
+    });
+
+    runner.test(`Map sorting: comparator accesses keys and nested values (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            records = {a: {rank: 3}, b: {rank: 1}, c: {rank: 2}}
+            ranked = Map(sort(records, func(a, b) { return a[1].rank - b[1].rank }))
+            reversed = Map(sort(records, func(a, b) {
+                if a[0] > b[0] { return -1 }
+                if a[0] < b[0] { return 1 }
+                return 0
+            }))
+            rankedKeys = keys(ranked)
+            reversedKeys = keys(reversed)
+        `, engine);
+        assertArrayEqual(env.get('rankedKeys'), ['b', 'c', 'a']);
+        assertArrayEqual(env.get('reversedKeys'), ['c', 'b', 'a']);
+    });
+
+    runner.test(`Map: construct from pairs and preserve first insertion order (${engine})`, () => {
+        const env = runProgramWithEngine(`
+            result = Map([["b", 1], ["a", 2], ["b", 3]])
+            order = keys(result)
+            value = result["b"]
+            empty = len(Map())
+            nums = [3, 1, 2]
+            sortedNums = sort(nums, func(a, b) { return a - b })
+        `, engine);
+        assertArrayEqual(env.get('order'), ['b', 'a']);
+        assertEqual(env.get('value'), 3);
+        assertEqual(env.get('empty'), 0);
+        assertArrayEqual(env.get('nums'), [3, 1, 2]);
+        assertArrayEqual(env.get('sortedNums'), [1, 2, 3]);
+    });
+
+    runner.test(`Map conversion and sorting reject invalid inputs (${engine})`, () => {
+        for (const [code, message] of [
+            ['sort(3)', 'requires an array or map'],
+            ['sort({a: 1}, 2)', 'comparator must be a function'],
+            ['m = {}\nm[1] = "a"\nm["b"] = 2\nsort(m)', 'all finite numbers or all strings'],
+            ['sort({a: 1, b: 2}, func(a, b) { return "wrong" })', 'must return a finite number'],
+            ['Map(3)', 'requires an array'],
+            ['Map([["a"]])', 'each entry'],
+            ['Map([["a", 1, 2]])', 'each entry'],
+            ['Map([1])', 'each entry']
+        ]) {
+            let error;
+            try {
+                runProgramWithEngine(code, engine);
+            } catch (caught) {
+                error = caught;
+            }
+            assert(error && error.message.includes(message), `Expected "${message}" for ${code}, got ${error}`);
+        }
+    });
+}
+
 // ========== LEXER TESTS ==========
 runner.test('Lexer: Tokenize numbers', () => {
     const lexer = new Lexer('42 3.14 -5');

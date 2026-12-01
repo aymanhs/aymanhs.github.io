@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject;
+var OpCode, GridLangError, GridObject, CollectionObject, collectionBuiltins, sortCollection;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -14,6 +14,9 @@ if (typeof module !== 'undefined' && module.exports) {
         const gridlang = require('./gridlang.js');
         GridLangError = gridlang.GridLangError;
         GridObject = gridlang.GridObject;
+        CollectionObject = gridlang.CollectionObject;
+        collectionBuiltins = gridlang.collectionBuiltins;
+        sortCollection = gridlang.sortCollection;
     } catch (e) {
         // GridLangError not available, define it
         class GridLangErrorLocal extends Error {
@@ -32,6 +35,9 @@ if (typeof module !== 'undefined' && module.exports) {
     OpCode = window.OpCode;
     GridLangError = window.GridLangError;
     GridObject = window.GridObject;
+    CollectionObject = window.CollectionObject;
+    collectionBuiltins = window.collectionBuiltins;
+    sortCollection = window.sortCollection;
 }
 
 // ChainedMap - a Map with a parent for fallback lookup (lexical scoping)
@@ -110,6 +116,10 @@ class VM {
     }
     
     setupBuiltins() {
+        for (const [name, constructor] of Object.entries(collectionBuiltins)) {
+            this.globals.set(name, constructor);
+        }
+
         // Print function with buffering
         this.globals.set('print', (...args) => {
             const msg = args.map(a => this.toString(a)).join(' ');
@@ -462,20 +472,7 @@ class VM {
             return strOrArr;
         });
 
-        this.globals.set('sort', (arr, compareFn = null) => {
-            if (!Array.isArray(arr)) return arr;
-            const copy = [...arr];
-            if (compareFn && typeof compareFn === 'function') {
-                copy.sort((a, b) => compareFn(a, b));
-            } else {
-                copy.sort((a, b) => {
-                    const aStr = String(a);
-                    const bStr = String(b);
-                    return aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
-                });
-            }
-            return copy;
-        });
+        this.globals.set('sort', sortCollection);
 
         // Grid drawing functions
         this.globals.set('init_2d', (gridSize, cellSize = 20) => {
@@ -1245,7 +1242,9 @@ class VM {
                 case OpCode.INDEX: {
                     const index = stack.pop();
                     const obj = stack.pop();
-                    if (Array.isArray(obj)) {
+                    if (obj instanceof CollectionObject) {
+                        stack.push(obj.member(index));
+                    } else if (Array.isArray(obj)) {
                         stack.push(obj[index]);
                     } else if (obj instanceof Map) {
                         stack.push(obj.get(index));
@@ -1263,7 +1262,9 @@ class VM {
                     const value = stack.pop();
                     const index = stack.pop();
                     const obj = stack.pop();
-                    if (Array.isArray(obj)) {
+                    if (obj instanceof CollectionObject) {
+                        throw new Error('Cannot assign collection members');
+                    } else if (Array.isArray(obj)) {
                         obj[index] = value;
                     } else if (obj instanceof Map) {
                         obj.set(index, value);
@@ -1281,7 +1282,9 @@ class VM {
                     const member = this.chunk.names[idx];
                     const obj = stack.pop();
                     
-                    if (obj instanceof Map) {
+                    if (obj instanceof CollectionObject) {
+                        stack.push(obj.member(member));
+                    } else if (obj instanceof Map) {
                         stack.push(obj.get(member));
                     } else if (Array.isArray(obj)) {
                         // Array methods/properties
@@ -1348,7 +1351,9 @@ class VM {
                     const obj = stack.pop();
                     const value = stack.pop();
                     
-                    if (obj instanceof Map) {
+                    if (obj instanceof CollectionObject) {
+                        throw new Error('Cannot assign collection members');
+                    } else if (obj instanceof Map) {
                         obj.set(member, value);
                     } else if (typeof obj === 'object' && obj !== null) {
                         obj[member] = value;

@@ -70,6 +70,7 @@ print(f"Answer: {total}")
 ✅ All core language features
 ✅ Variables, functions, loops, conditionals
 ✅ Arrays, Maps, Sets, Regex
+✅ Counter, Stack, Queue, PriorityQueue (see the [quick guide](README.md#sample-count-and-rank-values))
 ✅ String operations, math
 ✅ File I/O (read/write)
 ✅ `break`, `continue`, ternary, elvis operators

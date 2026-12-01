@@ -250,6 +250,12 @@ function addGridLangCompleters() {
     const gridLangCompleter = {
         getCompletions: (editor, session, pos, prefix, callback) => {
             const builtins = [
+                { name: 'Counter', value: 'Counter', score: 100, meta: 'collection' },
+                { name: 'Stack', value: 'Stack', score: 100, meta: 'collection' },
+                { name: 'Queue', value: 'Queue', score: 100, meta: 'collection' },
+                { name: 'PriorityQueue', value: 'PriorityQueue', score: 100, meta: 'collection' },
+                { name: 'Map', value: 'Map', score: 100, meta: 'collection' },
+                { name: 'sort', value: 'sort', score: 100, meta: 'function' },
                 { name: 'print', value: 'print', score: 100, meta: 'function' },
                 { name: 'debug', value: 'debug', score: 100, meta: 'function' },
                 { name: 'set_debug', value: 'set_debug', score: 100, meta: 'function' },

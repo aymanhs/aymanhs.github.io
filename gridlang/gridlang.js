@@ -21,6 +21,210 @@ class GridLangError extends Error {
     }
 }
 
+// ============= COLLECTIONS =============
+class CollectionObject {
+    member(name) {
+        return this.constructor.members.includes(name) ? this[name].bind(this) : null;
+    }
+}
+
+function requireCollectionValue(value) {
+    if (value === undefined) {
+        throw new Error('Collections cannot store undefined; use null instead');
+    }
+}
+
+class CounterObject extends CollectionObject {
+    static members = ['add', 'get', 'mostCommon', 'leastCommon', 'entries', 'size', 'isEmpty', 'clear'];
+    #counts = new Map();
+
+    add(key, amount = 1) {
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error('Counter.add() amount must be a positive integer');
+        }
+        const count = this.get(key) + amount;
+        if (!Number.isSafeInteger(count)) {
+            throw new Error('Counter count exceeds the safe integer range');
+        }
+        this.#counts.set(key, count);
+        return count;
+    }
+
+    get(key) {
+        return this.#counts.get(key) ?? 0;
+    }
+
+    entries() {
+        return this.ranked(undefined, false);
+    }
+
+    ranked(limit, ascending) {
+        if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
+            throw new Error('Counter result limit must be a non-negative integer');
+        }
+        const entries = [...this.#counts.entries()].sort(
+            (a, b) => ascending ? a[1] - b[1] : b[1] - a[1]
+        );
+        return limit === undefined ? entries : entries.slice(0, limit);
+    }
+
+    mostCommon(limit) { return this.ranked(limit, false); }
+    leastCommon(limit) { return this.ranked(limit, true); }
+    size() { return this.#counts.size; }
+    isEmpty() { return this.#counts.size === 0; }
+    clear() { this.#counts.clear(); return null; }
+}
+
+class StackObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #items = [];
+
+    push(value) { requireCollectionValue(value); this.#items.push(value); return null; }
+    pop() { return this.#items.length ? this.#items.pop() : null; }
+    peek() { return this.#items.length ? this.#items[this.#items.length - 1] : null; }
+    size() { return this.#items.length; }
+    isEmpty() { return this.#items.length === 0; }
+    clear() { this.#items = []; return null; }
+}
+
+class QueueObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #items = [];
+    #head = 0;
+
+    push(value) { requireCollectionValue(value); this.#items.push(value); return null; }
+    pop() {
+        if (this.isEmpty()) return null;
+        const value = this.#items[this.#head];
+        this.#items[this.#head++] = undefined;
+        if (this.#head >= 64 && this.#head * 2 >= this.#items.length) {
+            this.#items = this.#items.slice(this.#head);
+            this.#head = 0;
+        }
+        return value;
+    }
+    peek() { return this.isEmpty() ? null : this.#items[this.#head]; }
+    size() { return this.#items.length - this.#head; }
+    isEmpty() { return this.size() === 0; }
+    clear() { this.#items = []; this.#head = 0; return null; }
+}
+
+class PriorityQueueObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #heap = [];
+    #sequence = 0;
+
+    #before(a, b) {
+        return a.priority < b.priority || (a.priority === b.priority && a.order < b.order);
+    }
+
+    push(value, priority) {
+        requireCollectionValue(value);
+        if (typeof priority !== 'number' || !Number.isFinite(priority)) {
+            throw new Error('PriorityQueue.push() priority must be a finite number');
+        }
+        const item = { value, priority, order: this.#sequence++ };
+        let index = this.#heap.length;
+        this.#heap.push(item);
+        while (index > 0) {
+            const parent = Math.floor((index - 1) / 2);
+            if (!this.#before(item, this.#heap[parent])) break;
+            this.#heap[index] = this.#heap[parent];
+            index = parent;
+        }
+        this.#heap[index] = item;
+        return null;
+    }
+
+    pop() {
+        if (this.isEmpty()) return null;
+        const first = this.#heap[0];
+        const last = this.#heap.pop();
+        if (this.#heap.length) {
+            let index = 0;
+            while (true) {
+                const left = index * 2 + 1;
+                if (left >= this.#heap.length) break;
+                const right = left + 1;
+                const child = right < this.#heap.length && this.#before(this.#heap[right], this.#heap[left])
+                    ? right : left;
+                if (!this.#before(this.#heap[child], last)) break;
+                this.#heap[index] = this.#heap[child];
+                index = child;
+            }
+            this.#heap[index] = last;
+        }
+        return first.value;
+    }
+
+    peek() { return this.isEmpty() ? null : this.#heap[0].value; }
+    size() { return this.#heap.length; }
+    isEmpty() { return this.#heap.length === 0; }
+    clear() { this.#heap = []; this.#sequence = 0; return null; }
+}
+
+const collectionBuiltins = {
+    Counter: () => new CounterObject(),
+    Stack: () => new StackObject(),
+    Queue: () => new QueueObject(),
+    PriorityQueue: () => new PriorityQueueObject(),
+    Map: (pairs = []) => mapFromPairs(pairs)
+};
+
+function mapFromPairs(pairs) {
+    if (!Array.isArray(pairs)) {
+        throw new Error('Map() requires an array of [key, value] pairs');
+    }
+    const result = new Map();
+    for (const pair of pairs) {
+        if (!Array.isArray(pair) || pair.length !== 2) {
+            throw new Error('Map() requires each entry to be a [key, value] pair');
+        }
+        result.set(pair[0], pair[1]);
+    }
+    return result;
+}
+
+function sortCollection(value, compareFn = null) {
+    if (Array.isArray(value)) {
+        const copy = [...value];
+        if (compareFn && typeof compareFn === 'function') {
+            return copy.sort((a, b) => compareFn(a, b));
+        }
+        return copy.sort((a, b) => {
+            const aStr = String(a);
+            const bStr = String(b);
+            return aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
+        });
+    }
+    if (!(value instanceof Map)) {
+        throw new Error('sort() requires an array or map');
+    }
+    if (compareFn !== undefined && compareFn !== null && typeof compareFn !== 'function') {
+        throw new Error('sort() comparator must be a function');
+    }
+    const entries = [...value.entries()];
+    if (compareFn == null && entries.length) {
+        const type = typeof entries[0][0];
+        if ((type !== 'number' && type !== 'string') ||
+            entries.some(entry => typeof entry[0] !== type ||
+                (type === 'number' && !Number.isFinite(entry[0])))) {
+            throw new Error('sort() requires map keys to be all finite numbers or all strings, or a comparator');
+        }
+    }
+    entries.sort((a, b) => {
+        if (compareFn != null) {
+            const result = compareFn(a, b);
+            if (typeof result !== 'number' || !Number.isFinite(result)) {
+                throw new Error('sort() map comparator must return a finite number');
+            }
+            return result;
+        }
+        return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+    });
+    return entries;
+}
+
 // ============= GRID OBJECT =============
 class GridObject {
     constructor(data, interpreter) {
@@ -296,6 +500,11 @@ class Interpreter {
     }
 
     setupBuiltins() {
+        for (const [name, constructor] of Object.entries(collectionBuiltins)) {
+            this.globalEnv.set(name, constructor);
+        }
+        this.globalEnv.set('sort', sortCollection);
+
         // Print function with buffering
         this.globalEnv.set('print', (...args) => {
             const msg = args.map(a => this.toString(a)).join(' ');
@@ -1373,7 +1582,9 @@ class Interpreter {
                 const index = this.eval(node.index, env);
                 const val = this.eval(node.value, env);
 
-                if (Array.isArray(obj)) {
+                if (obj instanceof CollectionObject) {
+                    throw new GridLangError('Cannot assign collection members', node.line, node.col, 'AttributeError');
+                } else if (Array.isArray(obj)) {
                     obj[index] = val;
                 } else if (obj instanceof Map) {
                     obj.set(index, val);
@@ -1386,7 +1597,9 @@ class Interpreter {
                 const property = node.property;
                 const val = this.eval(node.value, env);
 
-                if (obj instanceof Map) {
+                if (obj instanceof CollectionObject) {
+                    throw new GridLangError('Cannot assign collection members', node.line, node.col, 'AttributeError');
+                } else if (obj instanceof Map) {
                     obj.set(property, val);
                 } else if (obj instanceof GridObject) {
                     // Handle Grid property assignment
@@ -1443,7 +1656,9 @@ class Interpreter {
                 const obj = this.eval(node.object, env);
                 const index = this.eval(node.index, env);
 
-                if (Array.isArray(obj)) {
+                if (obj instanceof CollectionObject) {
+                    return obj.member(index);
+                } else if (Array.isArray(obj)) {
                     return obj[index];
                 } else if (obj instanceof Map) {
                     return obj.has(index) ? obj.get(index) : undefined;
@@ -1460,6 +1675,9 @@ class Interpreter {
                 const obj = this.eval(node.object, env);
                 const property = node.property;
 
+                if (obj instanceof CollectionObject) {
+                    return obj.member(property);
+                }
                 if (obj instanceof Map) {
                     return obj.get(property);
                 }
@@ -1805,12 +2023,15 @@ class Interpreter {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { Interpreter, GridLangError, Regex, GridObject };
+    module.exports = { Interpreter, GridLangError, Regex, GridObject, CollectionObject, collectionBuiltins, sortCollection };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.Interpreter = Interpreter;
     window.GridLangError = GridLangError;
     window.Regex = Regex;
     window.GridObject = GridObject;
+    window.CollectionObject = CollectionObject;
+    window.collectionBuiltins = collectionBuiltins;
+    window.sortCollection = sortCollection;
 }
 
