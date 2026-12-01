@@ -28,7 +28,7 @@
   <script>
     async function loadReadme() {
       const v = (window.GRIDLANG_VERSION || '').slice(0, 8);
-      const url = v ? `README.md?v=${v}` : 'README.md';
+      const url = v ? `../README.md?v=${v}` : '../README.md';
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to fetch README.md');

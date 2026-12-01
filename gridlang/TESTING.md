@@ -5,7 +5,7 @@ This directory contains automated tests and benchmarks for GridLang.
 ## Running Tests
 
 ```bash
-node test.js
+node web/test.js
 ```
 
 Tests cover:
@@ -32,7 +32,7 @@ Total: 35 tests
 ## Running Benchmarks
 
 ```bash
-node benchmark.js
+node web/benchmark.js
 ```
 
 ### Performance Baselines
@@ -120,10 +120,10 @@ Add to your CI pipeline:
 ```yaml
 # .github/workflows/test.yml
 - name: Run tests
-  run: cd gridlang && node test.js
+  run: cd gridlang/web && node test.js
 
 - name: Run benchmarks
-  run: cd gridlang && node benchmark.js
+  run: cd gridlang/web && node benchmark.js
 ```
 
 ## Performance Targets
