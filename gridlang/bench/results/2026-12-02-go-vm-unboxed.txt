@@ -1,0 +1,13 @@
+# After unboxed numbers in the Go VM (slot{v,f}), vs the JS VM
+# 2026-12-02, 20 cores, go1.27.4, node v22.23.5, 10 runs (js: best, go: mean)
+benchmark          js vm ms      go ms    go/js
+closures_hof          155.4       95.8    0.62x
+dijkstra               31.4       25.5    0.81x
+fib_recursive         134.8       66.4    0.49x
+grid_bfs               85.0       72.0    0.85x
+loops_arith           371.0      226.0    0.61x
+map_counting           61.8       52.2    0.84x
+memo_dp               173.0      175.6    1.02x
+sieve                 381.8      287.1    0.75x
+sort_search           262.1      223.7    0.85x
+string_ops             23.7       34.7    1.46x

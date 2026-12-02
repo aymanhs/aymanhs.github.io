@@ -5,7 +5,9 @@ import (
 	"math"
 	"math/big"
 	"os"
+	"runtime/debug"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -15,24 +17,63 @@ type unsetT struct{}
 // unset marks a global/local slot that has not been assigned yet.
 var unset Value = unsetT{}
 
+// slot is a VM stack/local/global cell. Numbers are stored unboxed: v == numTag and f holds the
+// value, so arithmetic on locals and globals never allocates. Any other value lives in v.
+// Invariant: v is never a raw float64.
+type slot struct {
+	v Value
+	f float64
+}
+
+type numT struct{ _ byte }
+
+var numTag Value = &numT{}
+
+func fromValue(v Value) slot {
+	if f, ok := v.(float64); ok {
+		return slot{numTag, f}
+	}
+	return slot{v: v}
+}
+
+// value boxes a number (allocating for non-small values); other values are returned as is.
+func (s slot) value() Value {
+	if s.v == numTag {
+		return s.f
+	}
+	return s.v
+}
+
+func truthyS(s slot) bool {
+	if s.v == numTag {
+		return s.f != 0
+	}
+	return truthy(s.v)
+}
+
 // Scope holds the local slots of one function call; parent is the defining (closure) scope.
 type Scope struct {
-	vals   []Value
+	vals   []slot
 	proto  *Proto
 	parent *Scope
+	inline [6]slot // backing store for small frames (avoids a second allocation)
 }
 
 const maxDepth = 20000
+
+var gcOnce sync.Once
 
 type Interp struct {
 	// globals: name ids are interned program-wide; gtab is indexed by id.
 	nameIDs map[string]int
 	names   []string
-	gtab    []Value
+	gtab    []slot
 
-	frames   []frame
-	stack    []Value
-	assertFn *Builtin
+	frames    []frame
+	stack     []slot
+	assertFn  *Builtin
+	rangeFn   *Builtin
+	scopePool []*Scope // recycled scopes of functions that create no closures
 
 	out    *bufio.Writer
 	lastFl time.Time
@@ -63,11 +104,15 @@ func NewInterp(surf *Surface) *Interp {
 		out:     bufio.NewWriterSize(os.Stdout, 64*1024),
 		surf:    surf,
 		inputs:  map[string]string{},
-		stack:   make([]Value, 0, 1024),
+		stack:   make([]slot, 0, 1024),
 	}
+	gcOnce.Do(func() { debug.SetGCPercent(400) }) // short-lived CLI: trade memory for fewer collections
 	in.setupBuiltins()
 	if f, ok := in.globalLookup("assert"); ok {
 		in.assertFn, _ = f.(*Builtin)
+	}
+	if f, ok := in.globalLookup("range"); ok {
+		in.rangeFn, _ = f.(*Builtin)
 	}
 	return in
 }
@@ -85,22 +130,22 @@ func (in *Interp) nameID(name string) int {
 
 func (in *Interp) growGlobals() {
 	for len(in.gtab) < len(in.names) {
-		in.gtab = append(in.gtab, unset)
+		in.gtab = append(in.gtab, slot{v: unset})
 	}
 }
 
 func (in *Interp) setGlobal(name string, v Value) {
 	id := in.nameID(name)
 	in.growGlobals()
-	in.gtab[id] = v
+	in.gtab[id] = fromValue(v)
 }
 
 func (in *Interp) globalLookup(name string) (Value, bool) {
 	id, ok := in.nameIDs[name]
-	if !ok || id >= len(in.gtab) || in.gtab[id] == unset {
+	if !ok || id >= len(in.gtab) || in.gtab[id].v == unset {
 		return nil, false
 	}
-	return in.gtab[id], true
+	return in.gtab[id].value(), true
 }
 
 func (in *Interp) flush() { in.out.Flush(); in.lastFl = time.Now() }
@@ -143,7 +188,11 @@ func (in *Interp) call(fn Value, args []Value) Value {
 	case *Builtin:
 		return f.Fn(in, args)
 	case *Func:
-		in.pushFrame(f, args, len(in.stack))
+		sl := make([]slot, len(args))
+		for i, a := range args {
+			sl[i] = fromValue(a)
+		}
+		in.pushFrame(f, sl, len(in.stack))
 		return in.run(len(in.frames) - 1)
 	}
 	throwf("value is not a function")
@@ -151,26 +200,39 @@ func (in *Interp) call(fn Value, args []Value) Value {
 }
 
 // pushFrame starts a call of f with args; the frame's stack base is base.
-func (in *Interp) pushFrame(f *Func, args []Value, base int) {
+func (in *Interp) pushFrame(f *Func, args []slot, base int) {
 	in.depth++
 	if in.depth > maxDepth {
 		in.depth = 0
 		throwf("Maximum call stack size exceeded")
 	}
 	p := f.Proto
-	vals := make([]Value, p.nslots)
+	var sc *Scope
+	if k := len(in.scopePool); k > 0 {
+		sc = in.scopePool[k-1]
+		in.scopePool = in.scopePool[:k-1]
+	} else {
+		sc = new(Scope)
+	}
+	var vals []slot
+	if p.nslots <= len(sc.inline) {
+		vals = sc.inline[:p.nslots]
+	} else {
+		vals = make([]slot, p.nslots)
+	}
 	n := p.nparams
 	for i := 0; i < n; i++ {
-		if i < len(args) && !isUndef(args[i]) {
+		if i < len(args) && !isUndef(args[i].v) {
 			vals[i] = args[i]
 		} else {
-			vals[i] = nil
+			vals[i] = slot{}
 		}
 	}
 	for i := n; i < len(vals); i++ {
-		vals[i] = unset
+		vals[i] = slot{v: unset}
 	}
-	in.frames = append(in.frames, frame{proto: p, scope: &Scope{vals: vals, proto: p, parent: f.Scope}, base: base})
+	sc.vals, sc.proto, sc.parent = vals, p, f.Scope
+	in.frames = append(in.frames, frame{proto: p, scope: sc, base: base})
 }
 
 // ---- semantics shared by the VM ----

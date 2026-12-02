@@ -1,0 +1,30 @@
+# range() loops (fast path and fallbacks) and call-frame recycling.
+out = []
+for i in range(4) { out.append(i) }
+for i in range(2, 5) { out.append(i) }
+for i in range(10, 0, -3) { out.append(i) }
+for i in range(0, 1, 0.25) { out.append(i) }
+for i in range(3, 3) { out.append(99) }
+for i, v in range(5, 8) { out.append(i * 100 + v) }
+for i in range(3) { i = i * 10
+    out.append(i) }
+for i in range(3L, 6L) { out.append(str(i)) }
+print(out)
+n = 3
+for i in range(n) { for j in range(i) { out.append([i, j]) } }
+print(len(out), out[len(out) - 1])
+func mk(k) { return func() { k += 1
+    return k } }
+a = mk(10)
+b = mk(20)
+print(a(), a(), b(), a())
+func leaf(x) { y = x * 2
+    return y + 1 }
+total = 0
+for i in range(1000) { total += leaf(i) }
+print(total)
+func rec(d) { if d == 0 { return 0 }
+    t = d
+    return t + rec(d - 1) }
+print(rec(50), rec(10))
+for i in range(0, 1, 0) { print("never") }

@@ -188,6 +188,7 @@ class VM {
                 start = 0;
             }
 
+            if (step === 0) throw new Error('range() step cannot be zero');
             const result = [];
             if (step > 0) {
                 for (let i = start; i < end; i += step) {

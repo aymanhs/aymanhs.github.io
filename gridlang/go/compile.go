@@ -59,8 +59,9 @@ const (
 	opConcat // a=n
 	opRegex  // a=const pattern
 	opGetIter
-	opForIter // a=exit target; b=1 for two-var (pushes key then value)
-	opUnpack  // a=n: array -> n values (first element on top)
+	opRangeIter // a=argc: callee and args on the stack (for i in range(...) without building the array)
+	opForIter   // a=exit target; b=1 for two-var (pushes key then value)
+	opUnpack    // a=n: array -> n values (first element on top)
 	opHalt
 )
 
@@ -71,15 +72,17 @@ type instr struct {
 
 // Proto is a compiled function (or the main chunk).
 type Proto struct {
-	name      string
-	nparams   int
-	code      []instr
-	lines     []int32
-	cols      []int32
-	consts    []Value
-	protos    []*Proto
-	nslots    int
-	slotNames []int32 // name id per slot
+	name        string
+	nparams     int
+	code        []instr
+	lines       []int32
+	cols        []int32
+	consts      []Value
+	cs          []slot // consts as slots (built after compilation)
+	protos      []*Proto
+	nslots      int
+	hasClosures bool    // creates nested functions (its Scope may be captured, so it is never recycled)
+	slotNames   []int32 // name id per slot
 }
 
 type loopCtx struct {
@@ -106,7 +109,7 @@ type compiler struct {
 func (in *Interp) compileProgram(prog *Program) *Proto {
 	c := &compiler{in: in, globals: map[string]bool{}}
 	for name := range in.nameIDs {
-		if in.gtab[in.nameIDs[name]] != unset {
+		if in.gtab[in.nameIDs[name]].v != unset {
 			c.globals[name] = true // builtins already defined
 		}
 	}
@@ -117,6 +120,7 @@ func (in *Interp) compileProgram(prog *Program) *Proto {
 		c.stmt(s)
 	}
 	c.emit(opHalt, 0, 0, P{})
+	finishProto(main)
 	in.growGlobals()
 	return main
 }
@@ -370,8 +374,16 @@ func (c *compiler) stmt(n Node) {
 			c.patch(k, start)
 		}
 	case *For:
-		c.expr(s.Iter)
-		c.emit(opGetIter, 0, 0, s.P)
+		if call, ok := s.Iter.(*Call); ok && len(call.Args) >= 1 && len(call.Args) <= 3 && isNamedIdent(call.Fn, "range") {
+			c.expr(call.Fn)
+			for _, a := range call.Args {
+				c.expr(a)
+			}
+			c.emit(opRangeIter, int32(len(call.Args)), 0, call.P)
+		} else {
+			c.expr(s.Iter)
+			c.emit(opGetIter, 0, 0, s.P)
+		}
 		start := c.here()
 		two := int32(0)
 		if s.ValVar != "" {
@@ -471,8 +483,10 @@ func (c *compiler) funcValue(name string, params []string, body Node, p P) {
 	c.block(body)
 	c.emit(opNull, 0, 0, p)
 	c.emit(opReturn, 0, 0, p)
+	finishProto(pr)
 	c.cur = saved
 	c.cur.p.protos = append(c.cur.p.protos, pr)
+	c.cur.p.hasClosures = true
 	c.emit(opMakeFunc, int32(len(c.cur.p.protos)-1), 0, p)
 }
 
@@ -621,3 +635,15 @@ func (c *compiler) expr(n Node) {
 
 // loadFStr loads an f-string variable; an unknown name throws "Undefined variable".
 func (c *compiler) loadFStr(name string, p P) { c.load(name, p) }
+
+func finishProto(p *Proto) {
+	p.cs = make([]slot, len(p.consts))
+	for i, k := range p.consts {
+		p.cs[i] = fromValue(k)
+	}
+}
+
+func isNamedIdent(n Node, name string) bool {
+	id, ok := n.(*Ident)
+	return ok && id.Name == name
+}
