@@ -1,7 +1,7 @@
 # gridlang-go
 
-Go port of GridLang (original JS lives one level up in `../js`: tree-walking interpreter `../js/gridlang.js`,
-CLI `../js/gridlang-cli.js`). One binary, headless by default, optional native 2D/3D window via MyGo (`github.com/egoist/mygo`,
+Go port of GridLang (original JS lives one level up in `../js`: bytecode compiler + VM `../js/bytecode.js`/`../js/vm.js`,
+shared runtime `../js/runtime.js`, CLI `../js/gridlang-cli.js`). One binary, headless by default, optional native 2D/3D window via MyGo (`github.com/egoist/mygo`,
 purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./...`.
 
 ## Layout
@@ -14,17 +14,18 @@ purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./
 - `ui.go` (MyGo window: `RunUI`), `png.go` (`SaveSurfacePNG`), `main.go` (CLI flags: `--ui --png --size --input --debug`).
 
 ## Conformance
-`../tests/conformance/N.grid|.in|.out|.<name>.txt` are golden cases shared with the JS port (`node ../js/conformance.js`): every script from the JS `test.js` suite (interpreter engine)
-was run through the original JS interpreter; `.out` is its output (+ `ERROR` if it threw). `conformance_test.go` replays them.
+`../tests/conformance/N.grid|.in|.out|.<name>.txt` are golden cases shared with the JS port (`node ../js/conformance.js`): every script from the JS `test.js` suite
+was run through the JS implementation; `.out` is its output (+ `ERROR` if it threw). `conformance_test.go` replays them.
 Regenerate/extend by instrumenting JS `evaluate()`/`runProgramWithEngine()` to record snippets, appending `print("@name", name)`
 for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterministic/drawing/animation scripts.
 
 ## Known differences from JS
+- The JS VM also defines undocumented globals the Go port lacks: `insert`, `removeAt`, `clear`, `count`, `substring`, `startsWith`, `endsWith`, `indexOf` (listed in `VM_ONLY_GLOBALS` in `../js/test.js`).
 - Strings index/measure by code point, not UTF-16 unit. Regex is Go RE2 (no lookahead/backrefs); `(?<name>)` works.
 - `animate()` runs after the script finishes (60 fps, real time) — same observable behaviour as rAF in the browser.
 - Added: `save_animation_gif` writes a real GIF; `Map` printing/`str()` follow JS (`str(map)` = `[object Map]`).
 - Localized sort (`arr.sort()` default) approximates `localeCompare`.
 
 ## Conventions
-Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS interpreter unless noted above;
+Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS VM unless noted above;
 when changing semantics, add a golden case in `../tests/conformance` (generate `.out` with the JS CLI) and run both suites.

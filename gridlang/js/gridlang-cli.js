@@ -7,11 +7,11 @@ const readline = require('readline');
 // Load GridLang components
 const lexerModule = require('./lexer.js');
 const parserModule = require('./parser.js');
-const gridlangModule = require('./gridlang.js');
+const { Compiler } = require('./bytecode.js');
+const { VM } = require('./vm.js');
 
 const Lexer = lexerModule.Lexer;
 const Parser = parserModule.Parser;
-const Interpreter = gridlangModule.Interpreter;
 
 class GridLangCLI {
     constructor() {
@@ -44,7 +44,7 @@ class GridLangCLI {
             scrollTop: 0,
             scrollHeight: 0
         };
-        const interpreter = new Interpreter(null, null, mockConsole, null, '', null, {});
+        const interpreter = new VM(null, null, mockConsole, null, '', null, {});
         this.setupCLIEnvironment(interpreter);
 
         try {
@@ -59,7 +59,7 @@ class GridLangCLI {
                 process.exit(1);
             }
 
-            await interpreter.run(ast);
+            await interpreter.run(new Compiler().compile(ast));
             
         } catch (error) {
             console.error('Error details:', error);
@@ -77,13 +77,13 @@ class GridLangCLI {
 
     setupCLIEnvironment(interpreter) {
         // Override print to use stdout
-        interpreter.globalEnv.set('print', (...args) => {
+        interpreter.globals.set('print', (...args) => {
             const msg = args.map(a => interpreter.toString(a)).join(' ');
             console.log(msg);
         });
 
         // Override debug to use stderr
-        interpreter.globalEnv.set('debug', (...args) => {
+        interpreter.globals.set('debug', (...args) => {
             if (interpreter.debugEnabled) {
                 const msg = args.map(a => interpreter.toString(a)).join(' ');
                 console.error(`[DEBUG] ${msg}`);
@@ -91,7 +91,7 @@ class GridLangCLI {
         });
 
         // Override input to read from stdin or file
-        interpreter.globalEnv.set('input', (prompt = '') => {
+        interpreter.globals.set('input', (prompt = '') => {
             if (prompt) {
                 process.stdout.write(prompt);
             }
@@ -113,7 +113,7 @@ class GridLangCLI {
         });
 
         // Add file I/O functions (CLI-only)
-        interpreter.globalEnv.set('read_file', (filename) => {
+        interpreter.globals.set('read_file', (filename) => {
             try {
                 return fs.readFileSync(filename, 'utf8');
             } catch (error) {
@@ -121,7 +121,7 @@ class GridLangCLI {
             }
         });
 
-        interpreter.globalEnv.set('write_file', (filename, content) => {
+        interpreter.globals.set('write_file', (filename, content) => {
             try {
                 fs.writeFileSync(filename, content, 'utf8');
                 return true;
@@ -130,7 +130,7 @@ class GridLangCLI {
             }
         });
 
-        interpreter.globalEnv.set('file_exists', (filename) => {
+        interpreter.globals.set('file_exists', (filename) => {
             return fs.existsSync(filename);
         });
 
@@ -143,7 +143,7 @@ class GridLangCLI {
         ];
 
         canvasFunctions.forEach(name => {
-            interpreter.globalEnv.set(name, (...args) => {
+            interpreter.globals.set(name, (...args) => {
                 console.error(`Warning: ${name}() is not available in CLI mode (requires browser)`);
                 return null;
             });

@@ -11,7 +11,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const bytecode = require('./bytecode.js');
     OpCode = bytecode.OpCode;
     try {
-        const gridlang = require('./gridlang.js');
+        const gridlang = require('./runtime.js');
         GridLangError = gridlang.GridLangError;
         GridObject = gridlang.GridObject;
         PointObject = gridlang.PointObject;

@@ -548,7 +548,7 @@ even if its value was `null`, and `false` otherwise. A removed key reinserted
 later goes to the end.
 
 Avoid adding or removing keys while iterating: the browser VM snapshots the
-keys at the start of the loop, while the CLI interpreter iterates the live map.
+keys at the start of the loop.
 
 #### Maps with defaults
 
@@ -1460,10 +1460,11 @@ Example workflow:
 
 - **Lexer** (`lexer.js`) - Full tokenization with 50+ token types
 - **Parser** (`parser.js`) - Recursive descent parser generating AST
-- **Interpreter** (`gridlang.js`) - Tree-walk interpreter with environment scoping
+- **Compiler + VM** (`bytecode.js`, `vm.js`) - Bytecode compiler and stack VM; the single JS execution engine (browser and CLI)
+- **Runtime** (`runtime.js`) - Shared values, collections, `Grid`, `Point`, regex
 - **3D Renderer** (`renderer3d.js`) - Three.js with InstancedMesh batching
 - **UI** (`ui.js`) - Editor, autocomplete, help system, examples
-- **Runtime** - Pure JavaScript, runs in browser
+- **Platform** - Pure JavaScript, runs in browser and Node
 - **Graphics** - HTML5 Canvas (2D) + Three.js r128 (3D)
 
 ## Performance

@@ -1010,7 +1010,7 @@ print("Pattern complete!")</textarea>
     </script>
     <script src="js/lexer.js" id="script-lexer"></script>
     <script src="js/parser.js" id="script-parser"></script>
-    <script src="js/gridlang.js" id="script-gridlang"></script>
+    <script src="js/runtime.js" id="script-runtime"></script>
     <script src="js/bytecode.js" id="script-bytecode"></script>
     <script src="js/vm.js" id="script-vm"></script>
     <script src="js/renderer3d.js" id="script-renderer"></script>
@@ -1020,7 +1020,7 @@ print("Pattern complete!")</textarea>
     <script src="js/ui.js" id="script-ui"></script>
     <script>
         // Apply cache-busting to local asset scripts
-        ['script-lexer','script-parser','script-bytecode','script-vm','script-renderer','script-gridlang','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {
+        ['script-lexer','script-parser','script-bytecode','script-vm','script-renderer','script-runtime','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.src = withVersion(el.getAttribute('src'));
         });

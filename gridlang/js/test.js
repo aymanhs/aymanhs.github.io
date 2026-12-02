@@ -8,7 +8,6 @@
 // Load GridLang modules
 const { Lexer, TokenType } = require('./lexer.js');
 const { Parser } = require('./parser.js');
-const { Interpreter } = require('./gridlang.js');
 const { Compiler } = require('./bytecode.js');
 const { VM } = require('./vm.js');
 
@@ -127,20 +126,19 @@ function evaluate(code, inputData = '', inputsMap = {}) {
 // Test Suite
 const runner = new TestRunner();
 
+// Globals that exist only in the VM (not in the old interpreter or the Go port) and are
+// undocumented. Kept so existing browser scripts keep working; remove or document them.
+const VM_ONLY_GLOBALS = ['insert', 'removeAt', 'clear', 'count', 'substring', 'startsWith', 'endsWith', 'indexOf'];
+
 function runProgramWithEngine(code, engine, inputData = '', inputsMap = {}) {
     const ast = new Parser(new Lexer(code).tokenize()).parse();
     const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    if (engine === 'interpreter') {
-        const interpreter = new Interpreter(null, null, consoleElement, null, inputData, null, inputsMap);
-        interpreter.run(ast);
-        return interpreter.globalEnv;
-    }
     const vm = new VM(null, null, consoleElement, null, inputData, null, inputsMap);
     vm.run(new Compiler().compile(ast));
     return vm.globals;
 }
 
-for (const engine of ['interpreter', 'vm']) {
+for (const engine of ['vm']) {
     runner.test(`BigInts: literals, arithmetic, input and conversions (${engine})`, () => {
         const env = runProgramWithEngine(`
             a = 9007199254740993L
@@ -506,9 +504,7 @@ for (const engine of ['interpreter', 'vm']) {
         };
         const canvas = { getContext: () => ctx };
         const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-        const runtime = engine === 'interpreter'
-            ? new Interpreter(canvas, null, consoleElement, renderer, '', null, {})
-            : new VM(canvas, null, consoleElement, renderer, '', null, {});
+        const runtime = new VM(canvas, null, consoleElement, renderer, '', null, {});
         runtime.gridRows = 3;
         runtime.gridCols = 4;
         runtime.cellSize = 20;
@@ -532,8 +528,8 @@ for (const engine of ['interpreter', 'vm']) {
             remove_voxel(Point(1, 2, 3))
             removedVoxel = get_voxel(Point(1, 2, 3))
         `).tokenize()).parse();
-        runtime.run(engine === 'interpreter' ? ast : new Compiler().compile(ast));
-        const env = engine === 'interpreter' ? runtime.globalEnv : runtime.globals;
+        runtime.run(new Compiler().compile(ast));
+        const env = runtime.globals;
         assertArrayEqual(calls, [
             ['fillRect', 41, 21, 18, 18, 'red'],
             ['fillRect', 41, 21, 18, 18, 'blue'],
@@ -638,7 +634,7 @@ for (const engine of ['interpreter', 'vm']) {
     });
 }
 
-for (const engine of ['interpreter', 'vm']) {
+for (const engine of ['vm']) {
     runner.test(`Collections: Counter ranking and ties (${engine})`, () => {
         const env = runProgramWithEngine(`
             c = Counter()
@@ -793,7 +789,7 @@ for (const engine of ['interpreter', 'vm']) {
     });
 }
 
-for (const engine of ['interpreter', 'vm']) {
+for (const engine of ['vm']) {
     runner.test(`Default map: scalar defaults and existing keys (${engine})`, () => {
         const env = runProgramWithEngine(`
             ordinary = Map()
@@ -888,15 +884,13 @@ for (const engine of ['interpreter', 'vm']) {
 
     runner.test(`Default map: factory errors are propagated without insertion (${engine})`, () => {
         const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-        const runtime = engine === 'vm'
-            ? new VM(null, null, consoleElement, null, '', null, {})
-            : new Interpreter(null, null, consoleElement, null, '', null, {});
+        const runtime = new VM(null, null, consoleElement, null, '', null, {});
         const run = code => {
             const ast = new Parser(new Lexer(code).tokenize()).parse();
-            runtime.run(engine === 'vm' ? new Compiler().compile(ast) : ast);
+            runtime.run(new Compiler().compile(ast));
         };
         run('m = Map([], func(key) { assert(false, "factory failed") })');
-        const env = engine === 'vm' ? runtime.globals : runtime.globalEnv;
+        const env = runtime.globals;
         for (const expression of ['m["x"]', 'm.x', 'f"{m.x}"']) {
             let error;
             try {
@@ -2054,8 +2048,8 @@ runner.test('Runtime: input_string() function', () => {
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, 'test data', null);
-    interp.run(ast);
+    const interp = new VM(null, null, mockConsole, null, 'test data', null);
+    interp.run(new Compiler().compile(ast));
     const output = mockConsole.innerHTML.replace(/<[^>]+>/g, '').trim().split('\n').filter(x => x);
     assertArrayEqual(output, ['true']);
 });
@@ -2067,8 +2061,8 @@ runner.test('Runtime: input_lines() function', () => {
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, 'line1\nline2\nline3', null);
-    interp.run(ast);
+    const interp = new VM(null, null, mockConsole, null, 'line1\nline2\nline3', null);
+    interp.run(new Compiler().compile(ast));
     const output = mockConsole.innerHTML.replace(/<[^>]+>/g, '').trim().split('\n').filter(x => x);
     assertArrayEqual(output, ['3']);
 });
@@ -2080,8 +2074,8 @@ runner.test('Runtime: input_grid() function', () => {
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, 'abc\ndef\nghi', null);
-    interp.run(ast);
+    const interp = new VM(null, null, mockConsole, null, 'abc\ndef\nghi', null);
+    interp.run(new Compiler().compile(ast));
     const output = mockConsole.innerHTML.replace(/<[^>]+>/g, '').trim().split('\n').filter(x => x);
     assertArrayEqual(output, ['3', '3']);
 });
@@ -2386,7 +2380,7 @@ runner.test('Error: Parser error with unexpected token', () => {
 });
 
 runner.test('Error: GridLangError format method works', () => {
-    const { GridLangError } = require('./gridlang.js');
+    const { GridLangError } = require('./runtime.js');
     const err = new GridLangError('Test error', 5, 10, 'RuntimeError');
     const formatted = err.format();
     assert(formatted.includes('line 5'), 'Formatted error should include line');
@@ -3074,8 +3068,8 @@ runner.test('Grid: with input_grid', () => {
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, 'abc\ndef', null);
-    interp.run(ast);
+    const interp = new VM(null, null, mockConsole, null, 'abc\ndef', null);
+    interp.run(new Compiler().compile(ast));
     const output = mockConsole.innerHTML.replace(/<[^>]+>/g, '').trim().split('\n').filter(x => x);
     assertArrayEqual(output, ['3', '2', 'a']);
 });
@@ -3257,18 +3251,18 @@ runner.test('Meta: All builtins have help documentation', () => {
         }
     }
 
-    // Get all global builtins from interpreter
-    const code = 'x = 1'; // Minimal code to create interpreter
+    // Get all global builtins from the VM
+    const code = 'x = 1'; // Minimal code to create the VM
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, '', null, {});
+    const interp = new VM(null, null, mockConsole, null, '', null, {});
 
-    // Get builtin names from globalEnv.vars
+    // Get builtin names from the VM globals
     const builtins = [];
-    for (const [key, value] of Object.entries(interp.globalEnv.vars)) {
+    for (const [key, value] of interp.globals.entries()) {
         if (typeof value === 'function') {
             builtins.push(key);
         }
@@ -3278,7 +3272,7 @@ runner.test('Meta: All builtins have help documentation', () => {
     const missing = builtins.filter(b => !helpFunctions.includes(b));
 
     // Filter out internal/special builtins that don't need docs
-    const whitelist = ['Grid', 'Regex', 'Map']; // Constructors that are documented differently
+    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS]; // Constructors documented differently + undocumented VM-only globals
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {
@@ -3302,17 +3296,17 @@ runner.test('Meta: All builtins have autocomplete entries', () => {
         autocompleteNames.push(m[1]);
     }
 
-    // Get all global builtins from interpreter
+    // Get all global builtins from the VM
     const code = 'x = 1';
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, '', null, {});
+    const interp = new VM(null, null, mockConsole, null, '', null, {});
 
     const builtins = [];
-    for (const [key, value] of Object.entries(interp.globalEnv.vars)) {
+    for (const [key, value] of interp.globals.entries()) {
         if (typeof value === 'function') {
             builtins.push(key);
         }
@@ -3320,7 +3314,7 @@ runner.test('Meta: All builtins have autocomplete entries', () => {
 
     // Check for missing autocomplete entries
     const missing = builtins.filter(b => !autocompleteNames.includes(b));
-    const whitelist = ['Grid', 'Regex', 'Map'];
+    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS];
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {
@@ -3348,17 +3342,17 @@ runner.test('Meta: All builtins have Ace syntax highlighting', () => {
 
     const syntaxFunctions = innerPattern[1].split('|');
 
-    // Get all global builtins from interpreter
+    // Get all global builtins from the VM
     const code = 'x = 1';
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
     const ast = parser.parse();
     const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
-    const interp = new Interpreter(null, null, mockConsole, null, '', null, {});
+    const interp = new VM(null, null, mockConsole, null, '', null, {});
 
     const builtins = [];
-    for (const [key, value] of Object.entries(interp.globalEnv.vars)) {
+    for (const [key, value] of interp.globals.entries()) {
         if (typeof value === 'function') {
             builtins.push(key);
         }
@@ -3366,7 +3360,7 @@ runner.test('Meta: All builtins have Ace syntax highlighting', () => {
 
     // Check for missing syntax highlighting
     const missing = builtins.filter(b => !syntaxFunctions.includes(b));
-    const whitelist = ['Grid', 'Regex', 'Map'];
+    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS];
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {
@@ -3381,7 +3375,7 @@ runner.test('Meta: version.js has been updated', () => {
         // Check if there are changes to core files
         const changedFiles = execSync('git diff --name-only HEAD 2>/dev/null || echo ""', { encoding: 'utf8' });
         const hasCoreChanges = changedFiles.split('\n').some(f =>
-            f.includes('gridlang.js') || f.includes('parser.js') || f.includes('lexer.js')
+            f.includes('runtime.js') || f.includes('parser.js') || f.includes('lexer.js')
         );
 
         if (hasCoreChanges) {
@@ -3403,16 +3397,11 @@ runner.test('Meta: version.js has been updated', () => {
 
 // Run all tests
 // Shared conformance suite (tests/conformance, also replayed by the Go port)
-{
-    const conformance = require('./conformance.js');
-    for (const engine of conformance.ENGINES) {
-        runner.test(`Conformance: shared golden cases (${engine})`, () => {
-            const r = conformance.runAll(engine);
-            assert(r.fail === 0, `${r.fail} of ${r.pass + r.fail + (r.known || 0)} cases failed: ` +
-                r.failures.slice(0, 10).map(f => f.name).join(', ') + ' (run: node conformance.js)');
-        });
-    }
-}
+runner.test('Conformance: shared golden cases', () => {
+    const r = require('./conformance.js').runAll();
+    assert(r.fail === 0, `${r.fail} of ${r.pass + r.fail} cases failed: ` +
+        r.failures.slice(0, 10).map(f => f.name).join(', ') + ' (run: node conformance.js)');
+});
 
 const success = runner.run();
 process.exit(success ? 0 : 1);

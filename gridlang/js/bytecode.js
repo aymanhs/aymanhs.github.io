@@ -9,7 +9,7 @@ var Regex;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     try {
-        const gridlang = require('./gridlang.js');
+        const gridlang = require('./runtime.js');
         Regex = gridlang.Regex;
     } catch (e) {
         // Regex not available

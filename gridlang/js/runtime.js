@@ -1,0 +1,1026 @@
+// GridLang - Interpreter and Runtime
+// Lexer and Parser are loaded from separate files
+
+// ============= ERROR CLASS =============
+class GridLangError extends Error {
+    constructor(message, line = null, col = null, type = 'Error') {
+        super(message);
+        this.name = 'GridLangError';
+        this.line = line;
+        this.col = col;
+        this.errorType = type;
+    }
+
+    format() {
+        if (this.line !== null && this.col !== null) {
+            return `${this.errorType} at line ${this.line}, col ${this.col}: ${this.message}`;
+        } else if (this.line !== null) {
+            return `${this.errorType} at line ${this.line}: ${this.message}`;
+        }
+        return `${this.errorType}: ${this.message}`;
+    }
+}
+
+// ============= COLLECTIONS =============
+class PointObject {
+    #hasZ;
+
+    constructor(x, y, z) {
+        if (typeof x !== 'number' || !Number.isFinite(x) ||
+            typeof y !== 'number' || !Number.isFinite(y)) {
+            throw new Error('Point() requires two finite numbers');
+        }
+        if (z !== undefined && (typeof z !== 'number' || !Number.isFinite(z))) {
+            throw new Error('Point() z must be a finite number');
+        }
+        this.x = x;
+        this.y = y;
+        this.z = z === undefined ? 0 : z;
+        this.#hasZ = z !== undefined;
+        Object.freeze(this);
+    }
+
+    toString() { return `Point(${this.x}, ${this.y}${this.#hasZ ? `, ${this.z}` : ''})`; }
+
+    manhattan(other) {
+        if (!(other instanceof PointObject)) throw new Error('Point.manhattan() requires a Point');
+        return Math.abs(this.x - other.x) + Math.abs(this.y - other.y) + Math.abs(this.z - other.z);
+    }
+
+    distance(other) {
+        if (!(other instanceof PointObject)) throw new Error('Point.distance() requires a Point');
+        return Math.hypot(this.x - other.x, this.y - other.y, this.z - other.z);
+    }
+
+    inRect(a, b) {
+        if (!(a instanceof PointObject) || !(b instanceof PointObject)) {
+            throw new Error('Point.inRect() requires two Points');
+        }
+        if (this.#hasZ !== a.#hasZ || this.#hasZ !== b.#hasZ) {
+            throw new Error('Point.inRect() requires Points with matching dimensions');
+        }
+        return this.x >= Math.min(a.x, b.x) && this.x <= Math.max(a.x, b.x) &&
+            this.y >= Math.min(a.y, b.y) && this.y <= Math.max(a.y, b.y) &&
+            this.z >= Math.min(a.z, b.z) && this.z <= Math.max(a.z, b.z);
+    }
+
+    #offsetXY(dx, dy) {
+        return this.#hasZ
+            ? new PointObject(this.x + dx, this.y + dy, this.z)
+            : new PointObject(this.x + dx, this.y + dy);
+    }
+
+    neighbors4() {
+        return [[0, -1], [-1, 0], [1, 0], [0, 1]]
+            .map(([dx, dy]) => this.#offsetXY(dx, dy));
+    }
+
+    neighbors8() {
+        return [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+            .map(([dx, dy]) => this.#offsetXY(dx, dy));
+    }
+
+    member(name) {
+        switch (name) {
+            case 'x': case 'y': case 'z': return this[name];
+            case 'manhattan': case 'distance': case 'inRect': case 'neighbors4': case 'neighbors8':
+                return this[name].bind(this);
+            default: return null;
+        }
+    }
+}
+
+function equalValues(a, b) {
+    if (a instanceof PointObject && b instanceof PointObject) {
+        return a.x === b.x && a.y === b.y && a.z === b.z;
+    }
+    if ((typeof a === 'bigint' && typeof b === 'number') ||
+        (typeof a === 'number' && typeof b === 'bigint')) {
+        return a == b;
+    }
+    return a === b;
+}
+
+class PointMap extends Map {
+    #points = new Map();
+    #integers = new Map();
+
+    #integerKey(key) {
+        if (typeof key === 'bigint') return key;
+        if (typeof key === 'number' && Number.isFinite(key) && Number.isInteger(key)) return BigInt(key);
+        return null;
+    }
+
+    has(key) {
+        if (key instanceof PointObject) {
+            return this.#points.get(key.x)?.get(key.y)?.has(key.z) ?? false;
+        }
+        const integer = this.#integerKey(key);
+        if (integer !== null) return this.#integers.has(integer);
+        return super.has(key);
+    }
+
+    get(key) {
+        if (key instanceof PointObject) {
+            const point = this.#points.get(key.x)?.get(key.y)?.get(key.z);
+            return point === undefined ? undefined : super.get(point);
+        }
+        const integer = this.#integerKey(key);
+        if (integer !== null) return this.#integers.has(integer) ? super.get(this.#integers.get(integer)) : undefined;
+        return super.get(key);
+    }
+
+    set(key, value) {
+        if (key instanceof PointObject) {
+            let column = this.#points.get(key.x);
+            if (!column) {
+                column = new Map();
+                this.#points.set(key.x, column);
+            }
+            let depth = column.get(key.y);
+            if (!depth) {
+                depth = new Map();
+                column.set(key.y, depth);
+            }
+            if (depth.has(key.z)) {
+                key = depth.get(key.z);
+            } else {
+                depth.set(key.z, key);
+            }
+        } else {
+            const integer = this.#integerKey(key);
+            if (integer !== null) {
+                if (this.#integers.has(integer)) key = this.#integers.get(integer);
+                else this.#integers.set(integer, key);
+            }
+        }
+        return super.set(key, value);
+    }
+
+    delete(key) {
+        if (key instanceof PointObject) {
+            const column = this.#points.get(key.x);
+            const depth = column?.get(key.y);
+            if (!depth || !depth.has(key.z)) return false;
+            const point = depth.get(key.z);
+            depth.delete(key.z);
+            if (depth.size === 0) column.delete(key.y);
+            if (column.size === 0) this.#points.delete(key.x);
+            return super.delete(point);
+        }
+        const integer = this.#integerKey(key);
+        if (integer !== null) {
+            if (!this.#integers.has(integer)) return false;
+            const original = this.#integers.get(integer);
+            this.#integers.delete(integer);
+            return super.delete(original);
+        }
+        return super.delete(key);
+    }
+
+    clear() {
+        super.clear();
+        this.#points.clear();
+        this.#integers.clear();
+    }
+}
+
+function expandPoint(args, index, dimensions = 2) {
+    const point = args[index];
+    if (!(point instanceof PointObject)) return args;
+    const coordinates = dimensions === 3 ? [point.x, point.y, point.z] : [point.x, point.y];
+    return [...args.slice(0, index), ...coordinates, ...args.slice(index + 1)];
+}
+
+function indexOfValue(array, value) {
+    return value instanceof PointObject || typeof value === 'number' || typeof value === 'bigint'
+        ? array.findIndex(item => equalValues(item, value))
+        : array.indexOf(value);
+}
+
+function containsValue(array, value) {
+    if (value instanceof PointObject || typeof value === 'bigint' ||
+        (typeof value === 'number' && !Number.isNaN(value))) {
+        return indexOfValue(array, value) !== -1;
+    }
+    return array.includes(value);
+}
+
+function valueSet(values) {
+    const result = new PointMap();
+    for (const value of values) result.set(value, true);
+    return result;
+}
+
+function toBigInt(value) {
+    if (typeof value === 'bigint') return value;
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+    if (typeof value === 'string' && /^[+-]?\d+$/.test(value.trim())) return BigInt(value.trim());
+    throw new Error('bigint() requires an integer string or a safe integer');
+}
+
+function bigintOperands(a, b) {
+    if ((typeof a !== 'bigint' && !(typeof a === 'number' && Number.isSafeInteger(a))) ||
+        (typeof b !== 'bigint' && !(typeof b === 'number' && Number.isSafeInteger(b)))) {
+        throw new Error('BigInt arithmetic requires BigInts or safe integer numbers');
+    }
+    return [BigInt(a), BigInt(b)];
+}
+
+function bigintRange(start, end, step) {
+    if (end === undefined) [start, end] = [0, start];
+    [start, end] = bigintOperands(start, end);
+    step = bigintOperands(step, 0n)[0];
+    if (step === 0n) throw new Error('range() step cannot be zero');
+    const result = [];
+    for (let i = start; step > 0n ? i < end : i > end; i += step) result.push(i);
+    return result;
+}
+
+function arithmetic(op, a, b) {
+    if ((typeof a === 'bigint' || typeof b === 'bigint') &&
+        !(op === '+' && (typeof a === 'string' || typeof b === 'string'))) {
+        [a, b] = bigintOperands(a, b);
+    }
+    switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return a / b;
+        case '%': return a % b;
+        case '**': return typeof a === 'bigint' ? a ** b : Math.pow(a, b);
+        default: throw new Error(`Unknown arithmetic operator: ${op}`);
+    }
+}
+
+function comparatorResult(value) {
+    if (typeof value === 'bigint') return value < 0n ? -1 : value > 0n ? 1 : 0;
+    return value;
+}
+
+function numericMinMax(values, minimum) {
+    if (!values.some(value => typeof value === 'bigint')) {
+        return (minimum ? Math.min : Math.max)(...values);
+    }
+    const integers = values.map(value => bigintOperands(value, 0n)[0]);
+    return integers.reduce((result, value) => (minimum ? value < result : value > result) ? value : result);
+}
+
+const numericBuiltins = {
+    bigint: toBigInt,
+    abs: value => typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value),
+    pow: (a, b) => arithmetic('**', a, b),
+    min: (...values) => numericMinMax(values, true),
+    max: (...values) => numericMinMax(values, false)
+};
+
+function integerArgs(name, values) {
+    if (values.some(value => typeof value !== 'bigint' &&
+        !(typeof value === 'number' && Number.isSafeInteger(value)))) {
+        throw new Error(`math.${name}() requires safe integers or BigInts`);
+    }
+    return values.map(value => BigInt(value));
+}
+
+function integerResult(value, inputs) {
+    return inputs.some(input => typeof input === 'bigint') ||
+        value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)
+        ? value : Number(value);
+}
+
+function gcdBigInt(a, b) {
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b !== 0n) [a, b] = [b, a % b];
+    return a;
+}
+
+function modularPower(base, exponent, modulus) {
+    base = ((base % modulus) + modulus) % modulus;
+    let result = 1n % modulus;
+    while (exponent > 0n) {
+        if (exponent % 2n) result = (result * base) % modulus;
+        base = (base * base) % modulus;
+        exponent /= 2n;
+    }
+    return result;
+}
+
+function isPrimeBigInt(n) {
+    if (n < 2n) return false;
+    if (n % 2n === 0n) return n === 2n;
+    if (n % 3n === 0n) return n === 3n;
+    if (n < 18446744073709551616n) {
+        let d = n - 1n;
+        let powers = 0;
+        while (d % 2n === 0n) { d /= 2n; powers++; }
+        // This witness set is deterministic for all unsigned 64-bit integers.
+        for (const witness of [2n, 325n, 9375n, 28178n, 450775n, 9780504n, 1795265022n]) {
+            if (witness % n === 0n) continue;
+            let x = modularPower(witness, d, n);
+            if (x === 1n || x === n - 1n) continue;
+            let passed = false;
+            for (let r = 1; r < powers; r++) {
+                x = (x * x) % n;
+                if (x === n - 1n) { passed = true; break; }
+            }
+            if (!passed) return false;
+        }
+        return true;
+    }
+    for (let d = 5n; d <= n / d; d += 6n) {
+        if (n % d === 0n || n % (d + 2n) === 0n) return false;
+    }
+    return true;
+}
+
+function createMathObject() {
+    const math = new PointMap();
+    const add = (name, fn) => math.set(name, fn);
+    add('gcd', (a, b) => {
+        const [x, y] = integerArgs('gcd', [a, b]);
+        return integerResult(gcdBigInt(x, y), [a, b]);
+    });
+    add('lcm', (a, b) => {
+        const [x, y] = integerArgs('lcm', [a, b]);
+        const gcd = gcdBigInt(x, y);
+        const result = gcd === 0n ? 0n : (x / gcd) * y;
+        return integerResult(result < 0n ? -result : result, [a, b]);
+    });
+    add('modPow', (base, exponent, modulus) => {
+        const [b, e, m] = integerArgs('modPow', [base, exponent, modulus]);
+        if (e < 0n || m <= 0n) throw new Error('math.modPow() requires a non-negative exponent and positive modulus');
+        return integerResult(modularPower(b, e, m), [base, exponent, modulus]);
+    });
+    add('modInverse', (value, modulus) => {
+        let [a, m] = integerArgs('modInverse', [value, modulus]);
+        if (m <= 1n) throw new Error('math.modInverse() requires a modulus greater than 1');
+        a = ((a % m) + m) % m;
+        let [oldR, r, oldT, t] = [m, a, 0n, 1n];
+        while (r !== 0n) {
+            const quotient = oldR / r;
+            [oldR, r] = [r, oldR - quotient * r];
+            [oldT, t] = [t, oldT - quotient * t];
+        }
+        if (oldR !== 1n) throw new Error('math.modInverse() requires coprime values');
+        return integerResult(((oldT % m) + m) % m, [value, modulus]);
+    });
+    add('isPrime', value => {
+        const [n] = integerArgs('isPrime', [value]);
+        return isPrimeBigInt(n);
+    });
+    add('primes', limit => {
+        const [n] = integerArgs('primes', [limit]);
+        if (n > 4294967294n) throw new Error('math.primes() limit is too large to enumerate');
+        if (n < 2n) return [];
+        const max = Number(n);
+        const composite = new Uint8Array(max + 1);
+        for (let i = 2; i <= Math.floor(max / i); i++) {
+            if (!composite[i]) for (let j = i * i; j <= max; j += i) composite[j] = 1;
+        }
+        const result = [];
+        for (let i = 2; i <= max; i++) if (!composite[i]) result.push(typeof limit === 'bigint' ? BigInt(i) : i);
+        return result;
+    });
+    add('isqrt', value => {
+        const [n] = integerArgs('isqrt', [value]);
+        if (n < 0n) throw new Error('math.isqrt() requires a non-negative integer');
+        if (n < 2n) return integerResult(n, [value]);
+        let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2));
+        let y = (x + n / x) / 2n;
+        while (y < x) {
+            x = y;
+            y = (x + n / x) / 2n;
+        }
+        return integerResult(x, [value]);
+    });
+    add('factorial', value => {
+        const [n] = integerArgs('factorial', [value]);
+        if (n < 0n) throw new Error('math.factorial() requires a non-negative integer');
+        let result = 1n;
+        for (let i = 2n; i <= n; i++) result *= i;
+        return integerResult(result, [value]);
+    });
+    add('choose', (nValue, kValue) => {
+        let [n, k] = integerArgs('choose', [nValue, kValue]);
+        if (n < 0n || k < 0n || k > n) throw new Error('math.choose() requires 0 <= k <= n');
+        if (k > n - k) k = n - k;
+        let result = 1n;
+        for (let i = 1n; i <= k; i++) result = result * (n - k + i) / i;
+        return integerResult(result, [nValue, kValue]);
+    });
+    return math;
+}
+
+class CollectionObject {
+    member(name) {
+        return this.constructor.members.includes(name) ? this[name].bind(this) : null;
+    }
+
+    // What `for` iterates: an array snapshot, or a Map (key[, value]) for Counter.
+    iterable() { return this.snapshot(); }
+}
+
+class SetObject extends CollectionObject {
+    static members = ['add', 'remove', 'has', 'size', 'isEmpty', 'clear', 'values', 'union', 'intersect', 'diff'];
+    #values = new PointMap();
+
+    constructor(values = []) {
+        super();
+        if (!Array.isArray(values)) {
+            throw new Error('Set() requires an array of values');
+        }
+        for (const value of values) this.#values.set(value, true);
+    }
+
+    add(value) { this.#values.set(value, true); return null; }
+    remove(value) { return this.#values.delete(value); }
+    has(value) { return this.#values.has(value); }
+    size() { return this.#values.size; }
+    isEmpty() { return this.#values.size === 0; }
+    clear() { this.#values.clear(); return null; }
+    values() { return [...this.#values.keys()]; }
+    snapshot() { return this.values(); }
+
+    union(other) {
+        this.#requireSet(other);
+        return new SetObject([...this.values(), ...other.values()]);
+    }
+
+    intersect(other) {
+        this.#requireSet(other);
+        return new SetObject(this.values().filter(value => other.has(value)));
+    }
+
+    diff(other) {
+        this.#requireSet(other);
+        return new SetObject(this.values().filter(value => !other.has(value)));
+    }
+
+    #requireSet(other) {
+        if (!(other instanceof SetObject)) {
+            throw new Error('Set operations require another Set');
+        }
+    }
+}
+
+function requireCollectionValue(value) {
+    if (value === undefined) {
+        throw new Error('Collections cannot store undefined; use null instead');
+    }
+}
+
+class CounterObject extends CollectionObject {
+    static members = ['add', 'get', 'mostCommon', 'leastCommon', 'entries', 'size', 'isEmpty', 'clear'];
+    #counts = new PointMap();
+
+    add(key, amount = 1) {
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error('Counter.add() amount must be a positive integer');
+        }
+        const count = this.get(key) + amount;
+        if (!Number.isSafeInteger(count)) {
+            throw new Error('Counter count exceeds the safe integer range');
+        }
+        this.#counts.set(key, count);
+        return count;
+    }
+
+    get(key) {
+        return this.#counts.get(key) ?? 0;
+    }
+
+    entries() {
+        return this.ranked(undefined, false);
+    }
+
+    iterable() { return new Map(this.#counts.entries()); }
+
+    ranked(limit, ascending) {
+        if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
+            throw new Error('Counter result limit must be a non-negative integer');
+        }
+        const entries = [...this.#counts.entries()].sort(
+            (a, b) => ascending ? a[1] - b[1] : b[1] - a[1]
+        );
+        return limit === undefined ? entries : entries.slice(0, limit);
+    }
+
+    mostCommon(limit) { return this.ranked(limit, false); }
+    leastCommon(limit) { return this.ranked(limit, true); }
+    size() { return this.#counts.size; }
+    isEmpty() { return this.#counts.size === 0; }
+    clear() { this.#counts.clear(); return null; }
+}
+
+class StackObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #items = [];
+
+    push(value) { requireCollectionValue(value); this.#items.push(value); return null; }
+    pop() { return this.#items.length ? this.#items.pop() : null; }
+    peek() { return this.#items.length ? this.#items[this.#items.length - 1] : null; }
+    size() { return this.#items.length; }
+    isEmpty() { return this.#items.length === 0; }
+    snapshot() { return this.#items.slice().reverse(); }
+    clear() { this.#items = []; return null; }
+}
+
+class QueueObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #items = [];
+    #head = 0;
+
+    push(value) { requireCollectionValue(value); this.#items.push(value); return null; }
+    pop() {
+        if (this.isEmpty()) return null;
+        const value = this.#items[this.#head];
+        this.#items[this.#head++] = undefined;
+        if (this.#head >= 64 && this.#head * 2 >= this.#items.length) {
+            this.#items = this.#items.slice(this.#head);
+            this.#head = 0;
+        }
+        return value;
+    }
+    peek() { return this.isEmpty() ? null : this.#items[this.#head]; }
+    size() { return this.#items.length - this.#head; }
+    isEmpty() { return this.size() === 0; }
+    snapshot() { return this.#items.slice(this.#head); }
+    clear() { this.#items = []; this.#head = 0; return null; }
+}
+
+class DequeObject extends CollectionObject {
+    static members = ['pushFront', 'pushBack', 'popFront', 'popBack', 'peekFront', 'peekBack', 'size', 'isEmpty', 'clear'];
+    #items = new Array(8);
+    #head = 0;
+    #size = 0;
+
+    #grow() {
+        if (this.#size < this.#items.length) return;
+        const items = new Array(this.#items.length * 2);
+        for (let i = 0; i < this.#size; i++) {
+            items[i] = this.#items[(this.#head + i) % this.#items.length];
+        }
+        this.#items = items;
+        this.#head = 0;
+    }
+
+    pushFront(value) {
+        requireCollectionValue(value);
+        this.#grow();
+        this.#head = (this.#head - 1 + this.#items.length) % this.#items.length;
+        this.#items[this.#head] = value;
+        this.#size++;
+        return null;
+    }
+
+    pushBack(value) {
+        requireCollectionValue(value);
+        this.#grow();
+        this.#items[(this.#head + this.#size) % this.#items.length] = value;
+        this.#size++;
+        return null;
+    }
+
+    popFront() {
+        if (this.isEmpty()) return null;
+        const value = this.#items[this.#head];
+        this.#items[this.#head] = undefined;
+        this.#head = (this.#head + 1) % this.#items.length;
+        this.#size--;
+        return value;
+    }
+
+    popBack() {
+        if (this.isEmpty()) return null;
+        const index = (this.#head + this.#size - 1) % this.#items.length;
+        const value = this.#items[index];
+        this.#items[index] = undefined;
+        this.#size--;
+        return value;
+    }
+
+    peekFront() { return this.isEmpty() ? null : this.#items[this.#head]; }
+    peekBack() { return this.isEmpty() ? null : this.#items[(this.#head + this.#size - 1) % this.#items.length]; }
+    size() { return this.#size; }
+    isEmpty() { return this.#size === 0; }
+    snapshot() {
+        return Array.from({ length: this.#size }, (_, i) => this.#items[(this.#head + i) % this.#items.length]);
+    }
+    clear() { this.#items = new Array(8); this.#head = 0; this.#size = 0; return null; }
+}
+
+class PriorityQueueObject extends CollectionObject {
+    static members = ['push', 'pop', 'peek', 'size', 'isEmpty', 'clear'];
+    #heap = [];
+    #sequence = 0;
+
+    #before(a, b) {
+        return a.priority < b.priority || (equalValues(a.priority, b.priority) && a.order < b.order);
+    }
+
+    push(value, priority) {
+        requireCollectionValue(value);
+        if (typeof priority !== 'bigint' && (typeof priority !== 'number' || !Number.isFinite(priority))) {
+            throw new Error('PriorityQueue.push() priority must be a finite number');
+        }
+        const item = { value, priority, order: this.#sequence++ };
+        let index = this.#heap.length;
+        this.#heap.push(item);
+        while (index > 0) {
+            const parent = Math.floor((index - 1) / 2);
+            if (!this.#before(item, this.#heap[parent])) break;
+            this.#heap[index] = this.#heap[parent];
+            index = parent;
+        }
+        this.#heap[index] = item;
+        return null;
+    }
+
+    pop() {
+        if (this.isEmpty()) return null;
+        const first = this.#heap[0];
+        const last = this.#heap.pop();
+        if (this.#heap.length) {
+            let index = 0;
+            while (true) {
+                const left = index * 2 + 1;
+                if (left >= this.#heap.length) break;
+                const right = left + 1;
+                const child = right < this.#heap.length && this.#before(this.#heap[right], this.#heap[left])
+                    ? right : left;
+                if (!this.#before(this.#heap[child], last)) break;
+                this.#heap[index] = this.#heap[child];
+                index = child;
+            }
+            this.#heap[index] = last;
+        }
+        return first.value;
+    }
+
+    peek() { return this.isEmpty() ? null : this.#heap[0].value; }
+    size() { return this.#heap.length; }
+    isEmpty() { return this.#heap.length === 0; }
+    snapshot() { return this.#heap.slice().sort((a, b) => this.#before(a, b) ? -1 : 1).map(item => item.value); }
+    clear() { this.#heap = []; this.#sequence = 0; return null; }
+}
+
+const collectionBuiltins = {
+    Counter: () => new CounterObject(),
+    Stack: () => new StackObject(),
+    Queue: () => new QueueObject(),
+    Deque: () => new DequeObject(),
+    PriorityQueue: () => new PriorityQueueObject(),
+    Point: (x, y, z) => new PointObject(x, y, z),
+    Set: (values = []) => new SetObject(values),
+    Map: (...args) => mapFromPairs(...args)
+};
+
+function removeMapKey(map, args) {
+    if (args.length !== 1) {
+        throw new Error('remove(map, key) requires exactly one key');
+    }
+    return map.delete(args[0]);
+}
+
+function inputLines(inputData, inputsMap, first = null, second = null) {
+    const mapper = typeof first === 'function' ? first : second;
+    const filename = typeof first === 'function' ? second : first;
+    if (filename !== null && typeof filename !== 'string') {
+        throw new Error('input_lines() filename must be a string');
+    }
+    if (mapper !== null && typeof mapper !== 'function') {
+        throw new Error('input_lines() mapper must be a function');
+    }
+    const data = filename ? (inputsMap[filename] || '') : inputData;
+    const lines = data.split('\n').filter(line => line.length > 0);
+    return mapper ? lines.map(line => mapper(line)) : lines;
+}
+
+class DefaultMap extends PointMap {
+    #defaultValue;
+
+    constructor(defaultValue) {
+        super();
+        this.#defaultValue = defaultValue;
+    }
+
+    get(key) {
+        if (!this.has(key)) {
+            const value = typeof this.#defaultValue === 'function'
+                ? this.#defaultValue(key)
+                : this.#defaultValue;
+            this.set(key, value);
+        }
+        return super.get(key);
+    }
+}
+
+function mapFromPairs(pairs = [], ...defaults) {
+    if (!Array.isArray(pairs)) {
+        throw new Error('Map() requires an array of [key, value] pairs');
+    }
+    if (defaults.length > 1) {
+        throw new Error('Map() accepts at most one default value');
+    }
+    const result = defaults.length ? new DefaultMap(defaults[0]) : new PointMap();
+    for (const pair of pairs) {
+        if (!Array.isArray(pair) || pair.length !== 2) {
+            throw new Error('Map() requires each entry to be a [key, value] pair');
+        }
+        result.set(pair[0], pair[1]);
+    }
+    return result;
+}
+
+function sortCollection(value, compareFn = null) {
+    if (Array.isArray(value)) {
+        const copy = [...value];
+        if (compareFn && typeof compareFn === 'function') {
+            return copy.sort((a, b) => comparatorResult(compareFn(a, b)));
+        }
+        return copy.sort((a, b) => {
+            const aStr = String(a);
+            const bStr = String(b);
+            return aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
+        });
+    }
+    if (!(value instanceof Map)) {
+        throw new Error('sort() requires an array or map');
+    }
+    if (compareFn !== undefined && compareFn !== null && typeof compareFn !== 'function') {
+        throw new Error('sort() comparator must be a function');
+    }
+    const entries = [...value.entries()];
+    if (compareFn == null && entries.length) {
+        const type = typeof entries[0][0];
+        const numeric = type === 'number' || type === 'bigint';
+        if ((!numeric && type !== 'string') ||
+            entries.some(entry => numeric
+                ? (typeof entry[0] !== 'bigint' && (typeof entry[0] !== 'number' || !Number.isFinite(entry[0])))
+                : typeof entry[0] !== type)) {
+            throw new Error('sort() requires map keys to be all finite numbers or all strings, or a comparator');
+        }
+    }
+    entries.sort((a, b) => {
+        if (compareFn != null) {
+            const result = comparatorResult(compareFn(a, b));
+            if (typeof result !== 'number' || !Number.isFinite(result)) {
+                throw new Error('sort() map comparator must return a finite number');
+            }
+            return result;
+        }
+        return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+    });
+    return entries;
+}
+
+// ============= GRID OBJECT =============
+class GridObject {
+    constructor(data, interpreter) {
+        if (!Array.isArray(data) || data.length === 0) {
+            throw new GridLangError('Grid requires a 2D array', null, null, 'TypeError');
+        }
+        if (!Array.isArray(data[0])) {
+            throw new GridLangError('Grid requires a 2D array', null, null, 'TypeError');
+        }
+
+        this.data = data;
+        this.interpreter = interpreter;
+        this.height = data.length;
+        this.width = data[0].length;
+        this.diags = false; // Default: 4-directional (no diagonals)
+        this.cellSize = 10; // Default cell size in pixels
+        this.colorMap = {
+            '.': '#f0f0f0',
+            '#': '#333333'
+        }; // Default colorMap for common AoC patterns
+    }
+
+    get(x, y) {
+        if (x instanceof PointObject) [x, y] = [x.x, x.y];
+        if (!this.inBounds(x, y)) {
+            return null;
+        }
+        return this.data[y][x];
+    }
+
+    set(x, y, value) {
+        if (x instanceof PointObject) [x, y, value] = [x.x, x.y, y];
+        if (!this.inBounds(x, y)) {
+            throw new GridLangError(`Grid index out of bounds: (${x}, ${y})`, null, null, 'IndexError');
+        }
+        this.data[y][x] = value;
+    }
+
+    inBounds(x, y) {
+        if (x instanceof PointObject) [x, y] = [x.x, x.y];
+        return x >= 0 && x < this.width && y >= 0 && y < this.height;
+    }
+
+    neighbors(x, y, callback) {
+        if (x instanceof PointObject) [x, y, callback] = [x.x, x.y, y];
+        const directions = this.diags
+            ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+            : [[0, -1], [-1, 0], [1, 0], [0, 1]]; // 4-directional: up, left, right, down
+
+        for (const [dx, dy] of directions) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (this.inBounds(nx, ny)) {
+                callback(nx, ny, this.data[ny][nx]);
+            }
+        }
+    } visit(callback) {
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                callback(x, y, this.data[y][x]);
+            }
+        }
+    }
+
+    find(predicate) {
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                if (predicate(this.data[y][x])) {
+                    return [x, y];
+                }
+            }
+        }
+        return null;
+    }
+
+    count(value) {
+        let total = 0;
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                if (equalValues(this.data[y][x], value)) {
+                    total++;
+                }
+            }
+        }
+        return total;
+    }
+
+    #validateRows() {
+        if (this.data.some(row => !Array.isArray(row) || row.length !== this.width)) {
+            throw new GridLangError('Grid operation requires rectangular rows', null, null, 'TypeError');
+        }
+    }
+
+    rows() {
+        this.#validateRows();
+        return this.data.map(row => [...row]);
+    }
+
+    columns() {
+        this.#validateRows();
+        return Array.from({ length: this.width }, (_, x) => this.data.map(row => row[x]));
+    }
+
+    #transformed(data) {
+        if (data.length === 0) {
+            throw new GridLangError('Cannot transform a grid with no columns', null, null, 'TypeError');
+        }
+        const grid = new GridObject(data, this.interpreter);
+        grid.diags = this.diags;
+        grid.cellSize = this.cellSize;
+        grid.colorMap = this.colorMap instanceof Map
+            ? mapFromPairs([...this.colorMap.entries()])
+            : { ...this.colorMap };
+        return grid;
+    }
+
+    transpose() { return this.#transformed(this.columns()); }
+    rotateCW() { return this.#transformed(this.columns().map(column => column.reverse())); }
+    rotateCCW() { return this.#transformed(this.columns().reverse()); }
+
+    draw() {
+        if (!this.interpreter.canvas || !this.interpreter.ctx) {
+            throw new GridLangError('Canvas not available', null, null, 'RuntimeError');
+        }
+
+        const ctx = this.interpreter.ctx;
+        const canvas = this.interpreter.canvas;
+
+        // Resize canvas if needed
+        const requiredWidth = this.width * this.cellSize;
+        const requiredHeight = this.height * this.cellSize;
+
+        if (canvas.width !== requiredWidth || canvas.height !== requiredHeight) {
+            canvas.width = requiredWidth;
+            canvas.height = requiredHeight;
+        }
+
+        // Draw each cell
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                const value = this.data[y][x];
+                // Handle both Map and plain object colorMaps
+                let color;
+                if (this.colorMap instanceof Map) {
+                    color = this.colorMap.get(value) || '#ffffff';
+                } else {
+                    color = this.colorMap[value] || '#ffffff';
+                }
+
+                ctx.fillStyle = color;
+                ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);
+
+                // Draw grid lines
+                ctx.strokeStyle = '#cccccc';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);
+            }
+        }
+    }
+}
+
+class Regex {
+    constructor(pattern) {
+        this.pattern = pattern;
+        try {
+            this.compiled = new RegExp(pattern);
+        } catch (e) {
+            throw new GridLangError(`Invalid regex pattern: ${pattern}`, null, null, 'RuntimeError');
+        }
+    }
+
+    test(str) {
+        return this.compiled.test(String(str));
+    }
+
+    match(str) {
+        const m = this.compiled.exec(String(str));
+        return m ? m[0] : null;
+    }
+
+    groups(str) {
+        const m = this.compiled.exec(String(str));
+        if (!m) return null;
+
+        // Check if there are named groups
+        if (m.groups && Object.keys(m.groups).length > 0) {
+            // Return Map object with named groups
+            const groupMap = new PointMap();
+            for (const [name, value] of Object.entries(m.groups)) {
+                groupMap.set(name, value);
+            }
+            return groupMap;
+        }
+
+        // Return array for positional groups
+        return Array.from(m).slice(1);
+    }
+
+    find_all(str) {
+        const global = new RegExp(this.pattern, 'g');
+        const matches = [];
+        let m;
+        while ((m = global.exec(String(str))) !== null) {
+            matches.push(m[0]);
+        }
+        return matches;
+    }
+
+    replace(str, replacement) {
+        const global = new RegExp(this.pattern, 'g');
+        return String(str).replace(global, String(replacement));
+    }
+
+    split(str) {
+        return String(str).split(this.compiled);
+    }
+
+    toString() {
+        return `r"${this.pattern}"`;
+    }
+}
+
+// Export for Node.js
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
+} else if (typeof window !== 'undefined') {
+    // Browser: expose globally
+    window.GridLangError = GridLangError;
+    window.Regex = Regex;
+    window.GridObject = GridObject;
+    window.PointObject = PointObject;
+    window.PointMap = PointMap;
+    window.equalValues = equalValues;
+    window.expandPoint = expandPoint;
+    window.indexOfValue = indexOfValue;
+    window.containsValue = containsValue;
+    window.valueSet = valueSet;
+    window.arithmetic = arithmetic;
+    window.bigintRange = bigintRange;
+    window.numericBuiltins = numericBuiltins;
+    window.createMathObject = createMathObject;
+    window.CollectionObject = CollectionObject;
+    window.SetObject = SetObject;
+    window.collectionBuiltins = collectionBuiltins;
+    window.sortCollection = sortCollection;
+    window.removeMapKey = removeMapKey;
+    window.inputLines = inputLines;
+}
+

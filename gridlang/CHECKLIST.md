@@ -3,7 +3,7 @@ After any change, update versions.js and ensure we are doing cache-busting stuff
 
 ## After Adding New Builtin Functions
 
-When adding any new builtin function to `gridlang.js`, you MUST update:
+When adding any new builtin function to `vm.js`, you MUST update:
 
 ### 1. Help Panel (ui.js)
 - [ ] Add to `builtinFunctions` object under appropriate category
@@ -43,9 +43,10 @@ When adding new operators or syntax features, you MUST update:
 - [ ] Handle operator precedence if applicable
 - [ ] Generate appropriate AST nodes
 
-### 3. Interpreter (gridlang.js)
-- [ ] Add evaluation logic for new AST node types
-- [ ] Handle new operators in `evalBinaryOp()` or equivalent
+### 3. Compiler + VM (bytecode.js, vm.js)
+- [ ] Compile new AST node types to bytecode (`bytecode.js`)
+- [ ] Add/handle opcodes in `execute()` (`vm.js`)
+- [ ] Shared value/collection code lives in `runtime.js`
 
 ### 4. Tests (test.js)
 - [ ] Add lexer tests for tokenization
@@ -68,8 +69,10 @@ When adding new operators or syntax features, you MUST update:
 lexer.js:             Line ~12    (TokenType enum)
 lexer.js:             Line ~375+  (scanToken method)
 parser.js:            Line ~243+  (assignment/expression parsing)
-gridlang.js:          Line ~150+  (setupBuiltins function)
-gridlang.js:          Line ~800+  (eval methods)
+vm.js:                constructor    (builtins: this.globals.set(...))
+vm.js:                execute()      (opcode handlers)
+bytecode.js:          Compiler       (AST -> bytecode)
+runtime.js:           shared values, collections, Grid, Point
 test.js:              Throughout  (test cases)
 ui.js:                Line ~194   (builtinFunctions object)
 ui.js:                Line ~1327  (Prism syntax highlighting)
@@ -81,7 +84,7 @@ version.js:           Line ~6     (GRIDLANG_VERSION)
 
 ## Example: Adding a New Builtin Function
 
-If you add `my_function()` to gridlang.js:
+If you add `my_function()` to vm.js:
 
 1. **ui.js builtinFunctions**: 
    ```js

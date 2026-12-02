@@ -96,7 +96,7 @@ r"\s+".split("hello  world   foo")    # ["hello", "world", "foo"]
 - Added `RegexLiteral` AST node type
 - Parses REGEX tokens into AST
 
-### Interpreter (`gridlang.js`)
+### Runtime (`runtime.js`)
 - New `Regex` class wrapping JavaScript `RegExp`
 - Compiles pattern once on creation (cached)
 - Methods: `test()`, `match()`, `groups()`, `find_all()`, `replace()`, `split()`
