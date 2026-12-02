@@ -1,3 +1,3 @@
 m = {"a": 1, "b": 2}
-if m["c"] == undefined { print("not found") }
+if m["c"] == null { print("not found") }
 print("@m", m)

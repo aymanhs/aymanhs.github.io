@@ -126,10 +126,6 @@ function evaluate(code, inputData = '', inputsMap = {}) {
 // Test Suite
 const runner = new TestRunner();
 
-// Globals that exist only in the VM (not in the old interpreter or the Go port) and are
-// undocumented. Kept so existing browser scripts keep working; remove or document them.
-const VM_ONLY_GLOBALS = ['insert', 'removeAt', 'clear', 'count', 'substring', 'startsWith', 'endsWith', 'indexOf'];
-
 function runProgramWithEngine(code, engine, inputData = '', inputsMap = {}) {
     const ast = new Parser(new Lexer(code).tokenize()).parse();
     const consoleElement = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
@@ -809,7 +805,7 @@ for (const engine of ['vm']) {
             missingValue = undefinedDefault["x"]
             undefinedStored = "x" in undefinedDefault
         `, engine);
-        assertEqual(env.get('missing'), undefined);
+        assertEqual(env.get('missing'), null);
         assertEqual(env.get('unchanged'), false);
         assertEqual(env.get('existing'), null);
         assertEqual(env.get('initiallyMissing'), false);
@@ -817,7 +813,7 @@ for (const engine of ['vm']) {
         assertEqual(env.get('zero'), 0);
         assertArrayEqual(env.get('order'), ['existing', 'apple', 'pear']);
         assertEqual(env.get('reset'), 0);
-        assertEqual(env.get('missingValue'), undefined);
+        assertEqual(env.get('missingValue'), null);
         assertEqual(env.get('undefinedStored'), true);
     });
 
@@ -3126,13 +3122,13 @@ runner.test('Undefined: undefined literal', () => {
     assertArrayEqual(result.output, ['undefined']);
 });
 
-runner.test('Undefined: map key not found returns undefined', () => {
+runner.test('Undefined: map key not found returns null', () => {
     const result = evaluate('m = {"a": 1}\nval = m["b"]\nprint(val)');
-    assertArrayEqual(result.output, ['undefined']);
+    assertArrayEqual(result.output, ['null']);
 });
 
-runner.test('Undefined: equality check with undefined', () => {
-    const result = evaluate('m = {"a": 1}\nval = m["b"]\nprint(val == undefined)');
+runner.test('Undefined: missing map key equals null', () => {
+    const result = evaluate('m = {"a": 1}\nval = m["b"]\nprint(val == null)');
     assertArrayEqual(result.output, ['true']);
 });
 
@@ -3141,14 +3137,14 @@ runner.test('Undefined: undefined is falsey', () => {
     assertArrayEqual(result.output, ['falsey']);
 });
 
-runner.test('Undefined: check map key with undefined', () => {
-    const result = evaluate('m = {"a": 1, "b": 2}\nif m["c"] == undefined { print("not found") }');
+runner.test('Undefined: check map key with null', () => {
+    const result = evaluate('m = {"a": 1, "b": 2}\nif m["c"] == null { print("not found") }');
     assertArrayEqual(result.output, ['not found']);
 });
 
-runner.test('Undefined: in operator vs undefined check', () => {
-    const result = evaluate('m = {"a": null}\nprint("a" in m)\nprint(m["a"] == undefined)\nprint(m["b"] == undefined)');
-    assertArrayEqual(result.output, ['true', 'false', 'true']);
+runner.test('Undefined: in operator distinguishes null values from missing keys', () => {
+    const result = evaluate('m = {"a": null}\nprint("a" in m)\nprint("b" in m)\nprint(m["a"] == null)\nprint(m["b"] == null)');
+    assertArrayEqual(result.output, ['true', 'false', 'true', 'true']);
 });
 
 // ============= BREAK AND CONTINUE TESTS =============
@@ -3272,7 +3268,7 @@ runner.test('Meta: All builtins have help documentation', () => {
     const missing = builtins.filter(b => !helpFunctions.includes(b));
 
     // Filter out internal/special builtins that don't need docs
-    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS]; // Constructors documented differently + undocumented VM-only globals
+    const whitelist = ['Grid', 'Regex', 'Map']; // Constructors that are documented differently
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {
@@ -3314,7 +3310,7 @@ runner.test('Meta: All builtins have autocomplete entries', () => {
 
     // Check for missing autocomplete entries
     const missing = builtins.filter(b => !autocompleteNames.includes(b));
-    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS];
+    const whitelist = ['Grid', 'Regex', 'Map'];
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {
@@ -3360,7 +3356,7 @@ runner.test('Meta: All builtins have Ace syntax highlighting', () => {
 
     // Check for missing syntax highlighting
     const missing = builtins.filter(b => !syntaxFunctions.includes(b));
-    const whitelist = ['Grid', 'Regex', 'Map', ...VM_ONLY_GLOBALS];
+    const whitelist = ['Grid', 'Regex', 'Map'];
     const actuallyMissing = missing.filter(b => !whitelist.includes(b));
 
     if (actuallyMissing.length > 0) {

@@ -1,5 +1,6 @@
 m = {"a": null}
 print("a" in m)
-print(m["a"] == undefined)
-print(m["b"] == undefined)
+print("b" in m)
+print(m["a"] == null)
+print(m["b"] == null)
 print("@m", m)

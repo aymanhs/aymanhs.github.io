@@ -1,0 +1,14 @@
+[1, x, 2, 3]
+[1, x, 2, y, 3]
+[1, x, 2, y, 3, z]
+[w, 1, x, 2, y, 3, z]
+[w, 1, x, 2, y, 3, z]
+w null null
+[1, x, 2, y, 3, z]
+3 0 0
+0 []
+world hello hello hell 
+true false false
+true false
+4 -1 2 -1
+5

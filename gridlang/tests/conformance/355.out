@@ -1,0 +1,8 @@
+[3, 1, 2, 9] 4 4
+true [3, x, 1, 2, 9]
+3 [x, 1, 2, 9]
+12
+[1, 2, 9] 1 true
+HELLO, WORLD 12 12 World true 7
+[Hello, World] HeLLo, WorLd
+[10, 12]

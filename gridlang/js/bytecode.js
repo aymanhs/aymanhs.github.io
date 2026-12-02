@@ -757,8 +757,7 @@ class Compiler {
         this.emitConstant(funcData, line);
         
         if (node.name) {
-            // Store in variable if it has a name
-            this.chunk.write(OpCode.DUP, line);
+            // A named definition is a statement: store it and leave nothing on the stack
             this.emitStoreVar(node.name, line);
         }
     }

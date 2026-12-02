@@ -89,6 +89,12 @@ class ChainedMap extends Map {
         return super.has(key) || (this.parent && this.parent.has(key));
     }
     
+    // Always bind in this scope (function parameters shadow outer names)
+    define(key, value) {
+        super.set(key, value);
+        return this;
+    }
+
     set(key, value) {
         // If the key exists in parent scope, update it there (for closures)
         // Otherwise create a new local binding
@@ -1051,7 +1057,7 @@ class VM {
                             // Bind parameters
                             for (let i = 0; i < funcObj.paramCount; i++) {
                                 const paramName = funcObj.chunk.names[i];
-                                vm.globals.set(paramName, args[i] !== undefined ? args[i] : null);
+                                vm.globals.define(paramName, args[i] !== undefined ? args[i] : null);
                             }
                             
                             vm.chunk = funcObj.chunk;
@@ -1305,7 +1311,7 @@ class VM {
                     } else if (Array.isArray(obj)) {
                         stack.push(obj[index]);
                     } else if (obj instanceof Map) {
-                        stack.push(obj.get(index));
+                        { const v = obj.get(index); stack.push(v === undefined ? null : v); } // missing key reads as null
                     } else if (typeof obj === 'string') {
                         stack.push(obj[index]);
                     } else if (typeof obj === 'object' && obj !== null) {
@@ -1347,7 +1353,7 @@ class VM {
                     } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(member));
                     } else if (obj instanceof Map) {
-                        stack.push(obj.get(member));
+                        { const v = obj.get(member); stack.push(v === undefined ? null : v); }
                     } else if (Array.isArray(obj)) {
                         // Array methods/properties
                         // Special case: arr.remove(val) removes by VALUE (different from global remove function)
@@ -1556,7 +1562,7 @@ class VM {
                         this.globals = new ChainedMap(func.closure);
                         // Bind parameters
                         for (let i = 0; i < func.paramCount; i++) {
-                            this.globals.set(func.chunk.names[i], args[i] !== undefined ? args[i] : null);
+                            this.globals.define(func.chunk.names[i], args[i] !== undefined ? args[i] : null);
                         }
                         
                         this.chunk = func.chunk;

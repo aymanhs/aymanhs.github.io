@@ -1,0 +1,18 @@
+a = [3, 1, 2]
+a.append(9)
+print(a, a.len(), a.length)
+r = a.insert(1, "x")
+print(r == a, a)
+print(a.removeAt(0), a)
+func total(arr) {
+    t = 0
+    for v in arr { if v != "x" { t += v } }
+    return t
+}
+print(a.total())
+a.remove("x")
+print(a, a.count(9), a.contains(9))
+s = "Hello, World"
+print(s.upper(), s.len(), s.length, s.substring(7), s.startsWith("Hell"), s.indexOf("W"))
+print(s.split(", "), s.replace("l", "L"))
+print([5, 6].map(func(v) { return v * 2 }))

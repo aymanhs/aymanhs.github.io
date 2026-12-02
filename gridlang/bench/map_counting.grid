@@ -1,0 +1,17 @@
+# Map/Counter with string and integer keys: collection-dominated.
+counts = {}
+for i in range(60000) {
+    m = (i * 31) % 1009
+    key = f"k{m}"
+    counts[key] = (counts[key] ?: 0) + 1
+}
+c = Counter()
+for i in range(60000) {
+    c.add((i * 17) % 503)
+}
+seen = Set()
+for i in range(60000) {
+    seen.add((i * i) % 7919)
+}
+best = c.mostCommon(1)
+print(len(counts), counts["k0"], c.size(), best[0][1], seen.size())

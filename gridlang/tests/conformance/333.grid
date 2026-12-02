@@ -1,5 +1,5 @@
 m = {"a": 1}
 val = m["b"]
-print(val == undefined)
+print(val == null)
 print("@m", m)
 print("@val", val)

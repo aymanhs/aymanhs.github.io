@@ -1,0 +1,13 @@
+# Baseline before the Go VM: JS VM vs Go tree-walking interpreter
+# 2026-12-02, 20 cores, go1.27.4, node v22.23.5, best of 5 (ms)
+benchmark          js vm ms      go ms    go/js
+closures_hof          183.8      280.6    1.53x
+dijkstra               35.1       33.3    0.95x
+fib_recursive         129.0      197.0    1.53x
+grid_bfs              103.9       83.3    0.80x
+loops_arith           357.2      606.8    1.70x
+map_counting           65.6       85.8    1.31x
+memo_dp               177.1      281.0    1.59x
+sieve                 377.7      382.7    1.01x
+sort_search           248.3      555.9    2.24x
+string_ops             26.0       42.1    1.62x

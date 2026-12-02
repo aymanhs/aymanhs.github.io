@@ -263,9 +263,47 @@ func cmpResult(v Value) float64 {
 }
 
 func sortWith(in *Interp, items []Value, fn Value) {
-	sort.SliceStable(items, func(i, j int) bool {
-		return cmpResult(in.call(fn, []Value{items[i], items[j]})) < 0
+	args := make([]Value, 2)
+	mergeSort(items, func(a, b Value) bool { // true when b must come before a
+		args[0], args[1] = a, b
+		return cmpResult(in.call(fn, args)) > 0
 	})
+}
+
+// mergeSort is a stable top-down merge sort doing ~n log n comparisons (fewer user-callback
+// calls than sort.SliceStable's insertion+symmerge). swap(a, b) reports whether b sorts before a.
+func mergeSort(items []Value, swap func(a, b Value) bool) {
+	if len(items) < 2 {
+		return
+	}
+	buf := make([]Value, len(items))
+	var rec func(lo, hi int)
+	rec = func(lo, hi int) {
+		if hi-lo < 2 {
+			return
+		}
+		mid := (lo + hi) / 2
+		rec(lo, mid)
+		rec(mid, hi)
+		if !swap(items[mid-1], items[mid]) {
+			return // already ordered
+		}
+		i, j, k := lo, mid, lo
+		for i < mid && j < hi {
+			if swap(items[i], items[j]) {
+				buf[k] = items[j]
+				j++
+			} else {
+				buf[k] = items[i]
+				i++
+			}
+			k++
+		}
+		k += copy(buf[k:], items[i:mid])
+		copy(buf[k:], items[j:hi])
+		copy(items[lo:hi], buf[lo:hi])
+	}
+	rec(0, len(items))
 }
 
 func needFn(name string, v Value) {

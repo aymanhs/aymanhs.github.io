@@ -9,3 +9,9 @@ Things to add to the lang:
 7. ~~higher order array methods (map, filter, reduce, forEach, find, some, every)~~ DONE.
 8. ~~add stop option to animate~~ DONE (callback can return false to stop).
 9. ~~save animation~~ DONE (record_animation(), save_animation('file.json'), get_animation_frames()).
+## Open
+10. **Unify `undefined` and `null`.** Pick one (leaning `null`). Today: missing map keys now read as `null`
+    (all engines), but array out-of-range reads, missing function args/returns, `undefined` literal and
+    destructuring defaults still produce `undefined`/mixed values. Decide semantics, remove the keyword
+    or alias it, update goldens in `tests/conformance`.
+11. ~~Go bytecode VM~~ DONE (`go/compile.go`, `go/vm.go`; tree-walker removed). Before/after numbers in `bench/results/`. Possible next steps: avoid boxing floats (tagged Value), pool call frames, shared-opcode disassembler to diff against the JS bytecode.

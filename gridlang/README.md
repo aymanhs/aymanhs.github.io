@@ -1099,6 +1099,10 @@ range(n)                              # [0, 1, ..., n-1]
 range(start, end)                     # [start, ..., end-1]
 len(arr)                              # Length of array/map/string
 add(arr, val)                         # Add element to array (push)
+insert(arr, index, val)               # Function form: insert at index (mutates, returns arr)
+removeAt(arr, index)                  # Function form: remove and return element, null if out of range
+clear(arr)                            # Function form: remove all elements (mutates, returns arr)
+count(arr, val)                       # Count elements equal to val
 insert(index, value)                # Insert element at index (mutates)
 remove(value)                         # Remove first occurrence of value (mutates)
 removeAt(index)                       # Remove element at index (mutates). Returns removed value.
@@ -1129,6 +1133,7 @@ bool(val)                             # Convert to boolean (truthy check)
 ```go
 substr(str, start)                    # Extract from start to end
 substr(str, start, length)            # Extract substring of given length
+substring(str, start, end)            # Extract [start, end); end optional; swaps/clamps like JS
 slice(str, start)                     # Slice from start to end
 slice(str, start, end)                # Slice from start to end (exclusive)
 split(str, separator)                 # Split string into array
@@ -1139,6 +1144,9 @@ trim(str)                             # Remove leading/trailing whitespace
 replace(str, search, replacement)     # Replace all occurrences
 starts_with(str, prefix)              # Check if string starts with prefix
 ends_with(str, suffix)                # Check if string ends with suffix
+startsWith(str, prefix)               # Alias of starts_with
+endsWith(str, suffix)                 # Alias of ends_with
+indexOf(str, item)                    # Alias of index_of
 contains(str, item)                   # Check if string/array contains item
 index_of(str, item)                   # Find index of item (-1 if not found)
 char_at(str, index)                   # Get character at index

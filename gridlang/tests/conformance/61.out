@@ -1,5 +1,5 @@
 @ordinary {}
-@missing undefined
+@missing null
 @unchanged false
 @counts {existing: null, pear: 0, apple: 0}
 @existing null
@@ -9,5 +9,5 @@
 @order [existing, apple, pear]
 @reset 0
 @undefinedDefault {x: undefined}
-@missingValue undefined
+@missingValue null
 @undefinedStored true

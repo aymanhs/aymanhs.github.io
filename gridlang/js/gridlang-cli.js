@@ -136,7 +136,7 @@ class GridLangCLI {
 
         // Disable/stub canvas-dependent functions
         const canvasFunctions = [
-            'clear', 'color', 'rect', 'circle', 'line', 'text',
+            'color', 'rect', 'circle', 'line', 'text',
             'width', 'height', 'mouse_x', 'mouse_y', 'mouse_clicked',
             'key_pressed', 'animate', 'stop_animation', 'record_start',
             'record_stop', 'record_download'

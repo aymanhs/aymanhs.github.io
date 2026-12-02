@@ -1,0 +1,13 @@
+# After the Go bytecode VM (compile.go + vm.go), vs the JS VM
+# 2026-12-02, 20 cores, go1.27.4, node v22.23.5, best of 5 (ms)
+benchmark          js vm ms      go ms    go/js
+closures_hof          151.8       94.7    0.62x
+dijkstra               30.6       36.0    1.18x
+fib_recursive         131.3       77.6    0.59x
+grid_bfs               88.7       71.2    0.80x
+loops_arith           367.6      279.1    0.76x
+map_counting           62.6       61.9    0.99x
+memo_dp               181.3      163.7    0.90x
+sieve                 391.2      273.4    0.70x
+sort_search           262.0      200.8    0.77x
+string_ops             25.5       30.7    1.20x

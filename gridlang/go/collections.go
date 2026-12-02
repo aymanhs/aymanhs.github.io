@@ -76,7 +76,7 @@ func (m *Map) Get(in *Interp, k Value) Value {
 		m.Set(k, v)
 		return v
 	}
-	return Undef
+	return nil // missing key reads as null
 }
 
 // Lookup is Get without default-factory side effects.

@@ -1,0 +1,26 @@
+# Strings: building, splitting, char access, f-strings (builtin-dominated).
+parts = []
+for i in range(20000) {
+    k = i * 7 % 13
+    parts.append(f"item{i}-{k}")
+}
+text = join(parts, ",")
+fields = split(text, ",")
+sum = 0
+for f in fields {
+    bits = split(f, "-")
+    sum += int(bits[1]) + len(bits[0])
+    if starts_with(f, "item1") { sum += 1 }
+}
+s = ""
+for i in range(5000) {
+    s = s + char_at("abcdefghij", i % 10)
+}
+vowels = 0
+for i in range(len(s)) {
+    c = char_at(s, i)
+    if c == "a" or c == "e" or c == "i" {
+        vowels += 1
+    }
+}
+print(len(text), sum, vowels, upper(substr(s, 0, 8)))

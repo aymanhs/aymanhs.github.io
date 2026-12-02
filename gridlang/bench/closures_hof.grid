@@ -1,0 +1,17 @@
+# Closures and higher-order calls: function values invoked in hot loops.
+func make_adder(k) { return func(x) { return x + k } }
+func apply_n(f, n, x) {
+    for i in range(n) { x = f(x) }
+    return x
+}
+func compose(f, g) { return func(x) { return f(g(x)) } }
+add3 = make_adder(3)
+dbl = func(x) { return (x * 2) % 1000003 }
+both = compose(add3, dbl)
+r = apply_n(both, 200000, 1)
+total = 0
+fs = [add3, dbl, both, make_adder(11)]
+for i in range(100000) {
+    total = (total + fs[i % 4](i)) % 1000003
+}
+print(r, total)

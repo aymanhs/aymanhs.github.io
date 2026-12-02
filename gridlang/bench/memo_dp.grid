@@ -1,0 +1,40 @@
+# Recursion + Map memo (collatz lengths) and a 2D DP table (LCS).
+memo = {}
+memo[1] = 1
+func collatz(n) {
+    hit = memo[n] ?: 0
+    if hit > 0 { return hit }
+    next = n % 2 == 0 ? floor(n / 2) : 3 * n + 1
+    r = 1 + collatz(next)
+    memo[n] = r
+    return r
+}
+best = 0
+bestN = 0
+for n in range(1, 30000) {
+    l = collatz(n)
+    if l > best {
+        best = l
+        bestN = n
+    }
+}
+a = ""
+b = ""
+for i in range(400) {
+    a = a + char_at("ACGT", (i * 7) % 4)
+    b = b + char_at("ACGT", (i * 5 + 1) % 4)
+}
+prev = []
+for j in range(len(b) + 1) { prev.append(0) }
+for i in range(len(a)) {
+    cur = [0]
+    for j in range(len(b)) {
+        if char_at(a, i) == char_at(b, j) {
+            cur.append(prev[j] + 1)
+        } else {
+            cur.append(max(prev[j + 1], cur[j]))
+        }
+    }
+    prev = cur
+}
+print(bestN, best, prev[len(b)])

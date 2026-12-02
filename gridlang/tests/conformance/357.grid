@@ -1,0 +1,27 @@
+# Stable sort with comparator, and function-level scoping.
+items = []
+for i in range(12) { items.append([i % 3, i]) }
+by = sort(items, func(a, b) { return a[0] - b[0] })
+out = []
+for p in by { out.append(p[1]) }
+print(out)
+for i in range(3) { inner = i * 2 }
+print(i, inner)
+total = 0
+func bump() { total += 1 }
+bump()
+bump()
+print(total)
+func shadow() {
+    total = 99
+    return total
+}
+print(shadow(), total)
+func outer() {
+    count = 0
+    func inc() { count += 1 }
+    inc()
+    inc()
+    return count
+}
+print(outer())

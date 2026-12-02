@@ -15,7 +15,7 @@ import (
 var startTime = time.Now()
 
 func (in *Interp) def(name string, fn func(in *Interp, a []Value) Value) {
-	in.global.set(name, &Builtin{Name: name, Fn: fn})
+	in.setGlobal(name, &Builtin{Name: name, Fn: fn})
 }
 
 func num1(a []Value) float64 { return toNum(arg(a, 0)) }
@@ -127,7 +127,6 @@ func strArr(ss []string) *Array {
 
 func (in *Interp) setupBuiltins() {
 	d := in.def
-	g := in.global
 
 	// collections
 	d("Counter", func(in *Interp, a []Value) Value { return &Counter{NewMap()} })
@@ -195,7 +194,7 @@ func (in *Interp) setupBuiltins() {
 	d("pow", func(in *Interp, a []Value) Value { return arith("**", arg(a, 0), arg(a, 1)) })
 	d("min", func(in *Interp, a []Value) Value { return minMax(a, true) })
 	d("max", func(in *Interp, a []Value) Value { return minMax(a, false) })
-	g.set("math", createMath())
+	in.setGlobal("math", createMath())
 	m1 := func(name string, fn func(float64) float64) {
 		d(name, func(in *Interp, a []Value) Value { return fn(num1(a)) })
 	}
@@ -323,6 +322,60 @@ func (in *Interp) setupBuiltins() {
 		}
 		return nil
 	})
+	d("insert", func(in *Interp, a []Value) Value {
+		arr, ok := arg(a, 0).(*Array)
+		if !ok {
+			return arg(a, 0)
+		}
+		i := 0
+		if f, ok := arg(a, 1).(float64); ok {
+			i = int(math.Floor(f)) // JS splice semantics: negative counts from the end, clamped
+		}
+		if i < 0 {
+			i += len(arr.A)
+			if i < 0 {
+				i = 0
+			}
+		}
+		if i > len(arr.A) {
+			i = len(arr.A)
+		}
+		arr.A = append(arr.A, nil)
+		copy(arr.A[i+1:], arr.A[i:])
+		arr.A[i] = arg(a, 2)
+		return arr
+	})
+	d("removeAt", func(in *Interp, a []Value) Value {
+		arr, ok := arg(a, 0).(*Array)
+		if !ok {
+			return nil
+		}
+		i := 0
+		if f, ok := arg(a, 1).(float64); ok {
+			i = int(math.Floor(f))
+		}
+		if i < 0 || i >= len(arr.A) {
+			return nil
+		}
+		return arrRemoveAt(arr, i)
+	})
+	d("clear", func(in *Interp, a []Value) Value {
+		if arr, ok := arg(a, 0).(*Array); ok {
+			arr.A = arr.A[:0]
+		}
+		return arg(a, 0)
+	})
+	d("count", func(in *Interp, a []Value) Value {
+		n := 0
+		if arr, ok := arg(a, 0).(*Array); ok {
+			for _, v := range arr.A {
+				if equalValues(v, arg(a, 1)) {
+					n++
+				}
+			}
+		}
+		return float64(n)
+	})
 	arrs := func(name string, fn func(x, y []Value) []Value) {
 		d(name, func(in *Interp, a []Value) Value {
 			x, ok1 := arg(a, 0).(*Array)
@@ -400,6 +453,17 @@ func (in *Interp) setupBuiltins() {
 			return jsSubstring(s, arg(a, 1), Undef)
 		}
 		return jsSubstring(s, arg(a, 1), toNum(arg(a, 1))+toNum(l))
+	})
+	d("substring", func(in *Interp, a []Value) Value {
+		s, ok := strOrEmpty(arg(a, 0))
+		if !ok {
+			return ""
+		}
+		end := arg(a, 2)
+		if end == nil {
+			end = Undef
+		}
+		return jsSubstring(s, arg(a, 1), end)
 	})
 	d("slice", func(in *Interp, a []Value) Value {
 		end := arg(a, 2)
@@ -491,6 +555,10 @@ func (in *Interp) setupBuiltins() {
 		}
 		return -1.0
 	})
+	for alias, name := range map[string]string{"startsWith": "starts_with", "endsWith": "ends_with", "indexOf": "index_of"} {
+		v, _ := in.globalLookup(name)
+		in.setGlobal(alias, v)
+	}
 	d("char_at", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
@@ -899,7 +967,18 @@ func (in *Interp) sortBuiltin(v, cmp Value) Value {
 		if isCallable(cmp) {
 			sortWith(in, out, cmp)
 		} else {
-			sort.SliceStable(out, func(i, j int) bool { return jsString(out[i]) < jsString(out[j]) })
+			type sk struct {
+				s string
+				v Value
+			}
+			ks := make([]sk, len(out))
+			for i, v := range out {
+				ks[i] = sk{jsString(v), v}
+			}
+			sort.SliceStable(ks, func(i, j int) bool { return ks[i].s < ks[j].s })
+			for i := range ks {
+				out[i] = ks[i].v
+			}
 		}
 		return newArr(out)
 	case *Map:

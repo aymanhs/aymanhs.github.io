@@ -1,0 +1,11 @@
+# Tight nested loops, integer arithmetic and modulo: pure interpreter overhead.
+total = 0
+for i in range(1500) {
+    for j in range(1000) {
+        total = (total + i * j + i) % 1000003
+        if (i + j) % 7 == 0 {
+            total += 3
+        }
+    }
+}
+print(total)

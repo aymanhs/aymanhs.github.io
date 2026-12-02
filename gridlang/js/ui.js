@@ -207,6 +207,10 @@ const builtinFunctions = {
         { name: "len(obj)", desc: "Get length of array, string, map, or set." },
         { name: "add(arr, val, index=null)", desc: "Add element to array (push or insert). If index is null, appends." },
         { name: "remove(arr, index=null)", desc: "Remove an array element by index, or pop when omitted. remove(map, key) removes a key and returns true if present." },
+        { name: "insert(arr, index, val)", desc: "Insert val at index (mutates, returns the array). Negative indexes count from the end; too-large indexes append." },
+        { name: "removeAt(arr, index)", desc: "Remove and return the element at index, or null if the index is out of range." },
+        { name: "clear(arr)", desc: "Remove all elements from an array (mutates, returns the array)." },
+        { name: "count(arr, val)", desc: "Count elements of an array equal to val." },
         { name: "keys(obj)", desc: "Get array of keys from Map or Object." },
         { name: "values(obj)", desc: "Get array of values from Map or Object." },
         { name: "sort(collection, compareFn=null)", desc: "Return a sorted array. For maps, return [key, value] pairs; comparator receives two pairs." },
@@ -269,6 +273,10 @@ const builtinFunctions = {
         { name: "replace(str, search, replacement)", desc: "Replace all occurrences of search with replacement." },
         { name: "starts_with(str, prefix)", desc: "Check if string starts with prefix." },
         { name: "ends_with(str, suffix)", desc: "Check if string ends with suffix." },
+        { name: "startsWith(str, prefix)", desc: "Alias of starts_with." },
+        { name: "endsWith(str, suffix)", desc: "Alias of ends_with." },
+        { name: "indexOf(str, item)", desc: "Alias of index_of." },
+        { name: "substring(str, start, end=null)", desc: "Characters from start up to (not including) end; to the end if omitted. Swaps and clamps out-of-range indexes like JavaScript." },
         { name: "contains(str, item)", desc: "Check if string or array contains item." },
         { name: "index_of(str, item)", desc: "Find first index of item in string/array. Returns -1 if not found." },
         { name: "char_at(str, index)", desc: "Get character at specified index." },
@@ -1405,7 +1413,7 @@ Prism.languages.insertBefore('python', 'function', {
         alias: 'number'
     },
     'builtin-function': {
-        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|contains|index_of|char_at|char_code|from_char_code|repeat|reverse|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

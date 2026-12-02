@@ -160,3 +160,16 @@ and confirm both runners pass. `js/test.js` keeps the JS-only unit tests (lexer,
 parser, VM, UI/meta checks).
 
 Both implementations (JS VM, Go) must match the goldens exactly; there is no skip list.
+
+## Cross-implementation benchmarks
+
+`bench/*.grid` are GridLang programs that print a checksum (`bench/N.out`), so every
+run also verifies correctness. They cover tight arithmetic loops, recursion, array
+indexing, strings, maps/counters/sets, Point + Queue BFS, PriorityQueue Dijkstra,
+memoised recursion + DP tables, closures, and sorting.
+
+```bash
+node js/bench.js [-n runs] [name]                    # JS VM: compile + best-of-N run
+(cd go && go test -run xxx -bench Grid -benchtime 3x) # Go
+bench/compare.sh [runs]                              # side by side
+```

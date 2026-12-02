@@ -1,0 +1,17 @@
+# Re-entrant calls (callbacks, default-map factories) inside expressions and loops.
+calls = 0
+m = Map([], func(k) { calls += 1
+    return k * 2 })
+total = 0
+for i in range(5) { total += m[i] + m[i] }
+print(total, calls)
+words = ["pear", "fig", "apple", "kiwi"]
+by = sort(words, func(a, b) { return len(a) - len(b) })
+print(by, [3, 1, 2].map(func(x) { return x * m[x] }))
+s = 0
+for i in range(3) {
+    for j in range(3) {
+        s += [i, j].reduce(func(a, b) { return a + b * 2 }, 0)
+    }
+}
+print(s)

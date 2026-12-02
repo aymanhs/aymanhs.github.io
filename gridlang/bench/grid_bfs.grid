@@ -1,0 +1,33 @@
+# Grid + Queue + Set of Points: BFS flood on a maze-ish grid.
+size = 140
+rows = []
+for y in range(size) {
+    row = []
+    for x in range(size) {
+        wall = (x * 7 + y * 13) % 11 == 0 and not (x == 0 and y == 0)
+        row.append(wall ? "#" : ".")
+    }
+    rows.append(row)
+}
+grid = Grid(rows)
+dist = {}
+start = Point(0, 0)
+q = Queue()
+q.push(start)
+seen = Set()
+seen.add(start)
+dist[str(start)] = 0
+far = 0
+while not q.isEmpty() {
+    p = q.pop()
+    d = dist[str(p)]
+    if d > far { far = d }
+    for n in p.neighbors4() {
+        if grid.inBounds(n) and grid.get(n) == "." and not seen.has(n) {
+            seen.add(n)
+            dist[str(n)] = d + 1
+            q.push(n)
+        }
+    }
+}
+print(seen.size(), far)

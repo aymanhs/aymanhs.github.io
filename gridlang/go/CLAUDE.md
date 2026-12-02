@@ -6,7 +6,9 @@ purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./
 
 ## Layout
 - `lexer.go`, `parser.go` — tokens/AST. Newlines are dropped by the lexer (grammar is newline-insensitive). `GridLangError` lives in lexer.go.
-- `interp.go` — `Env`, `exec` (statements, returns ctrl: break/continue/return) and `eval` (expressions). Errors are Go panics of `*GridLangError`, recovered in `Interp.Run`; plain errors (`throwf`) get location from `in.lastLine/lastCol`.
+- `compile.go` — AST → bytecode (`Proto` per function; ops listed at the top). Scoping matches the JS VM: one scope per call, loops/blocks don't scope; assigning a name that exists in an enclosing scope updates it, else defines a local. Names resolve statically where exact (param/local slot, global table) and dynamically (`opLoadName/opStoreName`) for shadow-or-update cases.
+- `vm.go` — stack VM (`Interp.run`): explicit frame stack, `Scope{vals,proto,parent}` per call, global table `gtab` indexed by interned name id. Builtins re-enter via `Interp.call` → nested `run`; ops that can re-enter must sync `in.stack` and re-fetch `fr` (frames may be reallocated).
+- `interp.go` — `Interp` state, `Run`/`call`, name interning, plus the semantics shared by the VM (`indexGet/Set`, `memberGet/Set`, `binSlow`, UFCS). Errors are Go panics of `*GridLangError`, recovered in `Interp.Run`; plain errors (`throwf`) get location from `in.lastLine/lastCol`.
 - `value.go` — `Value = any`: nil=null, `Undef`=undefined, bool, float64, `*big.Int` (BigInt), string, `*Array`, `*Map`, `*Point`, `*Set/Counter/Stack/Queue/Deque/PQ`, `*Regex`, `*Grid`, `*Func`, `*Builtin`. JS coercion (`jsString`, `toNum`, `arith`, `cmpValues`, `equalValues`, `numStr`) mimics JS exactly.
 - `collections.go` — ordered `Map` (JS PointMap semantics: Points by value, integer floats and BigInts share keys), collection types.
 - `builtins.go`, `mathlib.go`, `strutil.go` (string/array methods), `regex.go`, `grid.go`, `anim.go` (animate/record/GIF).
@@ -20,7 +22,6 @@ Regenerate/extend by instrumenting JS `evaluate()`/`runProgramWithEngine()` to r
 for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterministic/drawing/animation scripts.
 
 ## Known differences from JS
-- The JS VM also defines undocumented globals the Go port lacks: `insert`, `removeAt`, `clear`, `count`, `substring`, `startsWith`, `endsWith`, `indexOf` (listed in `VM_ONLY_GLOBALS` in `../js/test.js`).
 - Strings index/measure by code point, not UTF-16 unit. Regex is Go RE2 (no lookahead/backrefs); `(?<name>)` works.
 - `animate()` runs after the script finishes (60 fps, real time) — same observable behaviour as rAF in the browser.
 - Added: `save_animation_gif` writes a real GIF; `Map` printing/`str()` follow JS (`str(map)` = `[object Map]`).

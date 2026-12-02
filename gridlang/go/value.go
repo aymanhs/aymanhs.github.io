@@ -28,10 +28,9 @@ type Point struct {
 }
 
 type Func struct {
-	Name   string
-	Params []string
-	Body   Node
-	Env    *Env
+	Name  string
+	Proto *Proto
+	Scope *Scope
 }
 
 type Builtin struct {
@@ -491,6 +490,15 @@ func arith(op string, a, b Value) Value {
 }
 
 func jsMod(x, y float64) float64 {
+	// Fast path: integer-valued operands (exact in int64), the common case.
+	if xi, yi := int64(x), int64(y); float64(xi) == x && float64(yi) == y && yi != 0 &&
+		x > -(1<<53) && x < 1<<53 && y > -(1<<53) && y < 1<<53 {
+		r := float64(xi % yi)
+		if r == 0 && x < 0 {
+			return math.Copysign(0, -1)
+		}
+		return r
+	}
 	if y == 0 || math.IsInf(x, 0) || math.IsNaN(x) || math.IsNaN(y) {
 		return math.NaN()
 	}
