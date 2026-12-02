@@ -1,7 +1,7 @@
 # gridlang-go
 
-Go port of GridLang (original JS lives one level up in `..`: tree-walking interpreter `../gridlang.js`,
-CLI `../gridlang-cli.js`). One binary, headless by default, optional native 2D/3D window via MyGo (`github.com/egoist/mygo`,
+Go port of GridLang (original JS lives one level up in `../js`: tree-walking interpreter `../js/gridlang.js`,
+CLI `../js/gridlang-cli.js`). One binary, headless by default, optional native 2D/3D window via MyGo (`github.com/egoist/mygo`,
 purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./...`.
 
 ## Layout

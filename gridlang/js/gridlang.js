@@ -490,6 +490,8 @@ class CounterObject extends CollectionObject {
         return this.ranked(undefined, false);
     }
 
+    pairs() { return [...this.#counts.entries()]; }
+
     ranked(limit, ascending) {
         if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
             throw new Error('Counter result limit must be a non-negative integer');
@@ -516,6 +518,7 @@ class StackObject extends CollectionObject {
     peek() { return this.#items.length ? this.#items[this.#items.length - 1] : null; }
     size() { return this.#items.length; }
     isEmpty() { return this.#items.length === 0; }
+    snapshot() { return this.#items.slice().reverse(); }
     clear() { this.#items = []; return null; }
 }
 
@@ -538,6 +541,7 @@ class QueueObject extends CollectionObject {
     peek() { return this.isEmpty() ? null : this.#items[this.#head]; }
     size() { return this.#items.length - this.#head; }
     isEmpty() { return this.size() === 0; }
+    snapshot() { return this.#items.slice(this.#head); }
     clear() { this.#items = []; this.#head = 0; return null; }
 }
 
@@ -596,6 +600,9 @@ class DequeObject extends CollectionObject {
     peekBack() { return this.isEmpty() ? null : this.#items[(this.#head + this.#size - 1) % this.#items.length]; }
     size() { return this.#size; }
     isEmpty() { return this.#size === 0; }
+    snapshot() {
+        return Array.from({ length: this.#size }, (_, i) => this.#items[(this.#head + i) % this.#items.length]);
+    }
     clear() { this.#items = new Array(8); this.#head = 0; this.#size = 0; return null; }
 }
 
@@ -650,6 +657,7 @@ class PriorityQueueObject extends CollectionObject {
     peek() { return this.isEmpty() ? null : this.#heap[0].value; }
     size() { return this.#heap.length; }
     isEmpty() { return this.#heap.length === 0; }
+    snapshot() { return this.#heap.slice().sort((a, b) => this.#before(a, b) ? -1 : 1).map(item => item.value); }
     clear() { this.#heap = []; this.#sequence = 0; return null; }
 }
 
@@ -1178,7 +1186,7 @@ class Interpreter {
         this.globalEnv.set('len', (arr) => {
             if (Array.isArray(arr) || typeof arr === 'string') {
                 return arr.length;
-            } else if (arr instanceof SetObject) {
+            } else if (arr instanceof CollectionObject) {
                 return arr.size();
             } else if (arr instanceof Map) {
                 return arr.size;
@@ -2005,6 +2013,10 @@ class Interpreter {
                 let iterable = this.eval(node.iterable, env);
                 if (iterable instanceof SetObject) {
                     iterable = iterable.values();
+                } else if (iterable instanceof CounterObject) {
+                    iterable = new Map(iterable.pairs());
+                } else if (iterable instanceof CollectionObject && typeof iterable.snapshot === 'function') {
+                    iterable = iterable.snapshot();
                 }
                 const loopEnv = new Environment(env);
 

@@ -337,6 +337,14 @@ func (c *Counter) member(name string) Value {
 
 type Stack struct{ a []Value }
 
+func (s *Stack) snapshot() []Value {
+	out := make([]Value, len(s.a))
+	for i, v := range s.a {
+		out[len(s.a)-1-i] = v
+	}
+	return out
+}
+
 func (s *Stack) member(name string) Value {
 	switch name {
 	case "push":
@@ -375,6 +383,8 @@ type Queue struct {
 }
 
 func (q *Queue) size() int { return len(q.a) - q.head }
+
+func (q *Queue) snapshot() []Value { return append([]Value(nil), q.a[q.head:]...) }
 
 func (q *Queue) member(name string) Value {
 	switch name {
@@ -431,6 +441,14 @@ func (d *Deque) grow() {
 		na[i] = d.a[(d.head+i)%len(d.a)]
 	}
 	d.a, d.head = na, 0
+}
+
+func (d *Deque) snapshot() []Value {
+	out := make([]Value, d.size)
+	for i := range out {
+		out[i] = d.a[(d.head+i)%len(d.a)]
+	}
+	return out
 }
 
 func (d *Deque) member(name string) Value {
@@ -513,6 +531,16 @@ type PQ struct {
 
 func (q *PQ) before(a, b pqItem) bool {
 	return lessValues(a.prio, b.prio) || (equalValues(a.prio, b.prio) && a.order < b.order)
+}
+
+func (q *PQ) snapshot() []Value {
+	hs := append([]pqItem(nil), q.h...)
+	sort.Slice(hs, func(i, j int) bool { return q.before(hs[i], hs[j]) })
+	out := make([]Value, len(hs))
+	for i, it := range hs {
+		out[i] = it.v
+	}
+	return out
 }
 
 func (q *PQ) member(name string) Value {

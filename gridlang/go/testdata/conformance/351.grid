@@ -1,0 +1,22 @@
+s = Stack()
+s.push(1)
+s.push(2)
+s.push(3)
+q = Queue()
+q.push("a")
+q.push("b")
+q.pop()
+q.push("c")
+d = Deque()
+d.pushBack(2)
+d.pushBack(3)
+d.pushFront(1)
+p = PriorityQueue()
+p.push("x", 5)
+p.push("y", 1)
+p.push("z", 1)
+for v in s { print("s", v) }
+for v in q { print("q", v) }
+for i, v in d { print("d", i, v) }
+for v in p { print("p", v) }
+print(s.size(), q.size(), d.size(), p.size())

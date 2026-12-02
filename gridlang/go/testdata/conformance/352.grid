@@ -1,0 +1,6 @@
+c = Counter()
+c.add("a")
+c.add("b", 3)
+c.add("a")
+for x in c { print(x) }
+for k, n in c { print(k, n) }

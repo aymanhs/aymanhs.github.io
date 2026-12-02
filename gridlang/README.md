@@ -228,6 +228,10 @@ highest count first. Ties keep the order in which values were first added.
 `isEmpty()` and `clear()` are also available. Keys use value equality for
 numbers, strings, booleans, null, and points; arrays and maps compare by identity.
 
+`for value in counts` iterates the values in first-added order, and
+`for value, count in counts` also supplies each count. Iteration does not
+rank; use `mostCommon()` or `entries()` for that.
+
 ### Sample: track visited values
 
 ```go
@@ -334,6 +338,15 @@ equal-priority items come out in insertion order. These collections reject
 `undefined` values; use `null` instead. Queue operations are
 amortized O(1); priority queue insertion and removal are O(log n).
 
+`len(collection)` returns the same count as `size()` for sets, counters, stacks,
+queues, deques, and priority queues.
+
+Stacks, queues, deques, and priority queues also work in `for` loops: they
+visit a non-destructive snapshot in the order `pop()` (or `popFront()`) would
+return the items: a stack from the top down, a queue and a deque from the front,
+and a priority queue lowest priority first. `for i, item in collection` also
+supplies a 0-based index.
+
 ### Sample: deque
 
 A deque (double-ended queue) lets you add and remove at either end:
@@ -352,6 +365,8 @@ Use `pushFront(value)` / `pushBack(value)`, `popFront()` / `popBack()`, and
 `clear()`. Peeking or popping an empty deque returns `null`; use `isEmpty()`
 to distinguish an empty deque from one containing `null`. Like queues, deques
 reject `undefined` values. End operations take amortized O(1) time.
+
+`for item in deque` visits front to back; see the note above for iteration order and indexes.
 
 ### Sample: draw a checkerboard (browser)
 

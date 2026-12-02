@@ -205,6 +205,10 @@ func (in *Interp) execFor(s *For, env *Env) ctrl {
 	iter := in.eval(s.Iter, env)
 	if st, ok := iter.(*Set); ok {
 		iter = newArr(st.Values())
+	} else if c, ok := iter.(*Counter); ok {
+		iter = c.m
+	} else if sn, ok := iter.(interface{ snapshot() []Value }); ok {
+		iter = newArr(sn.snapshot())
 	}
 	loop := NewEnv(env)
 	body := func() (stop bool, c ctrl) {

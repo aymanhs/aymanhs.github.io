@@ -256,6 +256,16 @@ func (in *Interp) setupBuiltins() {
 			return float64(strLen(x))
 		case *Set:
 			return float64(x.m.Len())
+		case *Counter:
+			return float64(x.m.Len())
+		case *Stack:
+			return float64(len(x.a))
+		case *Queue:
+			return float64(x.size())
+		case *Deque:
+			return float64(x.size)
+		case *PQ:
+			return float64(len(x.h))
 		case *Map:
 			return float64(x.Len())
 		}
