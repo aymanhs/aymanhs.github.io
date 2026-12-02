@@ -14,5 +14,5 @@ Things to add to the lang:
     (all engines), but array out-of-range reads, missing function args/returns, `undefined` literal and
     destructuring defaults still produce `undefined`/mixed values. Decide semantics, remove the keyword
     or alias it, update goldens in `tests/conformance`.
-11. ~~Go bytecode VM~~ DONE (`go/compile.go`, `go/vm.go`; tree-walker removed). Before/after numbers in `bench/results/`. Possible next steps: avoid boxing floats (tagged Value), pool call frames, shared-opcode disassembler to diff against the JS bytecode.
+11. ~~Go bytecode VM~~ DONE (`go/compile.go`, `go/vm.go`; tree-walker removed). Before/after numbers in `bench/results/`. Since then: unboxed numbers on the VM stack, range iterator, scope recycling, GOGC=400 (all done). Left: a shared-opcode disassembler to diff against the JS bytecode (see 12 for full unboxing).
 12. *(Deferred, probably not worth it)* **Full unboxing in the Go port.** The VM stack/locals/globals already hold numbers unboxed (`slot{v,f}`), but arrays, maps and builtin args still box floats (`Value = any`). Making `Value` a tagged struct would touch ~4k lines (`builtins.go`, `collections.go`, `strutil.go`, `value.go`) and mainly help numeric array code (sieve, DP tables). Revisit only if those workloads matter; see `bench/results/`.
