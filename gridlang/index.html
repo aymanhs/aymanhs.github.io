@@ -14,7 +14,7 @@
     <!-- GIF export library -->
     <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
     <!-- Version file: bump token here when releasing -->
-    <script src="version.js"></script>
+    <script src="js/version.js"></script>
     <style id="style-inline">
         * {
             margin: 0;
@@ -795,7 +795,7 @@
             GridLang 🎨 Visual Scripting Language
             <span id="versionTag" style="font-size:12px;color:#9cdcfe;margin-left:8px;vertical-align:middle;">v<span id="versionText"></span></span>
             <a href="readme.html" target="_blank" style="font-size:12px;color:#4ec9b0;margin-left:12px;text-decoration:none;">README</a>
-            <a href="../.." style="font-size:12px;color:#469621;margin-left:12px;text-decoration:none;">Ayman's Place</a>
+            <a href=".." style="font-size:12px;color:#469621;margin-left:12px;text-decoration:none;">Ayman's Place</a>
         </h1>
     </header>
 
@@ -998,7 +998,7 @@ print("Pattern complete!")</textarea>
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="stats.js"></script>
+    <script src="js/stats.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script>
         // Helper to append version to asset URLs
@@ -1008,16 +1008,16 @@ print("Pattern complete!")</textarea>
             return v ? url + sep + 'v=' + v : url;
         }
     </script>
-    <script src="lexer.js" id="script-lexer"></script>
-    <script src="parser.js" id="script-parser"></script>
-    <script src="gridlang.js" id="script-gridlang"></script>
-    <script src="bytecode.js" id="script-bytecode"></script>
-    <script src="vm.js" id="script-vm"></script>
-    <script src="renderer3d.js" id="script-renderer"></script>
-    <script src="gist-storage.js" id="script-gist"></script>
-    <script src="gridlang-ace-mode.js" id="script-ace-mode"></script>
-    <script src="ace-init.js" id="script-ace"></script>
-    <script src="ui.js" id="script-ui"></script>
+    <script src="js/lexer.js" id="script-lexer"></script>
+    <script src="js/parser.js" id="script-parser"></script>
+    <script src="js/gridlang.js" id="script-gridlang"></script>
+    <script src="js/bytecode.js" id="script-bytecode"></script>
+    <script src="js/vm.js" id="script-vm"></script>
+    <script src="js/renderer3d.js" id="script-renderer"></script>
+    <script src="js/gist-storage.js" id="script-gist"></script>
+    <script src="js/gridlang-ace-mode.js" id="script-ace-mode"></script>
+    <script src="js/ace-init.js" id="script-ace"></script>
+    <script src="js/ui.js" id="script-ui"></script>
     <script>
         // Apply cache-busting to local asset scripts
         ['script-lexer','script-parser','script-bytecode','script-vm','script-renderer','script-gridlang','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {

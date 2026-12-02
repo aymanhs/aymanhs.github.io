@@ -5,7 +5,7 @@ Quick guide to test the new GitHub Gist storage feature in GridLang.
 ## Quick Test Steps
 
 1. **Open GridLang**
-   - Navigate to `web/gridlang.html` in your browser
+   - Navigate to `index.html` in your browser
 
 2. **Configure GitHub Token**
    - Click the ⚙️ (gear) button in the toolbar

@@ -37,7 +37,7 @@ grids, and building 3D voxel scenes. This guide is a quick refresher; the
 python3 -m http.server 8000
 ```
 
-Open <http://localhost:8000/gridlang/web/gridlang.html>, paste a sample into the
+Open <http://localhost:8000/gridlang/>, paste a sample into the
 editor, and press the **Run** button (or Ctrl+Enter). Output appears in the
 console; drawing programs also show a canvas. The examples dropdown, F1 help,
 and Ctrl+Space autocomplete are handy when exploring.
@@ -1425,7 +1425,7 @@ animate(draw_wave, 30, {clear3d: true, batch3d: true})
 Click the **🔗 Share** button in the toolbar to generate a shareable URL:
 
 ```
-https://example.com/gridlang/web/gridlang.html?code=H4sIAAAAAAAA...
+https://example.com/gridlang/?code=H4sIAAAAAAAA...
 ```
 
 - **Compressed**: Uses gzip + base64 encoding (typically 60-80% smaller)

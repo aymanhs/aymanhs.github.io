@@ -44,7 +44,7 @@ Testing guide with:
 
 ## Files Modified
 
-### 1. `web/gridlang.html`
+### 1. `index.html`
 **Added CSS Styles:**
 - `.gist-modal` - Modal container styling
 - `.gist-content` - Modal content area
