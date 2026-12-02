@@ -12,7 +12,7 @@ Windows exe from WSL: `go tool mygo build -platform windows/amd64`.
 
 Layout: lexer/parser/interp/builtins/collections (language), surface*.go + render3d.go (software 2D canvas and
 voxel renderer, no deps), ui.go (MyGo window), png.go. `go test ./...` runs golden tests generated from the
-original JS interpreter (testdata/conformance).
+original JS interpreter (`../tests/conformance`, shared with the JS port).
 
 3D controls (`--ui`): drag = orbit, shift/right-drag = pan, wheel = zoom, double-click = refit.
 Extras over the JS CLI: `save_animation_gif()` writes real GIFs; `animate()` runs at 60 fps after the script ends.

@@ -2973,7 +2973,7 @@ runner.test('Runtime: Multiple assignment with two variables', () => {
 
 runner.test('Runtime: Multiple assignment fewer values', () => {
     const result = evaluate('a, b, c = [1, 2]\nprint(a)\nprint(b)\nprint(c)');
-    assertArrayEqual(result.output, ['1', '2', 'undefined']);
+    assertArrayEqual(result.output, ['1', '2', 'null']);
 });
 
 runner.test('Runtime: Multiple assignment swap', () => {
@@ -3402,5 +3402,17 @@ runner.test('Meta: version.js has been updated', () => {
 });
 
 // Run all tests
+// Shared conformance suite (tests/conformance, also replayed by the Go port)
+{
+    const conformance = require('./conformance.js');
+    for (const engine of conformance.ENGINES) {
+        runner.test(`Conformance: shared golden cases (${engine})`, () => {
+            const r = conformance.runAll(engine);
+            assert(r.fail === 0, `${r.fail} of ${r.pass + r.fail + (r.known || 0)} cases failed: ` +
+                r.failures.slice(0, 10).map(f => f.name).join(', ') + ' (run: node conformance.js)');
+        });
+    }
+}
+
 const success = runner.run();
 process.exit(success ? 0 : 1);

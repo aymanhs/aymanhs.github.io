@@ -246,7 +246,7 @@ class VM {
         this.globals.set('len', (arr) => {
             if (Array.isArray(arr) || typeof arr === 'string') {
                 return arr.length;
-            } else if (arr instanceof SetObject) {
+            } else if (arr instanceof CollectionObject) {
                 return arr.size();
             } else if (arr instanceof Map) {
                 return arr.size;
@@ -1101,6 +1101,10 @@ class VM {
                     stack.push(undefined);
                     break;
                     
+                case OpCode.UNDEF_TO_NULL:
+                    if (stack[stack.length - 1] === undefined) stack[stack.length - 1] = null;
+                    break;
+
                 case OpCode.LOAD_VAR: {
                     const idx = code[this.ip++];
                     const name = this.chunk.names[idx];
@@ -1428,8 +1432,11 @@ class VM {
                     const obj = stack.pop();
                     const iterLine = this.chunk.lines[this.ip - 1]; // Line of GET_ITER opcode
                     // Create iterator object
-                    if (obj instanceof SetObject) {
-                        stack.push({ type: 'array', obj: obj.values(), index: 0 });
+                    if (obj instanceof CollectionObject) {
+                        const it = obj.iterable();
+                        stack.push(it instanceof Map
+                            ? { type: 'map', obj: it, keys: Array.from(it.keys()), index: 0 }
+                            : { type: 'array', obj: it, index: 0 });
                     } else if (Array.isArray(obj)) {
                         stack.push({ type: 'array', obj, index: 0 });
                     } else if (obj instanceof Map) {
@@ -1659,6 +1666,7 @@ class VM {
                 .join(', ');
             return `{${entries}}`;
         }
+        if (typeof value === 'function') return '<function>';
         return String(value);
     }
     

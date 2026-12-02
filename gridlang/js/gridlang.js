@@ -416,6 +416,9 @@ class CollectionObject {
     member(name) {
         return this.constructor.members.includes(name) ? this[name].bind(this) : null;
     }
+
+    // What `for` iterates: an array snapshot, or a Map (key[, value]) for Counter.
+    iterable() { return this.snapshot(); }
 }
 
 class SetObject extends CollectionObject {
@@ -437,6 +440,7 @@ class SetObject extends CollectionObject {
     isEmpty() { return this.#values.size === 0; }
     clear() { this.#values.clear(); return null; }
     values() { return [...this.#values.keys()]; }
+    snapshot() { return this.values(); }
 
     union(other) {
         this.#requireSet(other);
@@ -490,7 +494,7 @@ class CounterObject extends CollectionObject {
         return this.ranked(undefined, false);
     }
 
-    pairs() { return [...this.#counts.entries()]; }
+    iterable() { return new Map(this.#counts.entries()); }
 
     ranked(limit, ascending) {
         if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
@@ -2011,12 +2015,8 @@ class Interpreter {
 
             case 'For': {
                 let iterable = this.eval(node.iterable, env);
-                if (iterable instanceof SetObject) {
-                    iterable = iterable.values();
-                } else if (iterable instanceof CounterObject) {
-                    iterable = new Map(iterable.pairs());
-                } else if (iterable instanceof CollectionObject && typeof iterable.snapshot === 'function') {
-                    iterable = iterable.snapshot();
+                if (iterable instanceof CollectionObject) {
+                    iterable = iterable.iterable();
                 }
                 const loopEnv = new Environment(env);
 
@@ -2535,14 +2535,8 @@ class Interpreter {
                         result += part.value;
                     } else if (part.type === 'var') {
                         // Resolve variable path (e.g., ["person", "name"])
-                        let value;
-
-                        try {
-                            value = env.get(part.path[0]);
-                        } catch (e) {
-                            // Variable not found - use undefined
-                            value = undefined;
-                        }
+                        // An unknown variable throws "Undefined variable" (same as the VM)
+                        let value = env.get(part.path[0]);
 
                         // Follow the rest of the path (dot notation)
                         for (let i = 1; i < part.path.length; i++) {

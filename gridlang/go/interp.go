@@ -402,9 +402,9 @@ func (in *Interp) evalFStr(e *FStr, env *Env) Value {
 			sb.WriteString(p.Str)
 			continue
 		}
-		var v Value = Undef
-		if x, ok := env.lookup(p.Path[0]); ok {
-			v = x
+		v, ok := env.lookup(p.Path[0])
+		if !ok {
+			throwf("Undefined variable: %s", p.Path[0])
 		}
 		for _, prop := range p.Path[1:] {
 			switch o := v.(type) {

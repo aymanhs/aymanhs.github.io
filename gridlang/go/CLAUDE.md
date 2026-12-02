@@ -14,7 +14,7 @@ purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./
 - `ui.go` (MyGo window: `RunUI`), `png.go` (`SaveSurfacePNG`), `main.go` (CLI flags: `--ui --png --size --input --debug`).
 
 ## Conformance
-`testdata/conformance/N.grid|.in|.out|.<name>.txt` are golden cases: every script from the JS `test.js` suite (interpreter engine)
+`../tests/conformance/N.grid|.in|.out|.<name>.txt` are golden cases shared with the JS port (`node ../js/conformance.js`): every script from the JS `test.js` suite (interpreter engine)
 was run through the original JS interpreter; `.out` is its output (+ `ERROR` if it threw). `conformance_test.go` replays them.
 Regenerate/extend by instrumenting JS `evaluate()`/`runProgramWithEngine()` to record snippets, appending `print("@name", name)`
 for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterministic/drawing/animation scripts.
@@ -27,4 +27,4 @@ for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterm
 
 ## Conventions
 Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS interpreter unless noted above;
-when changing semantics, add a golden case.
+when changing semantics, add a golden case in `../tests/conformance` (generate `.out` with the JS CLI) and run both suites.

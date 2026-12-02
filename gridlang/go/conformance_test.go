@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// Golden tests: each testdata/conformance/N.grid was run through the original
+// Golden tests: each ../tests/conformance/N.grid was run through the original
 // JS interpreter; N.out holds its output (plus ERROR if the script threw).
 func TestConformance(t *testing.T) {
-	files, _ := filepath.Glob("testdata/conformance/*.grid")
+	files, _ := filepath.Glob("../tests/conformance/*.grid")
 	if len(files) == 0 {
 		t.Skip("no conformance data")
 	}

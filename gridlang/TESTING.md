@@ -142,3 +142,21 @@ Current targets (based on typical use):
 - Close other applications
 - Run multiple times and average
 - Increase warmup iterations for better stability
+
+## Shared conformance suite
+
+`tests/conformance/N.grid` (+ optional `N.in`, `N.<name>.txt` named inputs) with
+expected output in `N.out` (`ERROR` appended if the script throws). Both
+implementations replay the same cases:
+
+```bash
+node js/conformance.js [--engine=vm] [N]   # JS: interpreter and VM (also run by test.js)
+(cd go && go test -run Conformance) # Go port
+```
+
+To add a case, write `N.grid`, generate `N.out` with
+`node js/gridlang-cli.js tests/conformance/N.grid > tests/conformance/N.out`,
+and confirm both runners pass. `js/test.js` keeps the JS-only unit tests (lexer,
+parser, VM, UI/meta checks).
+
+All three engines (JS interpreter, JS VM, Go) must match the goldens exactly; there is no skip list.

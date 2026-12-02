@@ -92,6 +92,7 @@ const OpCode = {
     // Special
     PRINT: 110,         // Built-in print (optimization)
     SWAP: 111,          // Swap top two stack values
+    UNDEF_TO_NULL: 112, // Replace an undefined top-of-stack with null (destructuring)
     HALT: 255           // End of program
 };
 
@@ -801,6 +802,7 @@ class Compiler {
             this.chunk.write(OpCode.DUP, line); // Keep array on stack
             this.emitConstant(i, line); // Index
             this.chunk.write(OpCode.INDEX, line); // Get element
+            this.chunk.write(OpCode.UNDEF_TO_NULL, line); // Missing elements become null
             this.emitStoreVar(node.targets[i], line); // Store (pops the value)
         }
         
