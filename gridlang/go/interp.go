@@ -39,9 +39,27 @@ func fromValue(v Value) slot {
 // value boxes a number (allocating for non-small values); other values are returned as is.
 func (s slot) value() Value {
 	if s.v == numTag {
-		return s.f
+		return boxNum(s.f)
 	}
 	return s.v
+}
+
+// smallInts caches boxed integer-valued floats so storing common numbers (indices, counters,
+// coordinates) into arrays/maps or passing them to builtins does not allocate. Filled lazily.
+const smallIntMax = 1 << 16
+
+var smallInts [smallIntMax]Value
+
+func boxNum(f float64) Value {
+	if i := int(f); uint(i) < smallIntMax && math.Float64bits(float64(i)) == math.Float64bits(f) {
+		if v := smallInts[i]; v != nil {
+			return v
+		}
+		var v Value = f
+		smallInts[i] = v
+		return v
+	}
+	return f
 }
 
 func truthyS(s slot) bool {
