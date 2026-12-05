@@ -11,8 +11,9 @@
     const resultsEl = document.getElementById("results");
     const resetBtn = document.getElementById("reset");
 
-    const blank = () => ({ word: "", colors: Array(LEN).fill(0) });
+    const blank = () => ({ word: "", colors: Array(LEN).fill(null) });
     const complete = row => row.word.length === LEN;
+    const hasFeedback = row => row.colors.every(color => color !== null);
 
     let rows = [blank()];
     let active = 0;
@@ -20,6 +21,27 @@
     let requestId = 0;
     let candidates = [];
     let shown = 0;
+
+    function collectConstraints(limit = rows.length) {
+        const constraints = [];
+        for (let i = 0; i < limit; i++) {
+            const row = rows[i];
+            if (!complete(row)) break;
+            if (!WordleSolver.hardModeValid(row.word, constraints)) {
+                return { constraints, issue: `Guess ${i + 1} must keep green letters in place and use yellow letters elsewhere.` };
+            }
+            if (!hasFeedback(row)) {
+                return { constraints, issue: `Finish marking the colors for guess ${i + 1}.` };
+            }
+            const constraint = { guess: row.word, code: WordleSolver.encodeColors(row.colors) };
+            constraints.push(constraint);
+        }
+        return { constraints, issue: "" };
+    }
+
+    function answersFor(constraints) {
+        return WORDLE_WORDS.filter(word => WordleSolver.matches(word, constraints));
+    }
 
     // Keep one empty row after the last completed guess.
     function normalize() {
@@ -32,7 +54,13 @@
     function setWord(index, text) {
         const row = rows[index];
         row.word = text.toLowerCase().replace(/[^a-z]/g, "").slice(0, LEN);
-        for (let i = row.word.length; i < LEN; i++) row.colors[i] = 0;
+        const { constraints } = collectConstraints(index);
+        const inferred = row.word.length === LEN
+            ? WordleSolver.inferColors(row.word, answersFor(constraints))
+            : Array(LEN).fill(null);
+        for (let i = 0; i < LEN; i++) {
+            row.colors[i] = i < row.word.length ? inferred[i] : null;
+        }
     }
 
     function renderGrid() {
@@ -47,13 +75,14 @@
             for (let c = 0; c < LEN; c++) {
                 const tile = document.createElement("button");
                 const letter = row.word[c] || "";
+                const color = row.colors[c];
                 tile.type = "button";
-                tile.className = `tile c${row.colors[c]}` + (r === active && c === Math.min(row.word.length, LEN - 1) ? " cursor" : "");
+                tile.className = `tile ${color === null ? "unknown" : `c${color}`}` + (r === active && c === Math.min(row.word.length, LEN - 1) ? " cursor" : "");
                 tile.dataset.row = r;
                 tile.dataset.col = c;
                 tile.textContent = letter;
                 tile.setAttribute("aria-label", letter
-                    ? `Guess ${r + 1}, letter ${c + 1}: ${letter.toUpperCase()}, ${NAMES[row.colors[c]]}. Press to change color.`
+                    ? `Guess ${r + 1}, letter ${c + 1}: ${letter.toUpperCase()}, ${color === null ? "not deduced" : NAMES[color]}. Press to change color.`
                     : `Guess ${r + 1}, letter ${c + 1}: empty`);
                 rowEl.appendChild(tile);
             }
@@ -85,7 +114,10 @@
         const r = +tile.dataset.row;
         const c = +tile.dataset.col;
         active = r;
-        if (c < rows[r].word.length) rows[r].colors[c] = (rows[r].colors[c] + 1) % 3;
+        if (c < rows[r].word.length) {
+            const color = rows[r].colors[c];
+            rows[r].colors[c] = color === null ? 0 : (color + 1) % 3;
+        }
         update();
         kbd.focus({ preventScroll: true });
     });
@@ -104,7 +136,8 @@
 
     function enter(word) {
         const last = rows.length - 1;
-        rows[last] = { word, colors: Array(LEN).fill(0) };
+        const { constraints } = collectConstraints(last);
+        rows[last] = { word, colors: WordleSolver.inferColors(word, answersFor(constraints)) };
         active = last;
         update();
         kbd.focus({ preventScroll: true });
@@ -179,12 +212,8 @@
     }
 
     async function refresh() {
-        // Only fully entered rows constrain the answer.
-        const constraints = rows.filter(complete).map(row => ({
-            guess: row.word,
-            code: WordleSolver.encodeColors(row.colors)
-        }));
-        const key = JSON.stringify(constraints);
+        const { constraints, issue } = collectConstraints();
+        const key = JSON.stringify({ constraints, issue });
         if (key === lastKey) return;
         lastKey = key;
         const current = ++requestId;
@@ -193,6 +222,12 @@
         resultsEl.replaceChildren();
         const n = candidates.length;
         countEl.textContent = `${n} matching word${n === 1 ? "" : "s"}`;
+        if (issue) {
+            const note = document.createElement("p");
+            note.className = "note";
+            note.textContent = issue;
+            resultsEl.appendChild(note);
+        }
         if (!n) {
             const note = document.createElement("p");
             note.className = "note";
@@ -207,7 +242,8 @@
 
         let best;
         try {
-            best = await WordleSolver.rank(WORDLE_WORDS, candidates, () => requestId === current);
+            const validGuesses = WORDLE_WORDS.filter(word => WordleSolver.hardModeValid(word, constraints));
+            best = await WordleSolver.rank(validGuesses, candidates, () => requestId === current);
         } catch (error) {
             if (requestId === current) status.textContent = "Could not calculate suggestions.";
             console.error(error);
@@ -215,6 +251,12 @@
         }
         if (requestId !== current) return;
         resultsEl.replaceChildren();
+        if (issue) {
+            const note = document.createElement("p");
+            note.className = "note";
+            note.textContent = issue;
+            resultsEl.appendChild(note);
+        }
         const possible = best.filter(item => item.possible).slice(0, 6);
         resultsEl.appendChild(group("", possible));
         if (n > 2) {

@@ -6,7 +6,9 @@ as soon as a row has five letters; shorter rows are ignored.
 
 Candidates are filtered by replaying each guess against every word and requiring
 the identical color pattern, so repeated letters and gray duplicates are handled
-exactly. Tap a suggestion to fill the next row (tiles default to gray). Tap any
+exactly. Colors shared by every remaining answer are deduced automatically;
+uncertain tiles remain unmarked until you enter their feedback. Guesses follow
+hard mode: greens stay in place and yellow letters must move elsewhere. Tap any
 tile to change its color, including in earlier rows. "Remove last row" undoes a
 guess; "Reset" clears everything.
 
@@ -16,8 +18,7 @@ the Wordle feedback. Feedback handles duplicate letters by consuming greens
 before yellows. Each remaining answer is treated as equally likely. For more
 than 300 candidates, rankings use a sample of 300 evenly spaced candidates and
 the displayed number left is an estimate; for smaller sets it is exact.
-Exploratory words may conflict with the clues and may not be allowed in hard
-mode. The dictionary is not Wordle's official list, so some suggested words
+The dictionary is not Wordle's official list, so some suggested words
 may not be accepted.
 
 The bundled five-letter words are filtered from the
