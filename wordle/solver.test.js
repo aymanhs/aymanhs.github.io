@@ -21,6 +21,12 @@
     equal(solver.matches("anything", []), true, "no constraints match everything");
     equal(solver.pattern("apple", "alley"), 192, "duplicate yellows use available letters");
     equal(solver.pattern("abbey", "bobby"), 101, "greens consume letters before yellows");
+    equal(solver.hardModeValid("apple", one), true, "hard mode allows known greens and moved yellows");
+    equal(solver.hardModeValid("alley", one), false, "hard mode moves yellow letters elsewhere");
+    equal(solver.hardModeValid("lpqae", one), false, "hard mode keeps green letters in place");
+    equal(solver.hardModeValid("apple", [...one, c("ample", "apple")]), true, "repeated clues do not double-count known letters");
+    equal(solver.inferColors("crane", ["crane", "crate"]), [2, 2, 2, null, 2], "infer only colors shared by every candidate");
+    equal(solver.inferColors("cr", ["crane"]), [null, null, null, null, null], "partial guesses do not infer feedback");
     (async () => {
         const words = ["cable", "fable", "gable", "table"];
         const ranked = await solver.rank([...words, "fight"], words);
