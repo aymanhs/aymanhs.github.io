@@ -100,6 +100,54 @@ func (in *Interp) installExtras() {
 		}
 		return newArr(out)
 	})
+	// any/all(coll[, pred]): pred defaults to truthiness.
+	anyAll := func(name string, wantAny bool) {
+		d(name, func(in *Interp, a []Value) Value {
+			vals, ok := seqValues(arg(a, 0))
+			if !ok {
+				throwf("%s() requires an array or set", name)
+			}
+			pred := arg(a, 1)
+			for _, v := range vals {
+				var r bool
+				if isUndef(pred) {
+					r = truthy(v)
+				} else {
+					r = truthy(in.call(pred, []Value{v}))
+				}
+				if r == wantAny {
+					return wantAny
+				}
+			}
+			return !wantAny
+		})
+	}
+	anyAll("any", true)
+	anyAll("all", false)
+	// zip(a, b, ...) -> array of tuples, as long as the shortest input.
+	d("zip", func(in *Interp, a []Value) Value {
+		var cols [][]Value
+		n := -1
+		for _, x := range a {
+			vals, ok := seqValues(x)
+			if !ok {
+				throwf("zip() requires arrays or sets")
+			}
+			cols = append(cols, vals)
+			if n < 0 || len(vals) < n {
+				n = len(vals)
+			}
+		}
+		out := make([]Value, 0, max(n, 0))
+		for i := 0; i < n; i++ {
+			row := make([]Value, len(cols))
+			for j, c := range cols {
+				row[j] = c[i]
+			}
+			out = append(out, newArr(row))
+		}
+		return newArr(out)
+	})
 	// reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
 	// next(state) returns an array of neighbour states. States must be
 	// numbers, strings or Points (map-key equality).

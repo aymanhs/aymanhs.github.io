@@ -1101,6 +1101,11 @@ words(" a  b ")                 # ["a", "b"]
 a[-1]  s[-1]  a[1:]  s[:-1]     # negative indexes and slices
 3 not in arr
 seen.add(x)                     # true if x was new
+any(arr, pred)  all(arr, pred)  # also arr.any(pred); pred optional (truthiness)
+zip([1, 2], ["a", "b"])         # [[1, "a"], [2, "b"]] (shortest wins)
+"a,b,c".count(",")              # 2 (substring count; arrays count equal elements)
+grid.n4(p)  grid.n8(p)          # in-bounds neighbour Points (4 / 8 directions)
+grid.points("#")                # every matching cell as a Point (or pass a predicate)
 reach([0], next)                # BFS: Map state -> steps
 reach([0], next, 3)             # ...limited to 3 steps
 ```

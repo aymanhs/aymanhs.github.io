@@ -329,6 +329,10 @@ class VM {
         });
 
         this.globals.set('count', (arr, val) => {
+            if (typeof arr === 'string') { // count(str, sub): non-overlapping occurrences
+                const sub = String(val);
+                return sub === '' ? 0 : arr.split(sub).length - 1;
+            }
             if (Array.isArray(arr)) {
                 return arr.filter(x => equalValues(x, val)).length;
             }

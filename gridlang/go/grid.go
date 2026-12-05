@@ -158,6 +158,41 @@ func (g *Grid) member(name string) Value {
 			}
 			return Undef
 		})
+	case "n4", "n8":
+		diag := name == "n8"
+		return m(func(in *Interp, a []Value) Value {
+			x, y, _ := gridXY(a)
+			dirs := [][2]float64{{0, -1}, {-1, 0}, {1, 0}, {0, 1}}
+			if diag {
+				dirs = [][2]float64{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}}
+			}
+			var out []Value
+			for _, d := range dirs {
+				if nx, ny := x+d[0], y+d[1]; g.inBounds(nx, ny) {
+					out = append(out, newPoint([]Value{nx, ny}))
+				}
+			}
+			return newArr(out)
+		})
+	case "points": // points(value or predicate) -> every matching cell as a Point
+		return m(func(in *Interp, a []Value) Value {
+			var out []Value
+			for y := 0; y < g.H; y++ {
+				for x := 0; x < g.W; x++ {
+					c := g.cell(float64(x), float64(y))
+					var hit bool
+					if isCallable(arg(a, 0)) {
+						hit = truthy(in.call(arg(a, 0), []Value{c}))
+					} else {
+						hit = equalValues(c, arg(a, 0))
+					}
+					if hit {
+						out = append(out, newPoint([]Value{float64(x), float64(y)}))
+					}
+				}
+			}
+			return newArr(out)
+		})
 	case "visit":
 		return m(func(in *Interp, a []Value) Value {
 			for y := 0; y < g.H; y++ {

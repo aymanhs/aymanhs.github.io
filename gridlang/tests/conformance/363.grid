@@ -1,0 +1,9 @@
+print("a,b,c".count(","), count("a,b,c", ","), "aaa".count("a"), "abc".count("z"), [1,2,2].count(2))
+print(any([1,2,3], func(x) { return x > 2 }), all([1,2,3], func(x) { return x > 2 }))
+print([0,0,1].any(), [0,0,1].all(), [].any(), [].all())
+print(any(Set([1,5]), func(x) { return x == 5 }), [2,4].all(func(x) { return x % 2 == 0 }))
+print(zip([1,2,3], ["a","b"]), zip([1,2], [3,4], [5,6]), zip())
+for p in zip([1,2], [3,4]) {
+    a, b = p
+    print(a + b)
+}

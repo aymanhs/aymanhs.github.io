@@ -1,0 +1,8 @@
+g = Grid([["a","b","#"], ["c","#","e"], ["#","h","i"]])
+print(g.n4(Point(1, 1)))
+print(g.n4(Point(0, 0)))
+print(g.n8(Point(0, 0)))
+print(g.n8(1, 1).length)
+print(g.points("#"))
+print(g.points(func(c) { return c > "d" }))
+print(g.points("z"))

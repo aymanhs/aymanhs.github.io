@@ -269,6 +269,14 @@ function numericMinMax(values, minimum) {
     return integers.reduce((result, value) => (minimum ? value < result : value > result) ? value : result);
 }
 
+function seqOf(name, coll) {
+    if (Array.isArray(coll)) return coll;
+    if (coll instanceof SetObject) return coll.values();
+    throw new Error(`${name}() requires an array or set`);
+}
+
+function truthyValue(v) { return !(v === false || v === null || v === undefined || v === 0 || v === '' || Number.isNaN(v)); }
+
 const numericBuiltins = {
     bigint: toBigInt,
     abs: value => typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value),
@@ -297,6 +305,13 @@ const numericBuiltins = {
     },
     ints: s => (String(s).match(/-?\d+/g) || []).map(Number),
     words: s => String(s).split(/\s+/).filter(w => w !== ''),
+    any: (coll, pred) => seqOf('any', coll).some(v => pred === undefined ? truthyValue(v) : truthyValue(pred(v))),
+    all: (coll, pred) => seqOf('all', coll).every(v => pred === undefined ? truthyValue(v) : truthyValue(pred(v))),
+    zip: (...colls) => {
+        const cols = colls.map(c => seqOf('zip', c));
+        const n = cols.length ? Math.min(...cols.map(c => c.length)) : 0;
+        return Array.from({ length: n }, (_, i) => cols.map(c => c[i]));
+    },
     // reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
     reach: (starts, next, maxDepth = Infinity) => {
         const dist = new PointMap();
@@ -865,6 +880,28 @@ class GridObject {
     inBounds(x, y) {
         if (x instanceof PointObject) [x, y] = [x.x, x.y];
         return x >= 0 && x < this.width && y >= 0 && y < this.height;
+    }
+
+    #neighborPoints(x, y, dirs) {
+        if (x instanceof PointObject) [x, y] = [x.x, x.y];
+        return dirs.map(([dx, dy]) => [x + dx, y + dy])
+            .filter(([nx, ny]) => this.inBounds(nx, ny)).map(([nx, ny]) => new PointObject(nx, ny));
+    }
+
+    n4(x, y) { return this.#neighborPoints(x, y, [[0, -1], [-1, 0], [1, 0], [0, 1]]); }
+
+    n8(x, y) { return this.#neighborPoints(x, y, [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]); }
+
+    // points(value or predicate) -> every matching cell as a Point
+    points(match) {
+        const out = [];
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                const c = this.data[y][x];
+                if (typeof match === 'function' ? truthyValue(match(c)) : equalValues(c, match)) out.push(new PointObject(x, y));
+            }
+        }
+        return out;
     }
 
     neighbors(x, y, callback) {

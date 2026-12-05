@@ -368,6 +368,12 @@ func (in *Interp) setupBuiltins() {
 	})
 	d("count", func(in *Interp, a []Value) Value {
 		n := 0
+		if s, ok := arg(a, 0).(string); ok { // count(str, sub): non-overlapping occurrences
+			if sub := jsString(arg(a, 1)); sub != "" {
+				n = strings.Count(s, sub)
+			}
+			return float64(n)
+		}
 		if arr, ok := arg(a, 0).(*Array); ok {
 			for _, v := range arr.A {
 				if equalValues(v, arg(a, 1)) {
