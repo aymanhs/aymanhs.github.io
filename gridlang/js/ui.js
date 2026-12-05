@@ -363,6 +363,12 @@ const builtinFunctions = {
         { name: "tan(x)", desc: "Tangent function (radians)." },
         { name: "min(...args)", desc: "Find minimum value from arguments." },
         { name: "max(...args)", desc: "Find maximum value from arguments." },
+        { name: "sum(array)", desc: "Sum of an array's or set's values." },
+        { name: "divmod(a, b)", desc: "Floored division: returns [quotient, remainder]." },
+        { name: "to_base(n, base)", desc: "Integer to string in base 2-36 (int(s, base) parses back)." },
+        { name: "ints(str)", desc: "All integers found in a string, as an array." },
+        { name: "words(str)", desc: "Split a string on whitespace, dropping empties." },
+        { name: "reach(starts, next, maxDepth)", desc: "BFS over states: next(state) returns neighbour array. Returns a Map state -> steps." },
         { name: "random()", desc: "Random number between 0 and 1." },
     ],
     "Timing & Animation": [

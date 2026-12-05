@@ -214,7 +214,13 @@ func (s *Set) Values() []Value { return s.m.Keys() }
 func (s *Set) member(name string) Value {
 	switch name {
 	case "add":
-		return method(name, func(in *Interp, a []Value) Value { s.m.Set(arg(a, 0), true); return nil })
+		return method(name, func(in *Interp, a []Value) Value {
+			if s.m.Has(arg(a, 0)) {
+				return false
+			}
+			s.m.Set(arg(a, 0), true)
+			return true
+		})
 	case "remove":
 		return method(name, func(in *Interp, a []Value) Value { return s.m.Delete(arg(a, 0)) })
 	case "has":

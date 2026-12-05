@@ -262,7 +262,9 @@ func (in *Interp) indexSet(obj, idx, val Value, p P) {
 	case *Set, *Counter, *Stack, *Queue, *Deque, *PQ:
 		throwAt(p.Line, p.Col, "AttributeError", "Cannot assign collection members")
 	case *Array:
-		if f, ok := idx.(float64); ok && f == math.Trunc(f) && f >= 0 && f < 1e9 {
+		if f, ok := idx.(float64); ok && f < 0 && f == math.Trunc(f) && f >= -float64(len(o.A)) {
+			o.A[len(o.A)+int(f)] = val
+		} else if ok && f == math.Trunc(f) && f >= 0 && f < 1e9 {
 			i := int(f)
 			for len(o.A) <= i {
 				o.A = append(o.A, Undef)
@@ -422,6 +424,9 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 	switch o := obj.(type) {
 	case *Array:
 		if f, ok := idx.(float64); ok {
+			if f < 0 && f == math.Trunc(f) {
+				f += float64(len(o.A))
+			}
 			if f >= 0 && f == math.Trunc(f) && int(f) < len(o.A) {
 				return o.A[int(f)]
 			}
@@ -440,6 +445,9 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 		return nullIfUndef(o.Get(in, idx))
 	case string:
 		if f, ok := idx.(float64); ok {
+			if f < 0 && f == math.Trunc(f) {
+				f += float64(strLen(o))
+			}
 			return strCharAt(o, f)
 		}
 		if s, ok := idx.(string); ok && s == "length" {

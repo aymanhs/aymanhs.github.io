@@ -420,12 +420,16 @@ class Parser {
     comparison() {
         let left = this.additive();
         
-        while (this.match(TokenType.EQ, TokenType.NE, TokenType.LT, TokenType.LE, TokenType.GT, TokenType.GE, TokenType.IN)) {
+        while (this.match(TokenType.EQ, TokenType.NE, TokenType.LT, TokenType.LE, TokenType.GT, TokenType.GE, TokenType.IN) ||
+               (this.match(TokenType.NOT) && this.peek().type === TokenType.IN)) { // `a not in b`
             const loc = this.loc();
+            const negate = this.current().type === TokenType.NOT;
+            if (negate) this.advance();
             const op = this.current().type === TokenType.IN ? 'in' : this.current().value;
             this.advance();
             const right = this.additive();
             left = { type: 'BinaryOp', op, left, right, ...loc };
+            if (negate) left = { type: 'UnaryOp', op: 'not', operand: left, ...loc };
         }
         
         return left;
@@ -508,7 +512,16 @@ class Parser {
                 // Index - arr[0] or map["key"]
                 const loc = this.loc();
                 this.advance();
-                const index = this.expression();
+                const index = this.match(TokenType.COLON) ? null : this.expression();
+                if (this.match(TokenType.COLON)) {
+                    // slice sugar: a[x:y] -> a.slice(x, y)
+                    this.advance();
+                    const args = [index || { type: 'Number', value: 0, ...loc }];
+                    if (!this.match(TokenType.RBRACKET)) args.push(this.expression());
+                    this.expect(TokenType.RBRACKET);
+                    expr = { type: 'Call', func: { type: 'MemberAccess', object: expr, property: 'slice', ...loc }, args, ...loc };
+                    continue;
+                }
                 this.expect(TokenType.RBRACKET);
                 expr = { type: 'Index', object: expr, index, ...loc };
             } else if (this.match(TokenType.DOT)) {

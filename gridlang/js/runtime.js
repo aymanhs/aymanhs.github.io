@@ -259,6 +259,9 @@ function comparatorResult(value) {
 }
 
 function numericMinMax(values, minimum) {
+    if (values.length === 1 && (Array.isArray(values[0]) || values[0] instanceof SetObject)) {
+        values = Array.isArray(values[0]) ? values[0] : values[0].values(); // min(array|set)
+    }
     if (!values.some(value => typeof value === 'bigint')) {
         return (minimum ? Math.min : Math.max)(...values);
     }
@@ -271,7 +274,49 @@ const numericBuiltins = {
     abs: value => typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value),
     pow: (a, b) => arithmetic('**', a, b),
     min: (...values) => numericMinMax(values, true),
-    max: (...values) => numericMinMax(values, false)
+    max: (...values) => numericMinMax(values, false),
+    sum: (...values) => {
+        if (values.length === 1 && (Array.isArray(values[0]) || values[0] instanceof SetObject)) {
+            values = Array.isArray(values[0]) ? values[0] : values[0].values();
+        }
+        return values.reduce((total, value) => arithmetic('+', total, value), 0);
+    },
+    divmod: (a, b) => {
+        if (typeof a === 'bigint' || typeof b === 'bigint') {
+            const [x, y] = bigintOperands(a, b);
+            let q = x / y, r = x % y;
+            if (r !== 0n && (r < 0n) !== (y < 0n)) { q -= 1n; r += y; }
+            return [q, r];
+        }
+        const q = Math.floor(a / b);
+        return [q, a - q * b];
+    },
+    to_base: (n, base) => {
+        if (!(base >= 2 && base <= 36)) throw new Error('to_base() base must be between 2 and 36');
+        return (typeof n === 'bigint' ? n : Math.trunc(n)).toString(base);
+    },
+    ints: s => (String(s).match(/-?\d+/g) || []).map(Number),
+    words: s => String(s).split(/\s+/).filter(w => w !== ''),
+    // reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
+    reach: (starts, next, maxDepth = Infinity) => {
+        const dist = new PointMap();
+        let frontier = [];
+        for (const s of (Array.isArray(starts) ? starts : starts instanceof SetObject ? starts.values() : [starts])) {
+            if (!dist.has(s)) { dist.set(s, 0); frontier.push(s); }
+        }
+        for (let depth = 1; frontier.length > 0 && depth <= maxDepth; depth++) {
+            const nxt = [];
+            for (const v of frontier) {
+                const ns = next(v);
+                if (!Array.isArray(ns)) throw new Error('reach() next function must return an array');
+                for (const n of ns) {
+                    if (!dist.has(n)) { dist.set(n, depth); nxt.push(n); }
+                }
+            }
+            frontier = nxt;
+        }
+        return dist;
+    }
 };
 
 function integerArgs(name, values) {
@@ -433,7 +478,11 @@ class SetObject extends CollectionObject {
         for (const value of values) this.#values.set(value, true);
     }
 
-    add(value) { this.#values.set(value, true); return null; }
+    add(value) {
+        if (this.#values.has(value)) return false;
+        this.#values.set(value, true);
+        return true;
+    }
     remove(value) { return this.#values.delete(value); }
     has(value) { return this.#values.has(value); }
     size() { return this.#values.size; }

@@ -247,7 +247,7 @@ print(visited.intersect(other).values())  # [1,0]
 ```
 
 `Set()` creates an empty set; `Set(array)` adds the array's values.
-`add(value)` mutates the set; `remove(value)` returns whether the value was
+`add(value)` mutates the set and returns `true` if the value was new; `remove(value)` returns whether the value was
 present. Use `has(value)` or `value in set` for membership, `values()` for a
 new array, and `size()` or `len(set)` for its size. `isEmpty()` and `clear()`
 are also available. `union`, `intersect`, and `diff` take another set and
@@ -1089,6 +1089,26 @@ test2 = input_string("test2")
 # Process grid from specific file
 grid = input_grid("int", " ", "puzzle_input")
 ```
+
+### Puzzle helpers
+
+```go
+sum(arr_or_set)                 # also min(arr) / max(set)
+divmod(7, 2)                    # [3, 1] (floored)
+to_base(255, 2)                 # "11111111"; int("ff", 16) -> 255
+ints("a 1 b -22")               # [1, -22]
+words(" a  b ")                 # ["a", "b"]
+a[-1]  s[-1]  a[1:]  s[:-1]     # negative indexes and slices
+3 not in arr
+seen.add(x)                     # true if x was new
+reach([0], next)                # BFS: Map state -> steps
+reach([0], next, 3)             # ...limited to 3 steps
+```
+
+`reach(starts, next[, maxDepth])` calls `next(state)` for an array of
+neighbour states and returns every reachable state in BFS order with its
+step count (`keys(result)` is the reachable set). States must be numbers,
+strings or Points; prune by not returning a neighbour.
 
 ### Utilities
 ```go

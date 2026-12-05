@@ -1,0 +1,13 @@
+print(sum([1,2,3]), sum(Set([4,5])), sum([]))
+print(min([3,1]), max(Set([3,1])), min(2,5))
+print("abc"[-1], [1,2,3][-1], [1,2,3][-4])
+a = [1,2,3]
+a[-1] = 9
+print(a)
+print("abcd"[0:-1], "abcd"[1:], "abcd"[:2], [1,2,3][1:], [1,2,3][:])
+print(3 not in [1,2], 1 not in [1,2])
+s = Set()
+print(s.add(1), s.add(1), len(s))
+print(int("ff",16), int("17",8), to_base(255,2), to_base(8,8))
+print(divmod(7,2), divmod(-7,2))
+print(ints("a 1 b -22"), words(" a  b "))

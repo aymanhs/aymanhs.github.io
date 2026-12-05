@@ -372,7 +372,7 @@ class VM {
             return String(val);
         });
 
-        this.globals.set('int', (val) => {
+        this.globals.set('int', (val, base) => {
             if (typeof val === 'bigint') {
                 if (val > BigInt(Number.MAX_SAFE_INTEGER) || val < BigInt(Number.MIN_SAFE_INTEGER)) {
                     throw new Error('int() cannot safely convert this BigInt');
@@ -381,7 +381,7 @@ class VM {
             }
             if (typeof val === 'number') return Math.floor(val);
             if (typeof val === 'string') {
-                const parsed = parseInt(val, 10);
+                const parsed = parseInt(val, base === undefined ? 10 : base);
                 return isNaN(parsed) ? 0 : parsed;
             }
             if (typeof val === 'boolean') return val ? 1 : 0;
@@ -1310,11 +1310,11 @@ class VM {
                     } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(index));
                     } else if (Array.isArray(obj)) {
-                        stack.push(obj[index]);
+                        stack.push(obj[Number.isInteger(index) && index < 0 ? index + obj.length : index]);
                     } else if (obj instanceof Map) {
                         { const v = obj.get(index); stack.push(v === undefined ? null : v); } // missing key reads as null
                     } else if (typeof obj === 'string') {
-                        stack.push(obj[index]);
+                        stack.push(obj[Number.isInteger(index) && index < 0 ? index + obj.length : index]);
                     } else if (typeof obj === 'object' && obj !== null) {
                         stack.push(obj[index]);
                     } else {
@@ -1332,7 +1332,7 @@ class VM {
                     } else if (obj instanceof CollectionObject) {
                         throw new Error('Cannot assign collection members');
                     } else if (Array.isArray(obj)) {
-                        obj[index] = value;
+                        obj[Number.isInteger(index) && index < 0 && index >= -obj.length ? index + obj.length : index] = value;
                     } else if (obj instanceof Map) {
                         obj.set(index, value);
                     } else if (typeof obj === 'object' && obj !== null) {

@@ -387,7 +387,22 @@ func (p *Parser) binLevel(next func() Node, ops ...Tok) Node {
 func (p *Parser) logicalOr() Node  { return p.binLevel(p.logicalAnd, tOR) }
 func (p *Parser) logicalAnd() Node { return p.binLevel(p.comparison, tAND) }
 func (p *Parser) comparison() Node {
-	return p.binLevel(p.additive, tEQ, tNE, tLT, tLE, tGT, tGE, tIN)
+	left := p.additive()
+	for {
+		l := p.loc()
+		switch {
+		case p.is(tEQ, tNE, tLT, tLE, tGT, tGE, tIN):
+			op := p.cur().Str
+			p.adv()
+			left = &BinOp{l, op, left, p.additive()}
+		case p.is(tNOT) && p.t[p.pos+1].Type == tIN: // `a not in b`
+			p.adv()
+			p.adv()
+			left = &UnOp{l, "not", &BinOp{l, "in", left, p.additive()}}
+		default:
+			return left
+		}
+	}
 }
 func (p *Parser) additive() Node       { return p.binLevel(p.multiplicative, tPLUS, tMINUS) }
 func (p *Parser) multiplicative() Node { return p.binLevel(p.power, tSTAR, tSLASH, tPERCENT) }
@@ -431,7 +446,23 @@ func (p *Parser) postfix() Node {
 		case p.is(tLBRACKET):
 			l := p.loc()
 			p.adv()
-			idx := p.expression()
+			var idx Node
+			if !p.is(tCOLON) {
+				idx = p.expression()
+			}
+			if p.is(tCOLON) { // slice sugar: a[x:y] -> a.slice(x, y)
+				p.adv()
+				args := []Node{&Lit{l, 0.0}}
+				if idx != nil {
+					args[0] = idx
+				}
+				if !p.is(tRBRACKET) {
+					args = append(args, p.expression())
+				}
+				p.expect(tRBRACKET)
+				e = &Call{l, &Member{l, e, "slice"}, args}
+				continue
+			}
 			p.expect(tRBRACKET)
 			e = &Index{l, e, idx}
 		case p.is(tDOT):

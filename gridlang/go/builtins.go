@@ -127,6 +127,7 @@ func strArr(ss []string) *Array {
 
 func (in *Interp) setupBuiltins() {
 	d := in.def
+	in.installExtras()
 
 	// collections
 	d("Counter", func(in *Interp, a []Value) Value { return &Counter{NewMap()} })
@@ -409,6 +410,9 @@ func (in *Interp) setupBuiltins() {
 		case float64:
 			return math.Floor(x)
 		case string:
+			if base, ok := arg(a, 1).(float64); ok {
+				return parseBase(x, int(base))
+			}
 			f := jsParseInt(x)
 			if math.IsNaN(f) {
 				return 0.0
@@ -907,6 +911,14 @@ func bigintRange(start, end, step Value) Value {
 }
 
 func minMax(a []Value, isMin bool) Value {
+	if len(a) == 1 { // min(array|set)
+		switch c := a[0].(type) {
+		case *Array:
+			a = c.A
+		case *Set:
+			a = c.Values()
+		}
+	}
 	anyBig := false
 	for _, v := range a {
 		if _, ok := v.(*big.Int); ok {

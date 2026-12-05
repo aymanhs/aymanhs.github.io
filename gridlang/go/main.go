@@ -20,6 +20,10 @@ flags:
   --debug         enable debug() output
   --input NAME=FILE  register a named input for input_lines("NAME") (repeatable)
   --version
+
+input: the optional second argument (or stdin) feeds input_string()/input_lines().
+AoC runner: go/aoc/aoc [-t] DAY PART   (aoc new DAY to scaffold)
+docs: README.md (language), go/CLAUDE.md (implementation)
 `
 
 func main() { os.Exit(run(os.Args[1:])) }
