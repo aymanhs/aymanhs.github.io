@@ -5,7 +5,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 ## Features
 
 ✅ **Go-like syntax** - Clean with `func` and braces  
-✅ **Arithmetic operations** - `+`, `-`, `*`, `/`, `%`, `**`  
+✅ **Arithmetic operations** - `+`, `-`, `*`, `/`, `//` (floor division), `%`, `**`  
 ✅ **Exact integers** - BigInt literals, arithmetic, and Advent of Code math helpers<br>
 ✅ **Compound assignments** - `+=`, `-=`, `*=`, `/=`, `%=`  
 ✅ **Multiple assignment** - Destructuring: `a, b, c = [1, 2, 3]`  
@@ -108,8 +108,8 @@ print(math.modPow(2L, 100, 13))  # 3
 print(math.choose(100L, 3))       # 161700
 ```
 
-`+`, `-`, `*`, `/`, `%`, `**`, and the compound assignments `+=`, `-=`,
-`*=`, `/=`, `%=` work with BigInts. A mixed operand must be a safe whole number (at most
+`+`, `-`, `*`, `/`, `//`, `%`, `**`, and the compound assignments `+=`, `-=`,
+`*=`, `/=`, `//=`, `%=` work with BigInts. A mixed operand must be a safe whole number (at most
 `9007199254740991` in magnitude); it is promoted to BigInt. Fractional and
 unsafe mixed operands raise an error. BigInt division truncates toward zero,
 remainder has the dividend's sign, and division by zero or a negative BigInt
@@ -226,7 +226,7 @@ returns the new count. `mostCommon(n)` and `leastCommon(n)` return up to `n`
 highest count first. Ties keep the order in which values were first added.
 `n` must be a non-negative integer. `size()` counts distinct values;
 `isEmpty()` and `clear()` are also available. Keys use value equality for
-numbers, strings, booleans, null, and points; arrays and maps compare by identity.
+numbers, strings, booleans, null, points, and arrays (by contents); maps compare by identity.
 
 `for value in counts` iterates the values in first-added order, and
 `for value, count in counts` also supplies each count. Iteration does not
@@ -253,8 +253,9 @@ new array, and `size()` or `len(set)` for its size. `isEmpty()` and `clear()`
 are also available. `union`, `intersect`, and `diff` take another set and
 return a new set without changing either input.
 
-Sets use map-key equality: primitive values and `Point` coordinates compare by
-value, but arrays and maps compare by identity, not contents.
+Sets use map-key equality: primitive values, `Point` coordinates and arrays
+(recursively, by contents) compare by value; maps, sets and functions compare by
+identity. See "Arrays as keys" below.
 Sets retain insertion order; removing and re-adding a value puts it at the
 end. Set algebra preserves the left set's order, with new union values
 appended in the right set's order. `for value in set` iterates a snapshot in
@@ -281,9 +282,28 @@ print(Point(2, 3, 4).z)       # 4
 ```
 
 Point keys work in ordinary and default maps, sets, and counters. Coordinates
-are read-only; create another `Point` to change them. Ordinary array and map
-keys still compare by identity, so use `Point` rather than `[x, y]` as a
-coordinate key.
+are read-only; create another `Point` to change them.
+
+### Arrays as keys
+Arrays compare by contents (recursively) when used as keys of maps, default
+maps, sets and counters, and as `reach` states, so composite state needs no
+string keys:
+
+```go
+seen = Set()
+seen.add([x, y, "N"])           # (x, y, heading) state
+[x, y, "N"] in seen             # true: a different array with equal contents
+m = {}
+m[[1, [2, 3]]] = "v"            # nested arrays work
+print(m[[1, [2, 3]]])           # v
+```
+
+Elements follow scalar key rules: `1`, `1.0` and `1L` match, `"1"` and `1` do not,
+`Point`s compare by coordinates, and maps/sets/functions inside an array compare
+by identity. The key is snapshotted when the entry is created, so mutating the
+array afterwards does not corrupt the collection: the entry stays reachable by
+its original contents. A cyclic array cannot be a key (error). Arrays still use
+identity for `==` and `in array`; only key lookup changed.
 
 Points also provide distance and neighbor methods:
 
@@ -1112,8 +1132,10 @@ reach([0], next, 3)             # ...limited to 3 steps
 
 `reach(starts, next[, maxDepth])` calls `next(state)` for an array of
 neighbour states and returns every reachable state in BFS order with its
-step count (`keys(result)` is the reachable set). States must be numbers,
-strings or Points; prune by not returning a neighbour.
+step count (`keys(result)` is the reachable set). States may be numbers,
+strings, Points or arrays (compared by contents, e.g. `[x, y, dir]`); wrap a
+single array start in an array: `reach([[0, 0]], next)`. Prune by not returning a
+neighbour.
 
 ### Utilities
 ```go

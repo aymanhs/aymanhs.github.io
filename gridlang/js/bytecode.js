@@ -44,6 +44,7 @@ const OpCode = {
     MUL: 32,
     DIV: 33,
     MOD: 34,
+    FDIV: 37,           // floor division (//)
     POW: 35,
     NEG: 36,            // Unary negation
     
@@ -475,6 +476,7 @@ class Compiler {
             '*': OpCode.MUL,
             '/': OpCode.DIV,
             '%': OpCode.MOD,
+            '//': OpCode.FDIV,
             '**': OpCode.POW,
             '==': OpCode.EQ,
             '!=': OpCode.NEQ,

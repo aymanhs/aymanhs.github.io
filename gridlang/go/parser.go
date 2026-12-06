@@ -322,7 +322,7 @@ func (p *Parser) assignment() Node {
 		}
 	}
 
-	compound := map[Tok]string{tPLUS_ASSIGN: "+", tMINUS_ASSIGN: "-", tSTAR_ASSIGN: "*", tSLASH_ASSIGN: "/", tPERCENT_ASSIGN: "%"}
+	compound := map[Tok]string{tPLUS_ASSIGN: "+", tMINUS_ASSIGN: "-", tSTAR_ASSIGN: "*", tSLASH_ASSIGN: "/", tPERCENT_ASSIGN: "%", tFLOORDIV_ASSIGN: "//"}
 	if op, ok := compound[p.cur().Type]; ok {
 		l := p.loc()
 		p.adv()
@@ -404,8 +404,10 @@ func (p *Parser) comparison() Node {
 		}
 	}
 }
-func (p *Parser) additive() Node       { return p.binLevel(p.multiplicative, tPLUS, tMINUS) }
-func (p *Parser) multiplicative() Node { return p.binLevel(p.power, tSTAR, tSLASH, tPERCENT) }
+func (p *Parser) additive() Node { return p.binLevel(p.multiplicative, tPLUS, tMINUS) }
+func (p *Parser) multiplicative() Node {
+	return p.binLevel(p.power, tSTAR, tSLASH, tFLOORDIV, tPERCENT)
+}
 
 func (p *Parser) power() Node {
 	left := p.unary()

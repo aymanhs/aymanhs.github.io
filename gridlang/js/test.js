@@ -955,7 +955,7 @@ for (const engine of ['vm']) {
         `, engine);
         assertEqual(env.get('before'), 3);
         assertEqual(env.get('same'), true);
-        assertEqual(env.get('other'), false);
+        assertEqual(env.get('other'), true);
         assertEqual(env.get('found'), true);
         assertEqual(env.get('removed'), true);
         assertEqual(env.get('missing'), false);

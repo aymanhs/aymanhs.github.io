@@ -31,6 +31,7 @@ const (
 	opMul
 	opDiv
 	opMod
+	opFloorDiv
 	opPow
 	opEq
 	opNe
@@ -493,7 +494,7 @@ func (c *compiler) funcValue(name string, params []string, body Node, p P) {
 // ---- expressions ----
 
 var binOps = map[string]op{
-	"+": opAdd, "-": opSub, "*": opMul, "/": opDiv, "%": opMod, "**": opPow,
+	"+": opAdd, "-": opSub, "*": opMul, "/": opDiv, "%": opMod, "//": opFloorDiv, "**": opPow,
 	"==": opEq, "!=": opNe, "<": opLt, "<=": opLe, ">": opGt, ">=": opGe, "in": opIn,
 }
 

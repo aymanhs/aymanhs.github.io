@@ -149,8 +149,9 @@ func (in *Interp) installExtras() {
 		return newArr(out)
 	})
 	// reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
-	// next(state) returns an array of neighbour states. States must be
-	// numbers, strings or Points (map-key equality).
+	// next(state) returns an array of neighbour states. States use map-key
+	// equality: numbers, strings, Points, arrays (by contents). A lone array
+	// start must be wrapped: reach([[0, 0]], next).
 	d("reach", func(in *Interp, a []Value) Value {
 		starts, ok := seqValues(arg(a, 0))
 		if !ok {

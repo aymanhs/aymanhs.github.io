@@ -1,0 +1,64 @@
+# array keys in Set / Counter / Map default / reach
+s = Set()
+print(s.add([1, 2]), s.add([1, 2]), s.add([2, 1]), len(s))
+print(s.has([1, 2]), s.has([3]), [2, 1] in s)
+print(s.remove([1, 2]), s.remove([1, 2]), len(s))
+s.add([[1], [2]])
+s.add([[1], [2]])
+s.add([[1, 2]])
+print(len(s))
+a = Set([[1, 1], [2, 2], [3, 3], [1, 1]])
+b = Set([[2, 2], [4, 4]])
+print(len(a), a.union(b).values())
+print(a.intersect(b).values())
+print(a.diff(b).values())
+# Counter
+c = Counter()
+c.add([1, 2])
+c.add([1, 2])
+c.add([2, 1])
+c.add(["x", [1]])
+c.add(["x", [1]])
+c.add(["x", [1]])
+print(c.get([1, 2]), c.get([2, 1]), c.get(["x", [1]]), c.get([9]))
+# Map with default factory, array keys
+g = Map([], func(k) { return 0 })
+g[[1, 1]] += 1
+g[[1, 1]] += 1
+g[[2, 2]] += 5
+print(g[[1, 1]], g[[2, 2]], g[[3, 3]], len(g))
+lists = Map([], func(k) { return [] })
+lists[["a", 1]].push("x")
+lists[["a", 1]].push("y")
+lists[["a", 2]].push("z")
+print(lists[["a", 1]], lists[["a", 2]], len(lists))
+# reach with array states
+dist = reach([[0, 0]], func(st) {
+    x = st[0]
+    y = st[1]
+    out = []
+    for d in [[1, 0], [0, 1]] {
+        nx = x + d[0]
+        ny = y + d[1]
+        if nx <= 2 and ny <= 2 { out.push([nx, ny]) }
+    }
+    return out
+})
+print(len(dist), dist[[0, 0]], dist[[2, 2]], dist[[1, 1]], [3, 3] in dist)
+print(keys(dist))
+# state with a heading, mod-3 step counter
+d2 = reach([[0, "E", 0]], func(st) {
+    pos = st[0]
+    h = st[1]
+    n = st[2]
+    nh = h == "E" ? "N" : "E"
+    return [[pos + 1, h, (n + 1) % 3], [pos, nh, (n + 1) % 3]]
+}, 4)
+print(len(d2), d2[[0, "E", 0]], d2[[1, "E", 1]], d2[[1, "N", 2]], [4, "E", 1] in d2, [5, "E", 2] in d2)
+# nested state
+d3 = reach([[[0, 0], [1]]], func(st) {
+    p = st[0]
+    k = st[1]
+    return p[0] < 3 ? [[[p[0] + 1, p[1]], k]] : []
+})
+print(len(d3), d3[[[3, 0], [1]]], [[3, 0], [2]] in d3)

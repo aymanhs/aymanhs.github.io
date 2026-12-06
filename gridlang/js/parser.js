@@ -318,7 +318,8 @@ class Parser {
             [TokenType.MINUS_ASSIGN]: '-',
             [TokenType.STAR_ASSIGN]: '*',
             [TokenType.SLASH_ASSIGN]: '/',
-            [TokenType.PERCENT_ASSIGN]: '%'
+            [TokenType.PERCENT_ASSIGN]: '%',
+            [TokenType.FLOORDIV_ASSIGN]: '//'
         };
         
         for (const [tokenType, op] of Object.entries(compoundOps)) {
@@ -452,7 +453,7 @@ class Parser {
     multiplicative() {
         let left = this.power();
         
-        while (this.match(TokenType.STAR, TokenType.SLASH, TokenType.PERCENT)) {
+        while (this.match(TokenType.STAR, TokenType.SLASH, TokenType.FLOORDIV, TokenType.PERCENT)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();

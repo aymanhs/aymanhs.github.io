@@ -1,0 +1,7 @@
+print(7 // 2, -7 // 2, 7 // -2, -7 // -2, 7.5 // 2)
+x = 17
+x //= 5
+print(x)
+print(bigint(-7) // bigint(2), bigint(7) // bigint(-2), bigint(8) // bigint(2))
+print(1 + 7 // 2 * 2, divmod(-7, 2)[0], 2 ** 3 // 3)
+print(10 / 4, 10 % 4)

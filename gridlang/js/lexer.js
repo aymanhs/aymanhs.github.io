@@ -27,6 +27,8 @@ const TokenType = {
     STAR_ASSIGN: 'STAR_ASSIGN',
     SLASH_ASSIGN: 'SLASH_ASSIGN',
     PERCENT_ASSIGN: 'PERCENT_ASSIGN',
+    FLOORDIV: 'FLOORDIV',
+    FLOORDIV_ASSIGN: 'FLOORDIV_ASSIGN',
     EQ: 'EQ',
     NE: 'NE',
     LT: 'LT',
@@ -413,6 +415,15 @@ class Lexer {
                 this.advance();
                 this.advance();
                 return new Token(TokenType.STAR_ASSIGN, '*=', line, col);
+            }
+            if (this.current() === '/' && this.peek() === '/') {
+                this.advance();
+                this.advance();
+                if (this.current() === '=') {
+                    this.advance();
+                    return new Token(TokenType.FLOORDIV_ASSIGN, '//=', line, col);
+                }
+                return new Token(TokenType.FLOORDIV, '//', line, col);
             }
             if (this.current() === '/' && this.peek() === '=') {
                 this.advance();

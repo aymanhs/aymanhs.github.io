@@ -194,7 +194,7 @@ func (in *Interp) run(stopDepth int) Value {
 			}
 			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
 			stack[n-1] = fromValue(binSlow(ins.op, l.value(), r.value()))
-		case opPow, opIn:
+		case opPow, opIn, opFloorDiv:
 			n := len(stack) - 1
 			l, r := stack[n-1], stack[n]
 			stack = stack[:n]

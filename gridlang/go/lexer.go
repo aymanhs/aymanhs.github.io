@@ -54,6 +54,8 @@ const (
 	tSTAR_ASSIGN
 	tSLASH_ASSIGN
 	tPERCENT_ASSIGN
+	tFLOORDIV
+	tFLOORDIV_ASSIGN
 	tEQ
 	tNE
 	tLT
@@ -93,7 +95,7 @@ const (
 	tEOF
 )
 
-var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELIF", "ELSE", "FOR", "WHILE", "FUNC", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "UNDEFINED", "QUESTION", "ELVIS", "NEWLINE", "EOF"}
+var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "FLOORDIV", "FLOORDIV_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELIF", "ELSE", "FOR", "WHILE", "FUNC", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "UNDEFINED", "QUESTION", "ELVIS", "NEWLINE", "EOF"}
 
 func (t Tok) String() string { return tokNames[t] }
 
@@ -384,6 +386,17 @@ func (l *Lexer) next() Token {
 				return tok(t, id)
 			}
 			return tok(tIDENT, id)
+		}
+		if c == '/' && l.peek(1) == '/' {
+			if l.peek(2) == '=' {
+				l.adv()
+				l.adv()
+				l.adv()
+				return tok(tFLOORDIV_ASSIGN, "//=")
+			}
+			l.adv()
+			l.adv()
+			return tok(tFLOORDIV, "//")
 		}
 		two := string([]rune{c, l.peek(1)})
 		twoOps := map[string]Tok{"==": tEQ, "!=": tNE, "<=": tLE, ">=": tGE, "**": tPOWER, "+=": tPLUS_ASSIGN,

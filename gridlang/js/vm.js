@@ -1170,6 +1170,13 @@ class VM {
                     break;
                 }
                 
+                case OpCode.FDIV: {
+                    const b = stack.pop();
+                    const a = stack.pop();
+                    stack.push(arithmetic('//', a, b));
+                    break;
+                }
+
                 case OpCode.MOD: {
                     const b = stack.pop();
                     const a = stack.pop();

@@ -321,6 +321,8 @@ func binSlow(o op, l, r Value) Value {
 		return arith("/", l, r)
 	case opMod:
 		return arith("%", l, r)
+	case opFloorDiv:
+		return arith("//", l, r)
 	case opPow:
 		return arith("**", l, r)
 	case opEq:

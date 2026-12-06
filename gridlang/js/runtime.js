@@ -101,9 +101,43 @@ function equalValues(a, b) {
     return a === b;
 }
 
+// Canonical string key of an array used as a Map/Set key: arrays with equal
+// contents (recursively; numbers/BigInts/Points keyed like scalar keys) give the
+// same string. Snapshotted at insertion. Objects keyed by identity (maps, sets,
+// functions...) contribute a per-object id.
+const keyObjectIds = new WeakMap();
+let nextKeyObjectId = 1;
+const MAX_KEY_DEPTH = 64;
+
+function arrayKeyString(array, depth = 0) {
+    if (depth > MAX_KEY_DEPTH) throw new Error('Array key is nested too deeply (cyclic array?)');
+    let out = '[';
+    for (const v of array) {
+        if (Array.isArray(v)) out += arrayKeyString(v, depth + 1);
+        else if (v === null) out += 'n;';
+        else if (v === undefined) out += 'u;';
+        else if (typeof v === 'bigint') out += 'i' + v + ';';
+        else if (typeof v === 'number') {
+            if (Number.isNaN(v)) out += 'N;';
+            else if (Number.isFinite(v) && Number.isInteger(v)) out += 'i' + BigInt(v) + ';';
+            else out += 'd' + v + ';';
+        }
+        else if (typeof v === 'string') out += 's' + v.length + ':' + v;
+        else if (typeof v === 'boolean') out += v ? 'b1;' : 'b0;';
+        else if (v instanceof PointObject) out += 'p' + (v.x + 0) + ',' + (v.y + 0) + ',' + (v.z + 0) + ';';
+        else {
+            let id = keyObjectIds.get(v);
+            if (id === undefined) { id = nextKeyObjectId++; keyObjectIds.set(v, id); }
+            out += 'o' + id + ';';
+        }
+    }
+    return out + ']';
+}
+
 class PointMap extends Map {
     #points = new Map();
     #integers = new Map();
+    #arrays = new Map();
 
     #integerKey(key) {
         if (typeof key === 'bigint') return key;
@@ -112,6 +146,7 @@ class PointMap extends Map {
     }
 
     has(key) {
+        if (Array.isArray(key)) return this.#arrays.has(arrayKeyString(key));
         if (key instanceof PointObject) {
             return this.#points.get(key.x)?.get(key.y)?.has(key.z) ?? false;
         }
@@ -121,6 +156,10 @@ class PointMap extends Map {
     }
 
     get(key) {
+        if (Array.isArray(key)) {
+            const stored = this.#arrays.get(arrayKeyString(key));
+            return stored === undefined ? undefined : super.get(stored);
+        }
         if (key instanceof PointObject) {
             const point = this.#points.get(key.x)?.get(key.y)?.get(key.z);
             return point === undefined ? undefined : super.get(point);
@@ -131,7 +170,11 @@ class PointMap extends Map {
     }
 
     set(key, value) {
-        if (key instanceof PointObject) {
+        if (Array.isArray(key)) {
+            const str = arrayKeyString(key);
+            if (this.#arrays.has(str)) key = this.#arrays.get(str);
+            else this.#arrays.set(str, key);
+        } else if (key instanceof PointObject) {
             let column = this.#points.get(key.x);
             if (!column) {
                 column = new Map();
@@ -158,6 +201,13 @@ class PointMap extends Map {
     }
 
     delete(key) {
+        if (Array.isArray(key)) {
+            const str = arrayKeyString(key);
+            if (!this.#arrays.has(str)) return false;
+            const original = this.#arrays.get(str);
+            this.#arrays.delete(str);
+            return super.delete(original);
+        }
         if (key instanceof PointObject) {
             const column = this.#points.get(key.x);
             const depth = column?.get(key.y);
@@ -182,6 +232,7 @@ class PointMap extends Map {
         super.clear();
         this.#points.clear();
         this.#integers.clear();
+        this.#arrays.clear();
     }
 }
 
@@ -248,6 +299,15 @@ function arithmetic(op, a, b) {
         case '*': return a * b;
         case '/': return a / b;
         case '%': return a % b;
+        case '//': {
+            if (typeof a === 'bigint') {
+                if (b === 0n) throw new Error('Division by zero');
+                let q = a / b;
+                if (a % b !== 0n && ((a < 0n) !== (b < 0n))) q -= 1n;
+                return q;
+            }
+            return Math.floor(a / b);
+        }
         case '**': return typeof a === 'bigint' ? a ** b : Math.pow(a, b);
         default: throw new Error(`Unknown arithmetic operator: ${op}`);
     }

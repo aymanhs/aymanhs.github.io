@@ -1,0 +1,6 @@
+# cyclic array as a key is an error, not an infinite loop
+a = [1]
+a.push(a)
+m = {}
+m[a] = 1
+print("unreachable")

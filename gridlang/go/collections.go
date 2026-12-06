@@ -1,9 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"sort"
+	"strconv"
+	"strings"
 )
 
 // ---- Map (JS PointMap semantics: insertion ordered, Points by value,
@@ -14,6 +17,9 @@ type bigKey string
 type nilKey struct{}
 type undefKey struct{}
 type nanKey struct{}
+
+// arrKey is the canonical value key of an array (see arrayKey).
+type arrKey string
 
 func mkey(v Value) any {
 	switch x := v.(type) {
@@ -40,12 +46,76 @@ func mkey(v Value) any {
 			return x.Int64()
 		}
 		return bigKey(x.String())
+	case *Array:
+		return arrayKey(x)
 	}
 	return v // string, bool, pointers (identity)
 }
 
+const maxKeyDepth = 64
+
+// arrayKey builds the canonical key of an array used as a Map/Set key: arrays
+// with equal contents (recursively, with the same number/bigint/Point key
+// semantics as scalar keys) produce the same key. The key is snapshotted when an
+// entry is stored, so mutating a key array later does not corrupt the Map.
+// Elements that are keyed by identity (maps, sets, functions...) contribute
+// their address; the stored key array keeps them alive.
+func arrayKey(a *Array) arrKey {
+	var sb strings.Builder
+	writeKey(&sb, a, 0)
+	return arrKey(sb.String())
+}
+
+func writeKey(sb *strings.Builder, v Value, depth int) {
+	if depth > maxKeyDepth {
+		throwf("Array key is nested too deeply (cyclic array?)")
+	}
+	if a, ok := v.(*Array); ok {
+		sb.WriteByte('[')
+		for _, e := range a.A {
+			writeKey(sb, e, depth+1)
+		}
+		sb.WriteByte(']')
+		return
+	}
+	switch k := mkey(v).(type) {
+	case nilKey:
+		sb.WriteString("n;")
+	case undefKey:
+		sb.WriteString("u;")
+	case nanKey:
+		sb.WriteString("N;")
+	case int64:
+		sb.WriteByte('i')
+		sb.WriteString(strconv.FormatInt(k, 10))
+		sb.WriteByte(';')
+	case bigKey:
+		sb.WriteByte('i')
+		sb.WriteString(string(k))
+		sb.WriteByte(';')
+	case float64:
+		sb.WriteByte('d')
+		sb.WriteString(strconv.FormatFloat(k, 'g', -1, 64))
+		sb.WriteByte(';')
+	case pointKey:
+		sb.WriteString("p" + strconv.FormatFloat(k.x, 'g', -1, 64) + "," +
+			strconv.FormatFloat(k.y, 'g', -1, 64) + "," + strconv.FormatFloat(k.z, 'g', -1, 64) + ";")
+	case string:
+		sb.WriteString("s" + strconv.Itoa(len(k)) + ":" + k)
+	case bool:
+		if k {
+			sb.WriteString("b1;")
+		} else {
+			sb.WriteString("b0;")
+		}
+	default:
+		sb.WriteString(fmt.Sprintf("o%p;", k))
+	}
+}
+
 type mapEntry struct {
 	k, v Value
+	key  any // mkey(k) snapshotted at insertion (arrays may be mutated later)
 	dead bool
 }
 
@@ -94,7 +164,7 @@ func (m *Map) Set(k, v Value) {
 		return
 	}
 	m.idx[key] = len(m.ents)
-	m.ents = append(m.ents, mapEntry{k: k, v: v})
+	m.ents = append(m.ents, mapEntry{k: k, v: v, key: key})
 	m.live++
 }
 
@@ -117,7 +187,7 @@ func (m *Map) compact() {
 	n := make([]mapEntry, 0, m.live)
 	for _, e := range m.ents {
 		if !e.dead {
-			m.idx[mkey(e.k)] = len(n)
+			m.idx[e.key] = len(n)
 			n = append(n, e)
 		}
 	}

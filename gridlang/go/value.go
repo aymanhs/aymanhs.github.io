@@ -453,6 +453,16 @@ func arith(op string, a, b Value) Value {
 				throwf("Division by zero")
 			}
 			return r.Rem(x, y)
+		case "//":
+			if y.Sign() == 0 {
+				throwf("Division by zero")
+			}
+			m := new(big.Int)
+			r.QuoRem(x, y, m)
+			if m.Sign() != 0 && (m.Sign() < 0) != (y.Sign() < 0) {
+				r.Sub(r, big.NewInt(1))
+			}
+			return r
 		case "**":
 			if y.Sign() < 0 {
 				throwf("Exponent must be non-negative")
@@ -482,6 +492,8 @@ func arith(op string, a, b Value) Value {
 		return x / y
 	case "%":
 		return jsMod(x, y)
+	case "//":
+		return math.Floor(x / y)
 	case "**":
 		return jsPow(x, y)
 	}
