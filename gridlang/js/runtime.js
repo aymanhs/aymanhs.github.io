@@ -40,6 +40,8 @@ class PointObject {
         Object.freeze(this);
     }
 
+    get hasZ() { return this.#hasZ; }
+
     toString() { return `Point(${this.x}, ${this.y}${this.#hasZ ? `, ${this.z}` : ''})`; }
 
     manhattan(other) {
@@ -372,27 +374,223 @@ const numericBuiltins = {
         const n = cols.length ? Math.min(...cols.map(c => c.length)) : 0;
         return Array.from({ length: n }, (_, i) => cols.map(c => c[i]));
     },
-    // reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
-    reach: (starts, next, maxDepth = Infinity) => {
-        const dist = new PointMap();
-        let frontier = [];
-        for (const s of (Array.isArray(starts) ? starts : starts instanceof SetObject ? starts.values() : [starts])) {
-            if (!dist.has(s)) { dist.set(s, 0); frontier.push(s); }
-        }
-        for (let depth = 1; frontier.length > 0 && depth <= maxDepth; depth++) {
-            const nxt = [];
-            for (const v of frontier) {
-                const ns = next(v);
-                if (!Array.isArray(ns)) throw new Error('reach() next function must return an array');
-                for (const n of ns) {
-                    if (!dist.has(n)) { dist.set(n, depth); nxt.push(n); }
-                }
-            }
-            frontier = nxt;
-        }
-        return dist;
-    }
+    // reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order (also search.reach)
+    reach: (starts, next, maxDepth = Infinity) => searchReach(startStates(starts), stateNext(next, 'reach'), maxDepth)
 };
+
+// ---- generic search (search.* namespace and Grid helpers) ----
+// States use map-key equality (numbers, strings, Points, arrays by contents).
+// `reach` is also kept as a global.
+
+function startStates(v) {
+    if (Array.isArray(v)) return v;
+    if (v instanceof SetObject) return v.values();
+    return [v];
+}
+
+// goal: a predicate function, or a state compared with map-key equality.
+function goalFn(goal) {
+    if (typeof goal === 'function') return state => truthyValue(goal(state));
+    const probe = new PointMap();
+    probe.set(goal, true);
+    return state => probe.has(state);
+}
+
+function searchReach(starts, next, maxDepth = Infinity) {
+    const dist = new PointMap();
+    let frontier = [];
+    for (const s of starts) {
+        if (!dist.has(s)) { dist.set(s, 0); frontier.push(s); }
+    }
+    for (let depth = 1; frontier.length > 0 && depth <= maxDepth; depth++) {
+        const nxt = [];
+        for (const v of frontier) {
+            for (const n of next(v)) {
+                if (!dist.has(n)) { dist.set(n, depth); nxt.push(n); }
+            }
+        }
+        frontier = nxt;
+    }
+    return dist;
+}
+
+function searchPath(starts, next, goal) {
+    const nodes = [];
+    const seen = new PointMap();
+    for (const s of starts) {
+        if (!seen.has(s)) { seen.set(s, 0); nodes.push({ state: s, parent: -1 }); }
+    }
+    for (let i = 0; i < nodes.length; i++) {
+        if (goal(nodes[i].state)) {
+            const out = [];
+            for (let j = i; j >= 0; j = nodes[j].parent) out.push(nodes[j].state);
+            return out.reverse();
+        }
+        for (const n of next(nodes[i].state)) {
+            if (!seen.has(n)) { seen.set(n, 0); nodes.push({ state: n, parent: i }); }
+        }
+    }
+    return null;
+}
+
+// Generic FIFO (BFS-order) search: each state carries an accumulator derived by
+// step(acc, from, to), which returns null/undefined to prune. stop(state, acc) ends the
+// search after that state is settled. Result: states settled so far, in settle order.
+function searchWalk(starts, next, init, step, stop) {
+    const out = new PointMap();
+    const seen = new PointMap();
+    const queue = [];
+    for (const s of starts) {
+        if (!seen.has(s)) { seen.set(s, 0); queue.push({ state: s, acc: init(s) }); }
+    }
+    for (let i = 0; i < queue.length; i++) {
+        const { state, acc } = queue[i];
+        out.set(state, acc);
+        if (stop && stop(state, acc)) break;
+        for (const n of next(state)) {
+            if (seen.has(n)) continue;
+            const na = step(acc, state, n);
+            if (na === null || na === undefined) continue;
+            seen.set(n, 0);
+            queue.push({ state: n, acc: na });
+        }
+    }
+    return out;
+}
+
+// next(state) -> [{state, cost}, ...]; goal may be null.
+// Min-heap by (cost, insertion order): deterministic ties.
+class CostHeap {
+    constructor() { this.items = []; this.seq = 0; }
+    get length() { return this.items.length; }
+    #less(a, b) { return a.cost < b.cost || (a.cost === b.cost && a.seq < b.seq); }
+    push(cost, state) {
+        const h = this.items;
+        h.push({ cost, seq: this.seq++, state });
+        let i = h.length - 1;
+        while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (!this.#less(h[i], h[p])) break;
+            [h[i], h[p]] = [h[p], h[i]];
+            i = p;
+        }
+    }
+    pop() {
+        const h = this.items;
+        const top = h[0];
+        const last = h.pop();
+        if (h.length > 0) {
+            h[0] = last;
+            let i = 0;
+            for (;;) {
+                const l = 2 * i + 1, r = l + 1;
+                let m = i;
+                if (l < h.length && this.#less(h[l], h[m])) m = l;
+                if (r < h.length && this.#less(h[r], h[m])) m = r;
+                if (m === i) break;
+                [h[i], h[m]] = [h[m], h[i]];
+                i = m;
+            }
+        }
+        return top;
+    }
+}
+
+// Cheapest-first engine shared by dijkstra and best. next(state, cost) -> [[state, cost], ...]
+// of candidate costs (already accumulated); stop(state, cost) ends after settling.
+function bestFirst(starts, initCost, edges, stop) {
+    const dist = new PointMap();
+    const best = new PointMap();
+    const heap = new CostHeap();
+    for (const s of starts) {
+        if (!best.has(s)) { const c = initCost(s); best.set(s, c); heap.push(c, s); }
+    }
+    while (heap.length > 0) {
+        const it = heap.pop();
+        if (dist.has(it.state)) continue;
+        dist.set(it.state, it.cost);
+        if (stop && stop(it.state, it.cost)) break;
+        for (const [n, nc] of edges(it.state, it.cost)) {
+            if (dist.has(n)) continue;
+            if (!best.has(n) || nc < best.get(n)) { best.set(n, nc); heap.push(nc, n); }
+        }
+    }
+    return dist;
+}
+
+// next(state) -> [{state, cost}, ...]; goal may be null.
+function searchDijkstra(starts, next, goal) {
+    return bestFirst(starts, () => 0,
+        (state, cost) => next(state).map(e => [e.state, cost + e.cost]),
+        goal);
+}
+
+// searchWalk ordered by a numeric accumulator (cheapest first, ties in discovery
+// order); step must not decrease it, null/undefined prunes.
+function searchBest(starts, next, init, step, stop) {
+    const message = 'search.best() accumulators must be finite numbers that never decrease';
+    return bestFirst(starts, s => checkCost(init(s), message),
+        (state, acc) => {
+            const out = [];
+            for (const n of next(state)) {
+                const r = step(acc, state, n);
+                if (r === null || r === undefined) continue;
+                const nc = checkCost(r, message);
+                if (nc < acc) throw new Error(message);
+                out.push([n, nc]);
+            }
+            return out;
+        },
+        stop);
+}
+
+function checkCost(w, message) {
+    if (typeof w !== 'number' || !Number.isFinite(w) || w < 0) throw new Error(message);
+    return w;
+}
+
+function stateNext(fn, who) {
+    return s => {
+        const ns = fn(s);
+        if (!Array.isArray(ns)) throw new Error(`${who}() next function must return an array`);
+        return ns;
+    };
+}
+
+function createSearchObject() {
+    const search = new PointMap();
+    search.set('reach', numericBuiltins.reach);
+    const walkArgs = (who, init, step, stop) => {
+        if (typeof step !== 'function') throw new Error(`${who}() requires a step function`);
+        if (stop !== undefined && typeof stop !== 'function') throw new Error(`${who}() stop must be a function`);
+        return s => (typeof init === 'function' ? init(s) : init === undefined ? null : init);
+    };
+    search.set('walk', (starts, next, init, step, stop) => {
+        const initFn = walkArgs('search.walk', init, step, stop);
+        return searchWalk(startStates(starts), stateNext(next, 'search.walk'), initFn, step, stop);
+    });
+    search.set('best', (starts, next, init, step, stop) => {
+        const initFn = walkArgs('search.best', init, step, stop);
+        return searchBest(startStates(starts), stateNext(next, 'search.best'), initFn, step, stop);
+    });
+    search.set('path', (starts, next, goal) => {
+        if (goal === undefined) throw new Error('search.path() requires a goal');
+        return searchPath(startStates(starts), stateNext(next, 'search.path'), goalFn(goal));
+    });
+    search.set('dijkstra', (starts, next, goal) => {
+        const message = 'dijkstra() next function must return an array of [state, cost] pairs';
+        const edges = s => {
+            const ps = next(s);
+            if (!Array.isArray(ps)) throw new Error(message);
+            return ps.map(p => {
+                if (!Array.isArray(p) || p.length !== 2) throw new Error(message);
+                return { state: p[0], cost: checkCost(p[1], 'dijkstra() costs must be finite non-negative numbers') };
+            });
+        };
+        return searchDijkstra(startStates(starts), edges, goal === undefined ? null : goalFn(goal));
+    });
+    return search;
+}
 
 function integerArgs(name, values) {
     if (values.some(value => typeof value !== 'bigint' &&
@@ -964,6 +1162,67 @@ class GridObject {
         return out;
     }
 
+    // ---- search helpers: reach / path / dijkstra (see search.go for the contract) ----
+    #pointArg(p, who) {
+        if (!(p instanceof PointObject) || p.hasZ || !this.inBounds(p.x, p.y) || !Number.isInteger(p.x) || !Number.isInteger(p.y)) {
+            throw new GridLangError(`Grid.${who}() requires an in-bounds 2D Point`, null, null, 'TypeError');
+        }
+        return p;
+    }
+
+    #wallTest(v) {
+        if (v === undefined || v === null) return () => true;
+        if (typeof v === 'function') return c => truthyValue(v(c));
+        return c => !equalValues(c, v);
+    }
+
+    #stepper(ok) {
+        const dirs = this.diags
+            ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+            : [[0, -1], [-1, 0], [1, 0], [0, 1]];
+        return p => {
+            const out = [];
+            for (const [dx, dy] of dirs) {
+                const nx = p.x + dx, ny = p.y + dy;
+                if (this.inBounds(nx, ny) && ok(this.data[ny][nx])) out.push(new PointObject(nx, ny));
+            }
+            return out;
+        };
+    }
+
+    #goal(to, who) {
+        if (typeof to === 'function') return p => truthyValue(to(this.data[p.y][p.x]));
+        return goalFn(this.#pointArg(to, who));
+    }
+
+    reach(start, passable, maxDepth = Infinity) {
+        const from = this.#pointArg(start, 'reach');
+        return searchReach([from], this.#stepper(this.#wallTest(passable)), typeof maxDepth === 'number' ? maxDepth : Infinity);
+    }
+
+    path(start, to, passable) {
+        const from = this.#pointArg(start, 'path');
+        if (to === undefined) throw new GridLangError('Grid.path() requires a goal', null, null, 'TypeError');
+        return searchPath([from], this.#stepper(this.#wallTest(passable)), this.#goal(to, 'path'));
+    }
+
+    dijkstra(start, cost, to) {
+        const from = this.#pointArg(start, 'dijkstra');
+        if (typeof cost !== 'function') throw new GridLangError('Grid.dijkstra() requires a cost function', null, null, 'TypeError');
+        const goal = to === undefined ? null : this.#goal(to, 'dijkstra');
+        const dirs = this.#stepper(() => true);
+        const next = p => {
+            const out = [];
+            for (const n of dirs(p)) {
+                const c = cost(this.data[n.y][n.x]);
+                if (c === null || c === undefined || c === false) continue;
+                out.push({ state: n, cost: checkCost(c, 'Grid.dijkstra() cost must be a finite non-negative number, or null for a wall') });
+            }
+            return out;
+        };
+        return searchDijkstra([from], next, goal);
+    }
+
     neighbors(x, y, callback) {
         if (x instanceof PointObject) [x, y, callback] = [x.x, x.y, y];
         const directions = this.diags
@@ -1145,7 +1404,7 @@ class Regex {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
+    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createSearchObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.GridLangError = GridLangError;
@@ -1162,6 +1421,7 @@ if (typeof module !== 'undefined' && module.exports) {
     window.bigintRange = bigintRange;
     window.numericBuiltins = numericBuiltins;
     window.createMathObject = createMathObject;
+    window.createSearchObject = createSearchObject;
     window.CollectionObject = CollectionObject;
     window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;

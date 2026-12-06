@@ -23,7 +23,7 @@ Regenerate/extend by instrumenting JS `evaluate()`/`runProgramWithEngine()` to r
 for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterministic/drawing/animation scripts.
 
 ## Shared additions
-`//` / `//=` (floor division, same as `divmod(a,b)[0]`; opFloorDiv / OpCode.FDIV), `sum`, `divmod`, `to_base`, `int(s, base)`, `ints`, `words`, `reach` (`extras.go` / `numericBuiltins` in `js/runtime.js`), `any/all/zip`, `grid.n4/n8/points`, `count(str, sub)`, `min/max(array|set)`, negative indexes, slices `a[x:y]` (parser sugar for `.slice`), `x not in y`, `Set.add` returns a bool. Implemented in both ports; goldens `tests/conformance/361-364`, plus `extras_test.go`.
+`//` / `//=` (floor division, same as `divmod(a,b)[0]`; opFloorDiv / OpCode.FDIV), `sum`, `divmod`, `to_base`, `int(s, base)`, `ints`, `words`, `reach` (`search.go`; also the `search` namespace with `walk`/`best` (generic accumulator search with step/stop callbacks) and `path`/`dijkstra`, and `grid.reach/path/dijkstra`; `math` and `search` are protected from assignment via `Interp.protected` / `opStoreGuard`) (`extras.go` / `numericBuiltins` in `js/runtime.js`), `any/all/zip`, `grid.n4/n8/points`, `count(str, sub)`, `min/max(array|set)`, negative indexes, slices `a[x:y]` (parser sugar for `.slice`), `x not in y`, `Set.add` returns a bool. Implemented in both ports; goldens `tests/conformance/361-364`, plus `extras_test.go`.
 
 ## Known differences from JS
 - Strings index/measure by code point, not UTF-16 unit. Regex is Go RE2 (no lookahead/backrefs); `(?<name>)` works.

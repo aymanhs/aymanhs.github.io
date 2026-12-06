@@ -115,6 +115,9 @@ func (g *Grid) member(name string) Value {
 	if v := g.prop(name); !isUndef(v) {
 		return v
 	}
+	if v := g.searchMember(name); v != nil {
+		return v
+	}
 	m := func(fn func(in *Interp, a []Value) Value) Value { return method(name, fn) }
 	switch name {
 	case "get":

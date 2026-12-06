@@ -1,0 +1,2 @@
+print("before")
+print(search.path([1], func(s) { return [] }))

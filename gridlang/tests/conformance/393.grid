@@ -1,0 +1,3 @@
+g = Grid([["a", "b"], ["c", "d"]])
+print("before")
+print(g.dijkstra(Point(0, 0), func(c) { return -1 }))

@@ -1,0 +1,25 @@
+# p1 with search.walk: the centre is the one light that is w1 steps from both corners A and B
+adj = Map([], func(k) { return [] })
+for line in input_lines() {
+    if len(line) == 0 { continue }
+    p = line.split("-")
+    a = int(p[0])
+    for bs in p[1].split(",") {
+        b = int(bs)
+        if b not in adj[a] { adj[a].push(b) }
+        if a not in adj[b] { adj[b].push(a) }
+    }
+}
+
+corners = keys(adj).filter(func(k) { return len(adj[k]) == 2 })
+nxt = func(u) { return adj[u] }
+inc = func(acc, a, b) { return acc + 1 }
+
+A = corners[0]
+dA = search.walk([A], nxt, 0, inc)
+w1 = divmod(max(values(dA)), 2)[0]
+B = corners.filter(func(c) { return dA[c] == w1 })[0]
+dB = search.walk([B], nxt, 0, inc)
+for k in keys(dA) {
+    if dA[k] == w1 and dB[k] == w1 { print(f"center {k}") }
+}

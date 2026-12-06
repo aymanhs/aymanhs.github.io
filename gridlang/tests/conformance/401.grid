@@ -1,0 +1,2 @@
+print("before")
+print(search.best([1], func(s) { return [2] }, 0, func(acc, a, b) { return "far" }))

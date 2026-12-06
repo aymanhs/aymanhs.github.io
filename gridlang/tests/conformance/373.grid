@@ -1,0 +1,2 @@
+# search.path()/search.dijkstra() error cases (one per file)
+print(search.path([1], func(s) { return 5 }, 9))

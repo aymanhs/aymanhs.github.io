@@ -1,0 +1,2 @@
+print("before")
+print(search.walk([1], func(s) { return [] }, 0, func(acc, a, b) { return acc }, 5))

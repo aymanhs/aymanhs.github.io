@@ -1,0 +1,69 @@
+# search.walk: BFS-order search with an accumulator, prune and stop callbacks
+g = Map([[1, [2, 3]], [2, [4]], [3, [4, 5]], [4, [6]], [5, [6]], [6, []]])
+nx = func(s) { return g[s] }
+# steps accumulator == reach()
+steps = search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 })
+print(keys(steps), values(steps))
+r = reach([1], nx)
+same = len(r) == len(steps)
+for k in keys(r) { if r[k] != steps[k] { same = false } }
+print(same)
+# route accumulator (init as a function of the start)
+routes = search.walk([1], nx, func(s) { return [s] }, func(acc, a, b) { return acc.concat([b]) })
+print(routes[6], routes[5], routes[1])
+print(len(routes[6]) == len(search.path([1], nx, 6)), routes[6] == search.path([1], nx, 6))
+# init as a plain value, multiple starts and a Set of starts
+print(values(search.walk([2, 5], nx, 100, func(acc, a, b) { return acc + 1 })))
+print(keys(search.walk(Set([5, 2]), nx, 0, func(acc, a, b) { return acc + 1 })))
+print(keys(search.walk(4, nx, 0, func(acc, a, b) { return acc + 1 })))
+# omitted init -> null accumulator
+print(values(search.walk([1], nx, null, func(acc, a, b) { return acc == null ? 1 : acc + 1 })))
+# prune: step returns null to cut a branch (here: nothing deeper than 2 steps)
+print(keys(search.walk([1], nx, 0, func(acc, a, b) { return acc >= 2 ? null : acc + 1 })))
+# a pruned neighbour is not marked seen: x is reached later by another route
+h = Map([["a", ["x", "b"]], ["b", ["x"]], ["x", []]])
+px = search.walk(["a"], func(s) { return h[s] }, [], func(acc, a, b) {
+    if a == "a" and b == "x" { return null }
+    return acc.concat([b])
+})
+print(keys(px), px["x"])
+# prune everything
+print(keys(search.walk([1], nx, 0, func(acc, a, b) { return null })))
+# stop: ends right after that state is settled (included in the result)
+st = search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 }, func(s, acc) { return s == 4 })
+print(keys(st), st[4])
+st2 = search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 }, func(s, acc) { return acc >= 2 })
+print(keys(st2))
+print(keys(search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 }, func(s, acc) { return s == 99 })))
+print(keys(search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 }, func(s, acc) { return true })))
+# stop that sees the accumulator (collect-until): first state whose route has 3 states
+rr = search.walk([1], nx, func(s) { return [s] }, func(acc, a, b) { return acc.concat([b]) }, func(s, acc) { return len(acc) == 3 })
+print(keys(rr), rr[keys(rr)[len(keys(rr)) - 1]])
+# cycles terminate
+cyc = Map([["a", ["b"]], ["b", ["c", "a"]], ["c", ["a", "d"]], ["d", []]])
+print(values(search.walk(["a"], func(s) { return cyc[s] }, 0, func(acc, a, b) { return acc + 1 })))
+# array states carry extra info (keys held); the accumulator is the step count
+maze = ["S.a.#", "##.##", "..AE."]
+cell = func(x, y) { return maze[y][x] }
+nbrs = func(st) {
+    out = []
+    for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        x = st[0] + d[0]
+        y = st[1] + d[1]
+        if y >= 0 and y < len(maze) and x >= 0 and x < len(maze[0]) {
+            c = cell(x, y)
+            if c == "#" { continue }
+            if c == "A" and st[2] == 0 { continue }
+            out.push([x, y, c == "a" ? 1 : st[2]])
+        }
+    }
+    return out
+}
+mw = search.walk([[0, 0, 0]], nbrs, 0, func(acc, a, b) { return acc + 1 }, func(s, acc) { return cell(s[0], s[1]) == "E" })
+last = keys(mw)[len(keys(mw)) - 1]
+print(last, mw[last], len(mw))
+print([1, 0, 1] in mw, [2, 0, 0] in mw)
+# Point states
+pn = func(p) { return [Point(p.x + 1, p.y), Point(p.x, p.y + 1)].filter(func(q) { return q.x < 3 and q.y < 3 }) }
+pw = search.walk([Point(0, 0)], pn, 0, func(acc, a, b) { return acc + 1 })
+print(len(pw), pw[Point(2, 2)], pw[Point(1, 0)])

@@ -128,6 +128,7 @@ func strArr(ss []string) *Array {
 func (in *Interp) setupBuiltins() {
 	d := in.def
 	in.installExtras()
+	in.installSearch()
 
 	// collections
 	d("Counter", func(in *Interp, a []Value) Value { return &Counter{NewMap()} })

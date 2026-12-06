@@ -1,0 +1,28 @@
+# return from inside a for-in loop must not leave loop state on the caller's stack
+f = func(a) {
+    for e in [1, 2, 3] { if e == a { return e * 10 } }
+    return null
+}
+func g(a) {
+    for e in range(3) { if e == a { return e } }
+    return -1
+}
+func h(a) {
+    for k, v in [5, 6, 7] { if v == a { return k } }
+    return -1
+}
+func nested(a) {
+    for i in range(3) {
+        for j in range(3) { if i * 3 + j == a { return [i, j] } }
+    }
+    return null
+}
+print(f(2))
+print(g(1), g(7))
+print(h(7), h(5), h(9))
+print(nested(5), nested(99))
+print([1, 2, 3, 4].map(f))
+print(len([1, 2, 3].map(g)), [0, 1, 2].filter(func(x) { return g(x) == 1 }))
+print(f(1) + f(2) + f(3), g(2) * 10, [f(3), g(0), h(6)])
+x = [f(1), nested(4)]
+print(x)

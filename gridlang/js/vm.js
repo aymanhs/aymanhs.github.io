@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
+var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createSearchObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -25,6 +25,7 @@ if (typeof module !== 'undefined' && module.exports) {
         bigintRange = gridlang.bigintRange;
         numericBuiltins = gridlang.numericBuiltins;
         createMathObject = gridlang.createMathObject;
+        createSearchObject = gridlang.createSearchObject;
         CollectionObject = gridlang.CollectionObject;
         SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
@@ -60,6 +61,7 @@ if (typeof module !== 'undefined' && module.exports) {
     bigintRange = window.bigintRange;
     numericBuiltins = window.numericBuiltins;
     createMathObject = window.createMathObject;
+    createSearchObject = window.createSearchObject;
     CollectionObject = window.CollectionObject;
     SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
@@ -205,6 +207,9 @@ class VM {
         // Math functions
         for (const [name, fn] of Object.entries(numericBuiltins)) this.globals.set(name, fn);
         this.globals.set('math', createMathObject());
+        this.globals.set('search', createSearchObject());
+        // builtin objects scripts may not assign to
+        this.protectedGlobals = new Set(['math', 'search']);
         this.globals.set('sqrt', Math.sqrt);
         this.globals.set('floor', Math.floor);
         this.globals.set('ceil', Math.ceil);
@@ -1067,10 +1072,14 @@ class VM {
                             
                             vm.chunk = funcObj.chunk;
                             vm.ip = 0;
+                            const baseHeight = vm.stack.length;
                             
                             try {
                                 vm.execute();
-                                const result = vm.stack.length > 0 ? vm.pop() : null;
+                                // the result is on top; a return from inside a for-in loop leaves the
+                                // loop's iterator state below it, so drop back to the height at entry
+                                const result = vm.stack.length > baseHeight ? vm.pop() : null;
+                                vm.stack.length = baseHeight;
                                 
                                 // Restore state
                                 vm.chunk = savedChunk;
@@ -1130,6 +1139,13 @@ class VM {
                     const idx = code[this.ip++];
                     const name = this.chunk.names[idx];
                     const value = stack.pop();
+                    if (this.protectedGlobals.has(name)) {
+                        // only an assignment that lands in the root scope would overwrite the builtin;
+                        // a parameter or local of the same name shadows it legitimately
+                        let scope = this.globals;
+                        while (scope && !Map.prototype.has.call(scope, name)) scope = scope.parent;
+                        if (scope && !scope.parent) throw new Error(`Cannot overwrite builtin '${name}'`);
+                    }
                     this.globals.set(name, value);
                     break;
                 }
@@ -1579,11 +1595,14 @@ class VM {
                         
                         this.chunk = func.chunk;
                         this.ip = 0;
+                        const baseHeight = stack.length;
                         
                         try {
                             this.execute();
-                            // Function should RETURN, result is on stack
-                            const result = this.stack.length > 0 ? stack.pop() : null;
+                            // Function should RETURN, result is on top of the stack; a return from inside a
+                            // for-in loop leaves the loop's iterator state below it, so drop back to baseHeight
+                            const result = stack.length > baseHeight ? stack.pop() : null;
+                            stack.length = baseHeight;
                             
                             // Restore state
                             this.chunk = savedChunk;

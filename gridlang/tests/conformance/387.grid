@@ -1,0 +1,32 @@
+# grid.path / grid.reach / grid.dijkstra
+func mk(lines) { return Grid(lines.map(func(r) { return r.split("") })) }
+g = mk(["S..#.", "##.#.", ".....", ".###.", "....E"])
+S = Point(0, 0)
+E = Point(4, 4)
+p = g.path(S, E, "#")
+print(len(p), p)
+print(len(g.path(S, E, func(c) { return c != "#" })))
+print(len(g.path(S, E)), g.path(S, E)[1])
+print(g.path(S, func(c) { return c == "E" }, "#") != null, len(g.path(S, func(c) { return c == "E" }, "#")))
+print(g.path(S, S, "#"))
+print(g.path(E, S, "#") != null)
+print(g.path(S, Point(3, 0), "#"))
+print(g.path(S, Point(4, 0), "#"))
+# diagonals
+g.diags = true
+d = g.path(S, E, "#")
+print(len(d), d)
+g.diags = false
+# reach
+r = g.reach(S, "#")
+print(len(r), r[S], r[Point(2, 2)], r[E], Point(4, 0) in r, Point(3, 0) in r, Point(0, 2) in r)
+print(len(g.reach(S, "#", 3)), keys(g.reach(S, "#", 3)))
+print(len(g.reach(Point(0, 1), "#")), keys(g.reach(Point(0, 1), "#")))
+print(len(g.reach(S)), g.reach(S)[E])
+print(len(g.reach(S, func(c) { return c == "." or c == "S" })))
+# dijkstra: cost of entering a cell; null = wall
+cost = func(c) { return c == "#" ? null : c == "." ? 1 : 1 }
+dd = g.dijkstra(S, cost)
+print(len(dd), dd[E], dd[Point(2, 2)], Point(3, 0) in dd)
+print(keys(g.dijkstra(S, cost, E))[len(keys(g.dijkstra(S, cost, E))) - 1])
+print(len(g.dijkstra(S, cost, func(c) { return c == "E" })))

@@ -24,6 +24,7 @@ const (
 	opStoreGlobal // a=name id (pops)
 	opLoadName    // a=name id, b=own slot or -1
 	opStoreName   // a=name id, b=own slot or -1 (pops)
+	opStoreGuard  // a=name id: assignment to a protected builtin object (throws)
 	opPop
 	opDup
 	opAdd
@@ -317,6 +318,8 @@ func (c *compiler) store(name string, p P) {
 	id := int32(c.in.nameID(name))
 	f := c.cur
 	switch {
+	case c.in.protected[name] && (f.isMain || !(f.isParam(name) || c.isOuterFnDefined(name))):
+		c.emit(opStoreGuard, id, 0, p) // would overwrite builtin `math`, `search`...
 	case f.isMain:
 		c.emit(opStoreGlobal, id, 0, p)
 	case f.isParam(name) || !c.isOuterDefined(name):

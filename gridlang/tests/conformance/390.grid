@@ -1,0 +1,3 @@
+g = Grid([["a", "b"], ["c", "d"]])
+print("before")
+print(g.path([0, 0], Point(1, 1)))

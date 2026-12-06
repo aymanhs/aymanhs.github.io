@@ -152,6 +152,9 @@ func (in *Interp) run(stopDepth int) Value {
 				undefinedVar(in.names[ins.a], proto.lines[ip-1], proto.cols[ip-1])
 			}
 			stack = append(stack, v)
+		case opStoreGuard:
+			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
+			throwf("Cannot overwrite builtin '%s'", in.names[ins.a])
 		case opStoreName:
 			in.storeName(ins.a, ins.b, stack[len(stack)-1], vals, sc)
 			stack = stack[:len(stack)-1]

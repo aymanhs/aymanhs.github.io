@@ -1128,6 +1128,13 @@ grid.n4(p)  grid.n8(p)          # in-bounds neighbour Points (4 / 8 directions)
 grid.points("#")                # every matching cell as a Point (or pass a predicate)
 reach([0], next)                # BFS: Map state -> steps
 reach([0], next, 3)             # ...limited to 3 steps
+search.reach([0], next)         # same as reach
+search.walk([0], next, init, step[, stop])  # BFS order, accumulator per state
+search.best([0], next, init, step[, stop])  # cheapest-first by a numeric accumulator
+search.path([0], next, goal)    # fewest-steps route [start, ..., goal], or null
+search.dijkstra([0], next)      # weighted: Map state -> cheapest cost
+search.dijkstra([0], next, goal)  # ...stops once a goal state is settled
+grid.path(a, b, "#")            # grid helpers: route of Points, "#" cells are walls
 ```
 
 `reach(starts, next[, maxDepth])` calls `next(state)` for an array of
@@ -1136,6 +1143,74 @@ step count (`keys(result)` is the reachable set). States may be numbers,
 strings, Points or arrays (compared by contents, e.g. `[x, y, dir]`); wrap a
 single array start in an array: `reach([[0, 0]], next)`. Prune by not returning a
 neighbour.
+
+The `search` namespace holds the traversals (`reach` also stays a global).
+
+`search.walk(starts, next, init, step[, stop])` and
+`search.best(starts, next, init, step[, stop])` are the general forms: every state
+carries an accumulator (a running cost, the route so far, a counter...) and you
+supply the rules as callbacks, so no hand-written queue is needed.
+
+- `next(state)` returns neighbour states (plain states, no costs).
+- `init` is the starting accumulator of each start: a value, or a function of the start.
+- `step(acc, from, to)` returns the accumulator for `to`, or `null` to prune that
+  branch (`to` is then not marked seen and may be reached another way).
+- `stop(state, acc)` (optional) ends the search once that state is settled.
+- The result is a Map of state to its accumulator, in settle order, holding the
+  states settled up to the stop. `walk` visits in BFS order and keeps the accumulator
+  of the first arrival; `best` visits cheapest-first and requires numeric
+  accumulators that never decrease (cost-so-far), keeping the cheapest arrival.
+
+```go
+w = [[2, 7], [3, 9]]   # ...your edge data
+cost = search.best([1], func(s) { return nbrs(s) }, 0, func(acc, a, b) { return acc + w[b] })
+route = search.walk([1], nbrs, func(s) { return [s] }, func(acc, a, b) { return acc.concat([b]) },
+                    func(s, acc) { return s == goal })     # route[goal] is the path
+tooFar = search.best([1], nbrs, 0, func(acc, a, b) { n = acc + w[b]; return n > 50 ? null : n })
+```
+
+Remember `+` on arrays is not concatenation: use `acc.concat([b])`. State that must
+influence what is allowed (keys held, heading...) belongs in the *state*
+(`[x, y, keys]`, compared by contents), not in the accumulator.
+
+`search.path(starts, next, goal)` is the same BFS but returns the route as an array of
+states from a start to the nearest goal, or `null` if none is reachable. `goal`
+is a predicate function or a state (compared like a map key). Ties go to the
+neighbour `next` listed first. Several starts may be given as an array or a set.
+
+`search.dijkstra(starts, next[, goal])` is the weighted version: `next(state)` returns
+`[[state, cost], ...]` with finite, non-negative costs. The result is a Map of
+state to cheapest cost in the order states were settled. With a `goal` (predicate
+or state) it stops as soon as a goal is settled, so the Map holds only states
+settled up to then and `result[goal]` is its cost; without one it covers
+everything reachable. Equal costs settle in the order they were discovered.
+
+```go
+cost = search.dijkstra([[0, 0]], func(s) { return nbrs(s).map(func(n) { return [n, w[n]] }) }, [9, 9])
+route = search.path([[0, 0]], nbrs, [9, 9])
+```
+
+**Grid helpers.** `Grid` has the same searches over its cells, with `Point` states
+(4-directional, 8 with `grid.diags = true`; neighbours in `n4` order):
+
+```go
+g.reach(start[, passable[, maxDepth]])  # Map Point -> steps
+g.path(from, to[, passable])            # [Point, ...] from..to, or null
+g.dijkstra(from, cost[, to])            # Map Point -> cheapest cost
+```
+
+`from` and `to` are 2D `Point`s inside the grid; `to` may also be a function of
+the cell value (e.g. `func(c) { return c == "E" }`). `passable` is optional: a
+function of the cell value that says whether you may step on it, or any other
+value meaning "cells equal to this are walls" (`g.path(a, b, "#")`); omit it and
+every cell is open. The start cell is never tested. `cost(cell)` is the price of
+entering a cell (finite, non-negative); return `null` for a wall.
+
+**Builtin objects are protected.** Assigning to `math` or `search` (including a
+`func math` definition, a `for search in ...` variable or `math += 1`) is a runtime
+error, so a stray name cannot silently replace them. A function parameter of that
+name still shadows them locally. Plain builtin functions (`sum`, `reach`, `len`...)
+can still be reassigned.
 
 ### Utilities
 ```go

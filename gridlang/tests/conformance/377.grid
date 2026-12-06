@@ -1,0 +1,2 @@
+print("before")
+print(search.dijkstra([1], func(s) { return [[2, "x"]] }))

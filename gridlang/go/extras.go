@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Additions beyond the JS port: sum, divmod, to_base, int(s, base), ints, words, reach.
+// Additions beyond the JS port: sum, divmod, to_base, int(s, base), ints, words, reach (see search.go).
 
 // seqValues returns the elements of an array or set (nil, false otherwise).
 func seqValues(v Value) ([]Value, bool) {
@@ -147,45 +147,5 @@ func (in *Interp) installExtras() {
 			out = append(out, newArr(row))
 		}
 		return newArr(out)
-	})
-	// reach(starts, next[, maxDepth]) -> Map state -> steps, in BFS order.
-	// next(state) returns an array of neighbour states. States use map-key
-	// equality: numbers, strings, Points, arrays (by contents). A lone array
-	// start must be wrapped: reach([[0, 0]], next).
-	d("reach", func(in *Interp, a []Value) Value {
-		starts, ok := seqValues(arg(a, 0))
-		if !ok {
-			starts = []Value{arg(a, 0)}
-		}
-		fn := arg(a, 1)
-		maxDepth := math.Inf(1)
-		if f, ok := arg(a, 2).(float64); ok {
-			maxDepth = f
-		}
-		dist := NewMap()
-		var frontier []Value
-		for _, s := range starts {
-			if !dist.Has(s) {
-				dist.Set(s, 0.0)
-				frontier = append(frontier, s)
-			}
-		}
-		for depth := 1.0; len(frontier) > 0 && depth <= maxDepth; depth++ {
-			var nxt []Value
-			for _, v := range frontier {
-				ns, ok := seqValues(in.call(fn, []Value{v}))
-				if !ok {
-					throwf("reach() next function must return an array")
-				}
-				for _, n := range ns {
-					if !dist.Has(n) {
-						dist.Set(n, depth)
-						nxt = append(nxt, n)
-					}
-				}
-			}
-			frontier = nxt
-		}
-		return dist
 	})
 }

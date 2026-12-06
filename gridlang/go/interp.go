@@ -87,6 +87,9 @@ type Interp struct {
 	names   []string
 	gtab    []slot
 
+	// protected: builtin object names (math, search) that scripts may not assign to.
+	protected map[string]bool
+
 	frames    []frame
 	stack     []slot
 	assertFn  *Builtin

@@ -374,6 +374,13 @@ const builtinFunctions = {
         { name: "ints(str)", desc: "All integers found in a string, as an array." },
         { name: "words(str)", desc: "Split a string on whitespace, dropping empties." },
         { name: "reach(starts, next, maxDepth)", desc: "BFS over states: next(state) returns neighbour array. Returns a Map state -> steps." },
+        { name: "search.path(starts, next, goal)", desc: "Shortest route by steps (BFS): returns [start, ..., goal] or null. goal is a predicate or a state." },
+        { name: "search.walk(starts, next, init, step, stop)", desc: "BFS-order search with an accumulator per state: step(acc, from, to) returns the new accumulator or null to prune; stop(state, acc) ends early. Returns Map state -> acc." },
+        { name: "search.best(starts, next, init, step, stop)", desc: "Like search.walk but cheapest-first; accumulators are non-decreasing numbers (cost so far)." },
+        { name: "grid.path(from, to, passable)", desc: "Fewest-steps route of Points on a grid (to: Point or cell predicate; passable: predicate or wall value), or null." },
+        { name: "grid.reach(start, passable, maxDepth)", desc: "BFS over grid cells: Map Point -> steps." },
+        { name: "grid.dijkstra(from, cost, to)", desc: "Cheapest cost to each cell; cost(cell) is the price of entering it, null = wall." },
+        { name: "search.dijkstra(starts, next, goal)", desc: "Weighted search: next(state) returns [[state, cost], ...]. Returns a Map state -> cheapest cost; goal (optional) stops early." },
         { name: "random()", desc: "Random number between 0 and 1." },
     ],
     "Timing & Animation": [
