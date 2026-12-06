@@ -1,0 +1,9 @@
+cnt = Counter()
+
+for n in input_lines() {
+    cnt.add(int(n))
+}
+
+print(cnt.mostCommon(3))
+
+print(cnt.leastCommon(3))

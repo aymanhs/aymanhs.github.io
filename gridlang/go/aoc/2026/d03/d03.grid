@@ -1,0 +1,23 @@
+g = Grid(input_grid("char"))
+
+pts = []
+for y in range(g.height) {
+    for x in range(g.width) {
+        if g.get(Point(x, y)) == '#' { pts.push(Point(x, y)) }
+    }
+}
+
+# square = TL -> TR edge vector (a,b), a>0, b>=0 (counts each square once)
+answer = 0
+for p in pts {
+    for q in pts {
+        a = q.x - p.x
+        b = q.y - p.y
+        if a > 0 and b >= 0 and
+           g.get(Point(q.x-b, q.y+a)) == '#' and
+           g.get(Point(p.x-b, p.y+a)) == '#' {
+            answer += 1
+        }
+    }
+}
+print(answer)

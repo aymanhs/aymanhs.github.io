@@ -1,0 +1,32 @@
+func cost(code) {
+    n = len(code)
+    for p in range(1, n + 1) {
+        ok = true
+        for r in range(p) {
+            c = '?'
+            i = r
+            while i < n {
+                ch = code[i]
+                if ch != '?' {
+                    if c == '?' { c = ch } elsif c != ch {
+                        ok = false
+                        break
+                    }
+                }
+                i += p
+            }
+            if not ok { break }
+        }
+        if ok { return p }
+    }
+    return n
+}
+
+total = 0
+one_line = ""
+for line in input_lines() {
+    total += cost(line)
+    one_line += line
+}
+print(total)
+print(cost(one_line))

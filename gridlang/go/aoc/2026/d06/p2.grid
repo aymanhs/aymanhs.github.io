@@ -1,0 +1,87 @@
+# step 1: adjacency map -> corners -> edges
+adj = {}
+for line in input_lines() {
+    if len(line) == 0 { continue }
+    p = line.split("-")
+    a = int(p[0])
+    for bs in p[1].split(",") {
+        b = int(bs)
+        if a not in adj { adj[a] = [] }
+        if b not in adj { adj[b] = [] }
+        if b not in adj[a] { adj[a].push(b) }
+        if a not in adj[b] { adj[b].push(a) }
+    }
+}
+
+corners = keys(adj).filter(func(k) { return len(adj[k]) == 2 })
+
+func bfs(src) {
+    dist = {}
+    dist[src] = 0
+    q = [src]
+    i = 0
+    while i < len(q) {
+        u = q[i]
+        i += 1
+        for v in adj[u] {
+            if v not in dist {
+                dist[v] = dist[u] + 1
+                q.push(v)
+            }
+        }
+    }
+    return dist
+}
+
+A = corners[0]
+dA = bfs(A)
+m = 0
+for k in keys(dA) { if dA[k] > m { m = dA[k] } }
+w1 = divmod(m, 2)[0]
+B = corners.filter(func(c) { return dA[c] == w1 })[0]
+dB = bfs(B)
+
+# A = (0,0); x along A->B side, y along the other
+pos = {}
+for k in keys(adj) {
+    x = divmod(dA[k] - dB[k] + w1, 2)[0]
+    y = divmod(dA[k] + dB[k] - w1, 2)[0]
+    pos[k] = [x, y]
+}
+# real coords of 1,2,3 (sample vs real input, told apart by grid width)
+sample = w1 == 2
+r1 = sample ? [11, 20] : [47, 30]
+r2 = sample ? [10, 22] : [29, 59]
+r3 = sample ? [12, 20] : [56, 35]
+
+func sgn(v) { return v > 0 ? 1 : -1 }
+func fmt(p) {
+    a = p[0]
+    b = p[1]
+    return f"({a},{b})"
+}
+
+g1 = pos[1]
+g2 = pos[2]
+# per-axis sign: does moving 1->2 go the same way in real as in grid?
+sx = sgn(r2[0] - r1[0]) * sgn(g2[0] - g1[0])
+sy = sgn(r2[1] - r1[1]) * sgn(g2[1] - g1[1])
+
+func conv(g) {
+    return [r1[0] + sx * (g[0] - g1[0]), r1[1] + sy * (g[1] - g1[1])]
+}
+
+c1 = conv(pos[1])
+c2 = conv(pos[2])
+c3 = conv(pos[3])
+ok = c3[0] == r3[0] and c3[1] == r3[1]
+f1 = fmt(c1)
+f2 = fmt(c2)
+f3 = fmt(c3)
+fw = fmt(r3)
+res = f"sx={sx} sy={sy} 1={f1} 2={f2} 3={f3} want3={fw} ok={ok}"
+if 2026 in pos {
+    f26 = fmt(conv(pos[2026]))
+    res = f"{res} 2026={f26}"
+}
+print(res)

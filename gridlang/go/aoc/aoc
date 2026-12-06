@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# aoc - tiny Advent of Code runner for GridLang.
+#   aoc [-y YEAR] [-p PART] [-i INPUT] [DAY]   run everything that matches
+#   aoc new [-y YEAR] DAY                      scaffold dNN/{p1.grid,t1.txt,input.txt}
+# No DAY: every dNN with a pN.grid. No -p: every pN.grid that exists. No -i: every
+# t*.txt, then input.txt (empty files skipped). -i takes t1 / t1.txt / input.
+# DAY is 5 or d05. YEAR defaults to the newest dir next to this script.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+
+year="" part="" inp=""
+args=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    -y) year=$2; shift 2 ;; -p) part=${2#p}; shift 2 ;; -i) inp=${2%.txt}; shift 2 ;;
+    -h|--help) usage 0 ;; -*) usage ;; *) args+=("$1"); shift ;;
+  esac
+done
+year=${year:-$(ls -d "$here"/[0-9]*/ | sort | tail -1 | xargs basename)}
+mk() { printf 'd%02d' "$((10#${1#d}))"; }
+
+if [ "${args[0]:-}" = new ]; then
+  [ ${#args[@]} -eq 2 ] || usage
+  dir=$here/$year/$(mk "${args[1]}")
+  mkdir -p "$dir"; touch "$dir/input.txt" "$dir/t1.txt"
+  [ -e "$dir/p1.grid" ] || printf '# %s\n' "$(mk "${args[1]}")" > "$dir/p1.grid"
+  echo "$dir"; exit 0
+fi
+[ ${#args[@]} -le 1 ] || usage
+
+run=(gridlang)
+if ! command -v gridlang >/dev/null; then
+  bin=${TMPDIR:-/tmp}/gridlang-aoc
+  (cd "$here/.." && go build -o "$bin" .) || exit 1
+  run=("$bin")
+fi
+
+if [ ${#args[@]} -eq 1 ]; then days=("$here/$year/$(mk "${args[0]}")")
+else days=("$here/$year"/d[0-9][0-9]); fi
+
+total=0 fails=0 n=0
+for dir in "${days[@]}"; do
+  [ -d "$dir" ] || { echo "no such day: $dir" >&2; exit 1; }
+  day=$(basename "$dir")
+  if [ -n "$part" ]; then parts=("$dir/p$part.grid"); else parts=("$dir"/p[0-9]*.grid); fi
+  if [ -n "$inp" ]; then files=("$dir/${inp%.txt}.txt"); else files=("$dir"/t*.txt "$dir/input.txt"); fi
+  for p in "${parts[@]}"; do
+    [ -e "$p" ] || continue
+    pn=$(basename "$p" .grid)
+    for f in "${files[@]}"; do
+      [ -s "$f" ] || { [ -n "$inp" ] && echo "missing/empty: $f" >&2; continue; }
+      t0=$(date +%s%N)
+      out=$("${run[@]}" "$p" "$f" 2>&1); rc=$?
+      ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+      total=$((total + ms)); n=$((n + 1))
+      [ $rc -eq 0 ] || fails=$((fails + 1))
+      out=${out//$'\n'/ | }
+      printf '%-4s %-3s %-10s %s\n     %d ms%s\n' "$day" "$pn" "$(basename "$f")" "$out" "$ms" "$([ $rc -eq 0 ] || echo '  FAIL')"
+    done
+  done
+done
+printf '%d runs, %d ms total%s\n' "$n" "$total" "$([ $fails -eq 0 ] || echo ", $fails failed")"
+[ $fails -eq 0 ]
