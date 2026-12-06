@@ -11,9 +11,8 @@
     const resultsEl = document.getElementById("results");
     const resetBtn = document.getElementById("reset");
 
-    const blank = () => ({ word: "", colors: Array(LEN).fill(null) });
+    const blank = () => ({ word: "", colors: Array(LEN).fill(0) });
     const complete = row => row.word.length === LEN;
-    const hasFeedback = row => row.colors.every(color => color !== null);
 
     let rows = [blank()];
     let active = 0;
@@ -29,9 +28,6 @@
             if (!complete(row)) break;
             if (!WordleSolver.hardModeValid(row.word, constraints)) {
                 return { constraints, issue: `Guess ${i + 1} must keep green letters in place and use yellow letters elsewhere.` };
-            }
-            if (!hasFeedback(row)) {
-                return { constraints, issue: `Finish marking the colors for guess ${i + 1}.` };
             }
             const constraint = { guess: row.word, code: WordleSolver.encodeColors(row.colors) };
             constraints.push(constraint);
@@ -57,9 +53,9 @@
         const { constraints } = collectConstraints(index);
         const inferred = row.word.length === LEN
             ? WordleSolver.inferColors(row.word, answersFor(constraints))
-            : Array(LEN).fill(null);
+            : Array(LEN).fill(0);
         for (let i = 0; i < LEN; i++) {
-            row.colors[i] = i < row.word.length ? inferred[i] : null;
+            row.colors[i] = i < row.word.length ? (inferred[i] ?? 0) : 0;
         }
     }
 
@@ -77,12 +73,12 @@
                 const letter = row.word[c] || "";
                 const color = row.colors[c];
                 tile.type = "button";
-                tile.className = `tile ${color === null ? "unknown" : `c${color}`}` + (r === active && c === Math.min(row.word.length, LEN - 1) ? " cursor" : "");
+                tile.className = `tile c${color}` + (r === active && c === Math.min(row.word.length, LEN - 1) ? " cursor" : "");
                 tile.dataset.row = r;
                 tile.dataset.col = c;
                 tile.textContent = letter;
                 tile.setAttribute("aria-label", letter
-                    ? `Guess ${r + 1}, letter ${c + 1}: ${letter.toUpperCase()}, ${color === null ? "not deduced" : NAMES[color]}. Press to change color.`
+                    ? `Guess ${r + 1}, letter ${c + 1}: ${letter.toUpperCase()}, ${NAMES[color]}. Press to change color.`
                     : `Guess ${r + 1}, letter ${c + 1}: empty`);
                 rowEl.appendChild(tile);
             }
@@ -116,7 +112,7 @@
         active = r;
         if (c < rows[r].word.length) {
             const color = rows[r].colors[c];
-            rows[r].colors[c] = color === null ? 0 : (color + 1) % 3;
+            rows[r].colors[c] = (color + 1) % 3;
         }
         update();
         kbd.focus({ preventScroll: true });
@@ -137,7 +133,7 @@
     function enter(word) {
         const last = rows.length - 1;
         const { constraints } = collectConstraints(last);
-        rows[last] = { word, colors: WordleSolver.inferColors(word, answersFor(constraints)) };
+        rows[last] = { word, colors: WordleSolver.inferColors(word, answersFor(constraints)).map(c => c ?? 0) };
         active = last;
         update();
         kbd.focus({ preventScroll: true });

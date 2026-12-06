@@ -43,7 +43,6 @@ h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; margin
 .remove-row { width: 30px; height: 30px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 50%; font-size: 1.1rem; line-height: 1; }
 .remove-row:hover { color: white; background: #202b45; }
 .tile { width: 52px; height: 52px; padding: 0; border: 2px solid #394765; border-radius: 6px; background: #0b132b; color: white; font-size: 1.6rem; font-weight: 800; text-transform: uppercase; }
-.tile.unknown { border-style: dashed; }
 .tile.c0 { background: var(--gray); border-color: var(--gray); }
 .tile.c1 { background: var(--yellow); border-color: var(--yellow); color: #231c05; }
 .tile.c2 { background: var(--green); border-color: var(--green); color: #07210f; }
