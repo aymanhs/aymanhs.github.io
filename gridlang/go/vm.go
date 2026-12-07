@@ -282,6 +282,9 @@ func (in *Interp) run(stopDepth int) Value {
 				if ins.b >= 0 {
 					name = proto.consts[ins.b].(string)
 				}
+				if strings.HasPrefix(name, ".") {
+					throwAt(int(line), int(col), "TypeError", "member '%s' is not a function", name[1:])
+				}
 				throwAt(int(line), int(col), "TypeError", "%s is not a function", name)
 			}
 		case opReturn:
@@ -339,6 +342,7 @@ func (in *Interp) run(stopDepth int) Value {
 				}
 			}
 			in.stack = stack
+			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
 			r := in.indexGet(obj.value(), idx.value())
 			stack = in.stack
 			fr = &in.frames[len(in.frames)-1]
@@ -362,6 +366,7 @@ func (in *Interp) run(stopDepth int) Value {
 		case opGetMember:
 			n := len(stack) - 1
 			in.stack = stack
+			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
 			r := in.memberGet(stack[n].value(), proto.consts[ins.a].(string))
 			stack = in.stack
 			fr = &in.frames[len(in.frames)-1]

@@ -1,0 +1,35 @@
+# loc name -> {pos: [x,y] or null, kind, args}
+locs = {}
+func pair(s) {
+    p = s.split(",")
+    return [int(p[0]), int(p[1])]
+}
+for line in input_lines() {
+    if len(line) == 0 { continue }
+    w = line.split(" ")
+    name = w[0]
+    if w[2] == "at" {
+        locs[name] = {"pos": pair(w[3]), "kind": "at"}
+    } else if w[2] == "between" {
+        locs[name] = {"pos": null, "kind": "mid", "a": w[3], "b": w[5]}
+    } else {
+        locs[name] = {"pos": null, "kind": "off", "d": pair(w[2]), "from": w[4]}
+    }
+}
+
+func resolve(name) {
+    l = locs[name]
+    if l["pos"] != null { return l["pos"] }
+    if l["kind"] == "off" {
+        f = resolve(l["from"])
+        l["pos"] = [f[0] + l["d"][0], f[1] + l["d"][1]]
+    } else {
+        a = resolve(l["a"])
+        b = resolve(l["b"])
+        l["pos"] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    }
+    return l["pos"]
+}
+print(resolve("SHOVEL"))
+
+print(resolve("X"))

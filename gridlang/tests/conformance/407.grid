@@ -1,0 +1,4 @@
+x = null
+print("before")
+x["a"] = 1
+print("not reached")

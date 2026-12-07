@@ -429,6 +429,14 @@ func toPrim(v Value) Value {
 }
 
 func arith(op string, a, b Value) Value {
+	if op == "+" { // array + array concatenates into a new array
+		if x, ok := a.(*Array); ok {
+			if y, ok := b.(*Array); ok {
+				out := make([]Value, 0, len(x.A)+len(y.A))
+				return &Array{A: append(append(out, x.A...), y.A...)}
+			}
+		}
+	}
 	_, sa := a.(string)
 	_, sb := b.(string)
 	_, ba := a.(*big.Int)

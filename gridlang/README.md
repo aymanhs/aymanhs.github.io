@@ -565,7 +565,9 @@ for fruit, score in scores {
 
 Use `remove(map, key)` to delete a key. It returns `true` if the key existed,
 even if its value was `null`, and `false` otherwise. A removed key reinserted
-later goes to the end.
+later goes to the end. `m.remove(key)` does the same (a real key named `remove` wins).
+Indexing or reading a member of `null`, a number or a boolean is an error
+(`Cannot index object`), unlike a missing map key, which reads as `null`.
 
 Avoid adding or removing keys while iterating: the browser VM snapshots the
 keys at the start of the loop.
@@ -1169,7 +1171,7 @@ route = search.walk([1], nbrs, func(s) { return [s] }, func(acc, a, b) { return 
 tooFar = search.best([1], nbrs, 0, func(acc, a, b) { n = acc + w[b]; return n > 50 ? null : n })
 ```
 
-Remember `+` on arrays is not concatenation: use `acc.concat([b])`. State that must
+`+` on two arrays concatenates them (same as `acc.concat([b])`). State that must
 influence what is allowed (keys held, heading...) belongs in the *state*
 (`[x, y, keys]`, compared by contents), not in the accumulator.
 
@@ -1230,7 +1232,7 @@ remove(value)                         # Remove first occurrence of value (mutate
 removeAt(index)                       # Remove element at index (mutates). Returns removed value.
 clear()                               # Remove all elements
 slice(start, end)                     # Extract subarray from start to end (returns new array)
-concat(other)                         # Combine two arrays (returns new array)
+concat(other)                         # Combine two arrays (returns new array); `a + b` does the same
 merge(other)                          # Alias for concat (returns new array)
 diff(other)                           # Set difference (this - other). Returns new array
 intersect(other)                      # Set intersection. Returns new unique array

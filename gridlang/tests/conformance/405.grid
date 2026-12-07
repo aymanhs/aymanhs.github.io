@@ -1,0 +1,6 @@
+m = {a: 1}
+print(m["a"], m["missing"])
+x = m["missing"]
+print("before")
+print(x["a"])
+print("not reached")

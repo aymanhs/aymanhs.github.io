@@ -225,7 +225,11 @@ func (in *Interp) pushFrame(f *Func, args []slot, base int) {
 	in.depth++
 	if in.depth > maxDepth {
 		in.depth = 0
-		throwf("Maximum call stack size exceeded")
+		name := f.Proto.name
+		if name == "" {
+			name = "<anonymous>"
+		}
+		throwf("Maximum call stack size exceeded (depth %d, in %s)", maxDepth, name)
 	}
 	p := f.Proto
 	var sc *Scope
@@ -283,6 +287,10 @@ func (in *Interp) indexSet(obj, idx, val Value, p P) {
 		}
 	case *Map:
 		o.Set(idx, val)
+	default:
+		if t := primitiveKind(obj); t != "" {
+			throwAt(p.Line, p.Col, "RuntimeError", "Cannot index assign %s", t)
+		}
 	}
 }
 
@@ -307,6 +315,10 @@ func (in *Interp) memberSet(obj Value, prop string, val Value, p P) {
 			o.ColorMap = val.(*Map)
 		default:
 			throwAt(p.Line, p.Col, "AttributeError", "Cannot assign to Grid.%s", prop)
+		}
+	default:
+		if t := primitiveKind(obj); t != "" {
+			throwAt(p.Line, p.Col, "RuntimeError", "Cannot set member '%s' of %s", prop, t)
 		}
 	}
 }
@@ -477,7 +489,26 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 	if m, ok := collectionMember(obj, jsString(idx)); ok {
 		return m
 	}
+	if t := primitiveKind(obj); t != "" {
+		throwf("Cannot index %s", t)
+	}
 	return nil
+}
+
+// primitiveKind returns the JS typeof of values that have no members or
+// indexes (null, booleans, numbers, BigInts), or "" for everything else.
+func primitiveKind(v Value) string {
+	switch v.(type) {
+	case nil:
+		return "object"
+	case bool:
+		return "boolean"
+	case float64:
+		return "number"
+	case *big.Int:
+		return "bigint"
+	}
+	return ""
 }
 
 func (in *Interp) memberGet(obj Value, prop string) Value {
@@ -485,6 +516,14 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 	case *Point:
 		return o.member(prop)
 	case *Map:
+		if prop == "remove" && !o.Has(prop) { // m.remove(k); a real key named "remove" wins
+			return method("remove", func(in *Interp, a []Value) Value {
+				if len(a) != 1 {
+					throwf("remove(key) requires exactly one key")
+				}
+				return o.Delete(a[0])
+			})
+		}
 		return nullIfUndef(o.Get(in, prop))
 	case *Regex:
 		return o.member(prop)
@@ -516,6 +555,9 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 	}
 	if m, ok := collectionMember(obj, prop); ok {
 		return m
+	}
+	if t := primitiveKind(obj); t != "" {
+		throwf("Cannot access member '%s' of %s", prop, t)
 	}
 	return nil
 }

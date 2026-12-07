@@ -1,0 +1,4 @@
+m = {}
+print("before")
+m.foo(1)
+print("not reached")

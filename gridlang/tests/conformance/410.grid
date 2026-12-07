@@ -1,0 +1,9 @@
+a = [1, 2]
+b = a + [3]
+b.push(4)
+print(a, b)
+a += [9]
+print(a)
+print([] + [], [[1]] + [[2]])
+print([1] + 2, "s" + [1])
+print(a.concat([5]))

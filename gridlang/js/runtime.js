@@ -296,7 +296,7 @@ function arithmetic(op, a, b) {
         [a, b] = bigintOperands(a, b);
     }
     switch (op) {
-        case '+': return a + b;
+        case '+': return (Array.isArray(a) && Array.isArray(b)) ? a.concat(b) : a + b; // array + array concatenates
         case '-': return a - b;
         case '*': return a * b;
         case '/': return a / b;

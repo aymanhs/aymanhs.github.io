@@ -1,0 +1,160 @@
+known = {}
+unknown = {}
+rels = []
+func pair(s) {
+    q = s.split(",")
+    return [int(q[0]), int(q[1])]
+}
+for line in input_lines() {
+    if len(line) == 0 { continue }
+    w = line.split(" ")
+    name = w[0]
+    if w[2] == "at" {
+        known[name] = pair(w[3])
+        continue
+    }
+    if name not in unknown { unknown[name] = [] }
+    if w[2] == "between" {
+        unknown[name].push({"kind": "mid", "a": w[3], "b": w[5]})
+        rels.push({"kind": "mid", "s": name, "a": w[3], "b": w[5]})
+    } else {
+        unknown[name].push({"kind": "off", "d": pair(w[2]), "from": w[4]})
+        rels.push({"kind": "off", "s": name, "d": pair(w[2]), "from": w[4]})
+    }
+}
+
+func solve(defs) {
+    for d in defs {
+        if d["kind"] == "off" {
+            if d["from"] in known {
+                f = known[d["from"]]
+                return [f[0] + d["d"][0], f[1] + d["d"][1]]
+            }
+        } else if d["a"] in known and d["b"] in known {
+            a = known[d["a"]]
+            b = known[d["b"]]
+            return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        }
+    }
+    return null
+}
+
+while "X" not in known {
+    progress = false
+    for name in keys(unknown) {
+        if name in known {
+            remove(unknown, name)
+            progress = true
+            continue
+        }
+        pos = solve(unknown[name])
+        if pos != null {
+            known[name] = pos
+            remove(unknown, name)
+            progress = true
+        }
+    }
+    # backwards: subject known, one of the others unknown
+    for r in rels {
+        sp = known[r["s"]]
+        if sp == null { continue }
+        if r["kind"] == "off" {
+            if r["from"] not in known {
+                known[r["from"]] = [sp[0] - r["d"][0], sp[1] - r["d"][1]]
+                progress = true
+            }
+        } else if r["a"] in known and r["b"] not in known {
+            a = known[r["a"]]
+            known[r["b"]] = [2 * sp[0] - a[0], 2 * sp[1] - a[1]]
+            progress = true
+        } else if r["b"] in known and r["a"] not in known {
+            b = known[r["b"]]
+            known[r["a"]] = [2 * sp[0] - b[0], 2 * sp[1] - b[1]]
+            progress = true
+        }
+    }
+    if not progress { break }
+}
+
+if "X" in known {
+    print(known["X"])
+} else {
+    # stuck on propagation: solve the rest as a linear system (x and y share the matrix)
+    names = []
+    col = {}
+    func addname(k) {
+        if k not in known and k not in col {
+            col[k] = len(names)
+            names.push(k)
+        }
+    }
+    for r in rels {
+        addname(r["s"])
+        if r["kind"] == "off" { addname(r["from"]) } else {
+            addname(r["a"])
+            addname(r["b"])
+        }
+    }
+    n = len(names)
+    rows = []
+    for r in rels {
+        row = []
+        for i in range(n + 2) { row.push(0) }
+        func term(k, c) {
+            if k in known {
+                row[n] = row[n] - c * known[k][0]
+                row[n + 1] = row[n + 1] - c * known[k][1]
+            } else {
+                row[col[k]] = row[col[k]] + c
+            }
+        }
+        if r["kind"] == "off" {
+            term(r["s"], 1)
+            term(r["from"], -1)
+            row[n] = row[n] + r["d"][0]
+            row[n + 1] = row[n + 1] + r["d"][1]
+        } else {
+            term(r["s"], 2)
+            term(r["a"], -1)
+            term(r["b"], -1)
+        }
+        if any(row.slice(0, n), func(v) { return v != 0 }) { rows.push(row) }
+    }
+    m = len(rows)
+    print("unknowns", n, "equations", m)
+
+    # Gauss-Jordan with partial pivoting
+    pivrow = {}
+    r0 = 0
+    for c in range(n) {
+        best = r0
+        bv = 0
+        for i in range(r0, m) {
+            if abs(rows[i][c]) > bv { bv = abs(rows[i][c])  best = i }
+        }
+        if bv < 0.000000001 { continue }
+        tmp = rows[r0]
+        rows[r0] = rows[best]
+        rows[best] = tmp
+        pv = rows[r0][c]
+        pr = rows[r0]
+        for j in range(c, n + 2) { pr[j] = pr[j] / pv }
+        for i in range(m) {
+            if i == r0 { continue }
+            f = rows[i][c]
+            if abs(f) < 0.000000001 { continue }
+            ri = rows[i]
+            for j in range(c, n + 2) { ri[j] = ri[j] - f * pr[j] }
+        }
+        pivrow[c] = r0
+        r0 += 1
+        if r0 >= m { break }
+    }
+    cx = col["X"]
+    assert(cx in pivrow, "X has no pivot (underdetermined)")
+    rx = rows[pivrow[cx]]
+    for j in range(n) {
+        if j != cx { assert(abs(rx[j]) < 0.000000001, "X depends on a free variable: " + names[j]) }
+    }
+    print([round(rx[n]), round(rx[n + 1])], "raw", rx[n], rx[n + 1])
+}

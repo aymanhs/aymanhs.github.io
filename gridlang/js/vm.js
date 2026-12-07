@@ -1381,7 +1381,9 @@ class VM {
                     } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(member));
                     } else if (obj instanceof Map) {
-                        { const v = obj.get(member); stack.push(v === undefined ? null : v); }
+                        if (member === 'remove' && !obj.has(member)) { // m.remove(k); a real key named "remove" wins
+                            stack.push((...args) => removeMapKey(obj, args));
+                        } else { const v = obj.get(member); stack.push(v === undefined ? null : v); }
                     } else if (Array.isArray(obj)) {
                         // Array methods/properties
                         // Special case: arr.remove(val) removes by VALUE (different from global remove function)

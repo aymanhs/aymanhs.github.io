@@ -559,6 +559,8 @@ func (c *compiler) expr(n Node) {
 		name := int32(-1)
 		if id, ok := e.Fn.(*Ident); ok {
 			name = c.konst(id.Name)
+		} else if m, ok := e.Fn.(*Member); ok {
+			name = c.konst("." + m.Prop) // for the "member 'x' is not a function" error
 		}
 		c.emit(opCall, int32(len(e.Args)), name, e.P)
 	case *Index:
