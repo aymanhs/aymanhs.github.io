@@ -147,7 +147,8 @@ class Lexer {
                 num += c;
                 this.advance();
             } else if (c === '.') {
-                if (hasDot) break;
+                const nx = this.input[this.pos + 1];
+                if (hasDot || nx === undefined || nx < '0' || nx > '9') break;
                 hasDot = true;
                 num += c;
                 this.advance();

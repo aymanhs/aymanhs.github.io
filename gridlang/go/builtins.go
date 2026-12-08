@@ -20,7 +20,7 @@ var methodNames = map[string]bool{}
 func init() {
 	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
 		upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-		words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`) {
+		words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
 		methodNames[n] = true
 	}
 }
@@ -224,34 +224,6 @@ func (in *Interp) setupBuiltins() {
 	m1("cos", math.Cos)
 	m1("tan", math.Tan)
 	d("random", func(in *Interp, a []Value) Value { return rand.Float64() })
-	d("clamp", func(in *Interp, a []Value) Value {
-		v, lo, hi := arg(a, 0), arg(a, 1), arg(a, 2)
-		if !isNum(v) || !isNum(lo) || !isNum(hi) {
-			return 0.0
-		}
-		return math.Min(math.Max(v.(float64), lo.(float64)), hi.(float64))
-	})
-	d("lerp", func(in *Interp, a []Value) Value {
-		s, e, t := arg(a, 0), arg(a, 1), arg(a, 2)
-		if !isNum(s) || !isNum(e) || !isNum(t) {
-			return 0.0
-		}
-		return s.(float64) + (e.(float64)-s.(float64))*t.(float64)
-	})
-	d("sign", func(in *Interp, a []Value) Value {
-		f, ok := arg(a, 0).(float64)
-		if !ok || f == 0 || math.IsNaN(f) {
-			if ok {
-				return f
-			}
-			return 0.0
-		}
-		if f > 0 {
-			return 1.0
-		}
-		return -1.0
-	})
-
 	// containers
 	d("keys", func(in *Interp, a []Value) Value {
 		if m, ok := arg(a, 0).(*Map); ok {

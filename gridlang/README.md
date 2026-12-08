@@ -1299,7 +1299,10 @@ x.floor()  x.ceil()  x.round()
 x.sin()  x.cos()  x.tan()             # radians
 x.clamp(lo, hi)  x.lerp(end, t)
 x.divmod(d)  x.toBase(b)              # [quotient, remainder] (floored) / string in base 2-36
-(-3).abs()                            # literals need parentheses
+x.mod(d)                              # floored modulo: (-1).mod(5) == 4 (% keeps the dividend's sign)
+x.gcd(y)  x.lcm(y)  x.digits()        # integers/BigInts; digits -> [1, 2, 3] of |x|, most significant first
+x.min(y)  x.max(y)                    # same as min(x, y)
+7.abs()  (-3).abs()                   # a literal needs parens only when negative: -3.abs() is -(3.abs())
 ```
 
 ### String Examples

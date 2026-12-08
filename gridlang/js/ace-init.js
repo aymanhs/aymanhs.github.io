@@ -383,6 +383,10 @@ function addGridLangCompleters() {
                 { name: 'reversed', value: 'reversed', score: 100, meta: 'method' },
                 { name: 'sorted', value: 'sorted', score: 100, meta: 'method' },
                 { name: 'toBase', value: 'toBase', score: 100, meta: 'method' },
+                { name: 'mod', value: 'mod', score: 100, meta: 'method' },
+                { name: 'gcd', value: 'gcd', score: 100, meta: 'method' },
+                { name: 'lcm', value: 'lcm', score: 100, meta: 'method' },
+                { name: 'digits', value: 'digits', score: 100, meta: 'method' },
                 { name: 'fromCharCode', value: 'fromCharCode', score: 100, meta: 'method' },
                 { name: 'get_animation_frames', value: 'get_animation_frames', score: 100, meta: 'animation' }
             ];

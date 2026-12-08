@@ -1791,6 +1791,16 @@ runner.test('Runtime: lerp() function', () => {
     assertArrayEqual(result.output, ['5', '12.5']);
 });
 
+runner.test('Runtime: clamp/lerp/sign accept BigInts and reject non-numbers', () => {
+    const ok = evaluate('print((10L).clamp(0, 5), (-5).clamp(0L, 10L), (0L).lerp(10, 0.5), (-5L).sign())');
+    assertArrayEqual(ok.output, ['5 0 5 -1']);
+    for (const src of ['print("a".clamp(0, 1))', 'print(1.lerp("x", 0.5))']) {
+        let threw = false;
+        try { evaluate(src); } catch (e) { threw = /requires numbers/.test(e.message); }
+        assert(threw, `expected 'requires numbers' error: ${src}`);
+    }
+});
+
 runner.test('Runtime: sign() function', () => {
     const result = evaluate('print((50).sign())\nprint((-50).sign())\nprint((0).sign())');
     assertArrayEqual(result.output, ['1', '-1', '0']);

@@ -1,0 +1,6 @@
+print((10L).clamp(0, 5), (-5).clamp(0L, 10L), (7L).clamp(0, 100L), 3.clamp(0, 5), 2.5.clamp(0, 2))
+print(100000000000000000000L.clamp(0, 5), (-100000000000000000000L).clamp(0L, 5L))
+print((0L).lerp(10, 0.5), 10.lerp(20L, 0.25), 0.lerp(10L, 1))
+print((5L).sign(), (-5L).sign(), (0L).sign(), (-2.5).sign())
+print("before")
+print("a".clamp(0, 1))

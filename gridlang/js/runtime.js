@@ -339,6 +339,12 @@ function seqOf(name, coll) {
 
 function truthyValue(v) { return !(v === false || v === null || v === undefined || v === 0 || v === '' || Number.isNaN(v)); }
 
+function requireNumbers(name, ...values) {
+    for (const v of values) {
+        if (typeof v !== 'number' && typeof v !== 'bigint') throw new Error(`${name}() requires numbers`);
+    }
+}
+
 const numericBuiltins = {
     bigint: toBigInt,
     abs: value => typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value),
@@ -351,6 +357,18 @@ const numericBuiltins = {
         }
         return values.reduce((total, value) => arithmetic('+', total, value), 0);
     },
+    clamp: (v, lo, hi) => {
+        requireNumbers('clamp', v, lo, hi);
+        return numericMinMax([numericMinMax([v, lo], false), hi], true);
+    },
+    lerp: (start, end, t) => {
+        requireNumbers('lerp', start, end, t);
+        return Number(start) + (Number(end) - Number(start)) * Number(t);
+    },
+    sign: n => {
+        requireNumbers('sign', n);
+        return Math.sign(Number(n));
+    },
     divmod: (a, b) => {
         if (typeof a === 'bigint' || typeof b === 'bigint') {
             const [x, y] = bigintOperands(a, b);
@@ -360,6 +378,21 @@ const numericBuiltins = {
         }
         const q = Math.floor(a / b);
         return [q, a - q * b];
+    },
+    mod: (a, b) => numericBuiltins.divmod(a, b)[1],
+    gcd: (a, b) => {
+        const [x, y] = integerArgs('gcd', [a, b]);
+        return integerResult(gcdBigInt(x, y), [a, b]);
+    },
+    lcm: (a, b) => {
+        const [x, y] = integerArgs('lcm', [a, b]);
+        const g = gcdBigInt(x, y);
+        const r = g === 0n ? 0n : (x / g) * y;
+        return integerResult(r < 0n ? -r : r, [a, b]);
+    },
+    digits: n => {
+        const [x] = integerArgs('digits', [n]);
+        return (x < 0n ? -x : x).toString().split('').map(Number);
     },
     toBase: (n, base) => {
         if (!(base >= 2 && base <= 36)) throw new Error('toBase() base must be between 2 and 36');

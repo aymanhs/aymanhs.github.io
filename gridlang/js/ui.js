@@ -266,6 +266,7 @@ const builtinFunctions = {
         { name: "a.sum(), a.any(pred), a.all(pred)", desc: "Sum of an array or set; truthiness tests with an optional predicate." },
         { name: "n.abs(), n.sqrt(), n.pow(y), n.floor(), n.ceil(), n.round()", desc: "Number methods." },
         { name: "n.sin(), n.cos(), n.tan(), n.sign(), n.clamp(lo, hi), n.lerp(end, t)", desc: "More number methods (radians for trig)." },
+        { name: "n.mod(d), n.gcd(y), n.lcm(y), n.digits()", desc: "Floored modulo; gcd/lcm of integers; decimal digits of |n|." },
         { name: "n.divmod(d), n.toBase(b)", desc: "Floored [quotient, remainder]; integer to string in base 2-36 (int(s, base) parses back)." },
     ],
     "String Functions": [

@@ -29,7 +29,7 @@ for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterm
 Receiver-first builtins are no longer globals: they live in `Interp.methods` (names listed in `methodNames`, builtins.go) and are reached
 as `x.name(...)` on strings, arrays, numbers, BigInts, Maps (a real key of that name wins) and collections (`Interp.ufcs`; own members first for collections).
 Methods: `len keys values count merge diff intersect union substr substring slice split join upper lower trim replace startsWith endsWith contains
-indexOf charAt charCode repeat reversed sorted sum any all words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`.
+indexOf charAt charCode repeat reversed sorted sum any all words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.
 Still global: `print debug assert range min max bigint int float str bool fromCharCode`, constructors, I/O, drawing/3D/animation, time, `reach`, `zip`, `math`, `search`.
 Editor hints (js/ui.js help, js/ace-init.js, js/gridlang-ace-mode.js) list the method names too. Naming: camelCase methods; `-ed` (`sorted`, `reversed`) return a copy, the bare verb mutates in place and returns null (`push`, `sort`, `reverse`, `insert`, `clear`).
 `pop`/`removeAt` return the removed element, `remove(v)` (array) / `m.remove(k)` / `set.remove(v)` return whether something was removed.

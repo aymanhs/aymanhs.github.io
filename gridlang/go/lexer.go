@@ -166,7 +166,7 @@ func (l *Lexer) readNumber() Value {
 		if isDigit(c) {
 			l.adv()
 		} else if c == '.' {
-			if hasDot {
+			if hasDot || l.pos+1 >= len(l.in) || !isDigit(l.in[l.pos+1]) {
 				break
 			}
 			hasDot = true

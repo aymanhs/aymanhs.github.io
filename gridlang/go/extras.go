@@ -62,6 +62,70 @@ func (in *Interp) installExtras() {
 		q := math.Floor(fx / fy)
 		return newArr([]Value{q, fx - q*fy})
 	})
+	requireNums := func(name string, vals ...Value) {
+		for _, v := range vals {
+			switch v.(type) {
+			case float64, *big.Int:
+			default:
+				throwf("%s() requires numbers", name)
+			}
+		}
+	}
+	bigToF := func(v Value) float64 {
+		if b, ok := v.(*big.Int); ok {
+			f, _ := new(big.Float).SetInt(b).Float64()
+			return f
+		}
+		return v.(float64)
+	}
+	d("clamp", func(in *Interp, a []Value) Value {
+		requireNums("clamp", arg(a, 0), arg(a, 1), arg(a, 2))
+		return minMax([]Value{minMax([]Value{a[0], a[1]}, false), a[2]}, true)
+	})
+	d("lerp", func(in *Interp, a []Value) Value {
+		requireNums("lerp", arg(a, 0), arg(a, 1), arg(a, 2))
+		s, e, t := bigToF(a[0]), bigToF(a[1]), bigToF(a[2])
+		return s + (e-s)*t
+	})
+	d("sign", func(in *Interp, a []Value) Value {
+		requireNums("sign", arg(a, 0))
+		f := bigToF(a[0])
+		if f == 0 || math.IsNaN(f) {
+			return f
+		}
+		return math.Copysign(1, f)
+	})
+	d("mod", func(in *Interp, a []Value) Value {
+		x, y := arg(a, 0), arg(a, 1)
+		if bx, ok := x.(*big.Int); ok {
+			return new(big.Int).Mod(bx, bigOperand(y))
+		}
+		fx, fy := toNum(x), toNum(y)
+		return fx - math.Floor(fx/fy)*fy
+	})
+	d("gcd", func(in *Interp, a []Value) Value {
+		x := integerArgs("gcd", arg(a, 0), arg(a, 1))
+		return integerResult(new(big.Int).GCD(nil, nil, new(big.Int).Abs(x[0]), new(big.Int).Abs(x[1])), a[0], a[1])
+	})
+	d("lcm", func(in *Interp, a []Value) Value {
+		x := integerArgs("lcm", arg(a, 0), arg(a, 1))
+		g := new(big.Int).GCD(nil, nil, new(big.Int).Abs(x[0]), new(big.Int).Abs(x[1]))
+		r := new(big.Int)
+		if g.Sign() != 0 {
+			r.Div(x[0], g)
+			r.Mul(r, x[1])
+		}
+		return integerResult(r.Abs(r), a[0], a[1])
+	})
+	d("digits", func(in *Interp, a []Value) Value {
+		x := integerArgs("digits", arg(a, 0))
+		s := new(big.Int).Abs(x[0]).String()
+		out := make([]Value, len(s))
+		for i := range s {
+			out[i] = float64(s[i] - '0')
+		}
+		return newArr(out)
+	})
 	d("toBase", func(in *Interp, a []Value) Value {
 		base := int(toNum(arg(a, 1)))
 		if base < 2 || base > 36 {

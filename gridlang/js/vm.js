@@ -113,7 +113,7 @@ class ChainedMap extends Map {
 // Receiver-first builtins: callable only as x.name(...), never as globals.
 const METHOD_NAMES = `len keys values count merge diff intersect union substr substring slice split join
     upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-    words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`.split(/\s+/);
+    words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.split(/\s+/);
 
 class VM {
     constructor(canvas, canvas3d, consoleElement, renderer3d, inputData, canvasContainer, inputsMap = null) {
@@ -224,21 +224,6 @@ class VM {
         this.globals.set('cos', Math.cos);
         this.globals.set('tan', Math.tan);
         this.globals.set('random', () => Math.random());
-
-        this.globals.set('clamp', (val, min, max) => {
-            if (typeof val !== 'number' || typeof min !== 'number' || typeof max !== 'number') return 0;
-            return Math.min(Math.max(val, min), max);
-        });
-
-        this.globals.set('lerp', (start, end, t) => {
-            if (typeof start !== 'number' || typeof end !== 'number' || typeof t !== 'number') return 0;
-            return start + (end - start) * t;
-        });
-
-        this.globals.set('sign', (num) => {
-            if (typeof num !== 'number') return 0;
-            return Math.sign(num);
-        });
 
         // Abstract Data Type functions
         this.globals.set('keys', (obj) => {
