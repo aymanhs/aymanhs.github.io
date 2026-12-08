@@ -31,5 +31,3 @@ func resolve(name) {
     return l["pos"]
 }
 print(resolve("SHOVEL"))
-
-print(resolve("X"))

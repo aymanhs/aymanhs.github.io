@@ -18,6 +18,7 @@ class GridLangCLI {
         this.inputLines = [];
         this.inputIndex = 0;
         this.inputFile = null;
+        this.inputData = ''; // feeds input_string()/input_lines()/input_grid()
     }
 
     async run(scriptPath, inputPath = null) {
@@ -34,7 +35,8 @@ class GridLangCLI {
                 console.error(`Error: Input file not found: ${inputPath}`);
                 process.exit(1);
             }
-            this.inputLines = fs.readFileSync(inputPath, 'utf8').split('\n');
+            this.inputData = fs.readFileSync(inputPath, 'utf8');
+            this.inputLines = this.inputData.split('\n');
         }
 
         // Create interpreter with CLI overrides
@@ -44,7 +46,7 @@ class GridLangCLI {
             scrollTop: 0,
             scrollHeight: 0
         };
-        const interpreter = new VM(null, null, mockConsole, null, '', null, {});
+        const interpreter = new VM(null, null, mockConsole, null, this.inputData, null, {});
         this.setupCLIEnvironment(interpreter);
 
         try {
