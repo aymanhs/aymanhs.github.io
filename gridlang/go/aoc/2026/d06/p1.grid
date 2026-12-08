@@ -1,7 +1,7 @@
 # step 1: adjacency map -> corners -> edges
 adj = {}
 for line in input_lines() {
-    if len(line) == 0 { continue }
+    if line.len() == 0 { continue }
     p = line.split("-")
     a = int(p[0])
     for bs in p[1].split(",") {
@@ -13,7 +13,7 @@ for line in input_lines() {
     }
 }
 
-corners = keys(adj).filter(func(k) { return len(adj[k]) == 2 })
+corners = adj.keys().filter(func(k) { return adj[k].len() == 2 })
 
 # diagonal walk from a corner
 cur = corners[0]
@@ -30,8 +30,8 @@ while true {
     cur = common[0]
     visited[cur] = true
     diag.push(cur)
-    if len(adj[cur]) == 2 { break }
+    if adj[cur].len() == 2 { break }
 }
-mid = diag[divmod(len(diag), 2)[0]]
-n = len(diag)
+mid = diag[diag.len().divmod(2)[0]]
+n = diag.len()
 print(f"center {mid} (diag {n})")

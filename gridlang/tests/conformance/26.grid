@@ -15,17 +15,17 @@
             neighborZ = neighbors[0].z
             neighborText = str(neighbors[0])
             m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
-            size = len(m)
+            size = m.len()
             lookup = m[Point(2, 3, 4)]
-            removed = remove(m, zero)
+            removed = m.remove(zero)
             stillHigh = high in m
             absentFlat = not (flat in m)
             defaults = Map([], 0)
             defaults[flat] += 1
             defaultValue = defaults[zero]
-            defaultSize = len(defaults)
+            defaultSize = defaults.len()
             values = Set([flat, zero, high])
-            setSize = len(values)
+            setSize = values.len()
             counter = Counter()
             counter.add(flat)
             counter.add(zero)

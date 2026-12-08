@@ -1,4 +1,4 @@
-print(reverse("hello"))
+print("hello".reversed())
 arr = [1,2,3]
-print(reverse(arr)[0])
+print(arr.reversed()[0])
 print("@arr", arr)

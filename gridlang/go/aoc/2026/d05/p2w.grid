@@ -1,9 +1,9 @@
 func press(v, b) {
     s = str(v)
-    if b == "oct" { return int(to_base(v, 8)) }
+    if b == "oct" { return int(v.toBase(8)) }
     if b == "bksp" { return int(s[:-1]) }
-    if b.starts_with("*") { return v * int(b[1:]) }
-    if b.starts_with("/") { return divmod(v, int(b[1:]))[0] }
+    if b.startsWith("*") { return v * int(b[1:]) }
+    if b.startsWith("/") { return v.divmod(int(b[1:]))[0] }
     if "->" in b {
         p = b.split("->")
         return int(s.replace(p[0], p[1]))
@@ -11,10 +11,10 @@ func press(v, b) {
     return v == 0 ? int(b) : int(s + b)
 }
 
-btns = words(input_string()).map(func(t) { return t[1:-1] })
+btns = input_string().words().map(func(t) { return t[1:-1] })
 
 # the 9999 cap becomes a prune in step()
 seen = search.walk([0], func(v) {
     return btns.map(func(b) { return press(v, b) })
 }, 0, func(acc, from, to) { return to > 9999 ? null : acc + 1 })
-print(sum(keys(seen)))
+print(seen.keys().sum())

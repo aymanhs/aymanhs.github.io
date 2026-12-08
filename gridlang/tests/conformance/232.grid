@@ -1,5 +1,5 @@
 arr = [{age: 30}, {age: 20}, {age: 25}]
-sorted = arr.sort(func(a, b) { return a.age - b.age })
+sorted = arr.sorted(func(a, b) { return a.age - b.age })
 print(sorted[0].age)
 print(sorted[2].age)
 print("@arr", arr)

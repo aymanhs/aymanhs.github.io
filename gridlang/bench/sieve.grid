@@ -1,7 +1,7 @@
 # Array indexing and assignment: sieve of Eratosthenes.
 n = 600000
 flags = []
-for i in range(n + 1) { flags.append(true) }
+for i in range(n + 1) { flags.push(true) }
 flags[0] = false
 flags[1] = false
 i = 2

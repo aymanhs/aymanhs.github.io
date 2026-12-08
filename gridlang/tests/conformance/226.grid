@@ -1,4 +1,4 @@
 arr = [1, 2, 3]
 arr.clear()
-print(len(arr))
+print(arr.len())
 print("@arr", arr)

@@ -22,7 +22,7 @@ print(g(1), g(7))
 print(h(7), h(5), h(9))
 print(nested(5), nested(99))
 print([1, 2, 3, 4].map(f))
-print(len([1, 2, 3].map(g)), [0, 1, 2].filter(func(x) { return g(x) == 1 }))
+print([1, 2, 3].map(g).len(), [0, 1, 2].filter(func(x) { return g(x) == 1 }))
 print(f(1) + f(2) + f(3), g(2) * 10, [f(3), g(0), h(6)])
 x = [f(1), nested(4)]
 print(x)

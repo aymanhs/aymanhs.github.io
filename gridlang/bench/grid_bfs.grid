@@ -5,9 +5,9 @@ for y in range(size) {
     row = []
     for x in range(size) {
         wall = (x * 7 + y * 13) % 11 == 0 and not (x == 0 and y == 0)
-        row.append(wall ? "#" : ".")
+        row.push(wall ? "#" : ".")
     }
-    rows.append(row)
+    rows.push(row)
 }
 grid = Grid(rows)
 dist = {}

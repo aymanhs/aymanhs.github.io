@@ -45,7 +45,7 @@ lines = data.split("\n")
 
 total = 0
 for line in lines {
-    if len(line) > 0 {
+    if line.len() > 0 {
         num = int(line)
         total = total + num
     }

@@ -1,6 +1,5 @@
-
     arr = [1, 2, 3]
-    val = remove(arr)
+    val = arr.pop()
     
 print("@arr", arr)
 print("@val", val)

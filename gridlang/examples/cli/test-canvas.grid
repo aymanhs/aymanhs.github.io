@@ -1,5 +1,5 @@
 print("Testing canvas functions...")
-clear()
-color(255, 0, 0)
-rect(10, 10, 50, 50)
+clear_canvas()
+set_pixel(5, 5, "red")
+draw_rect(10, 10, 50, 50, "red")
 print("If you see warnings above, that's expected!")

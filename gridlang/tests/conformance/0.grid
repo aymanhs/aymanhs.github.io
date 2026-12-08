@@ -6,8 +6,8 @@
             quotient = -5L / 2
             remainder = -5L % 2
             power = 2L ** 64
-            powerFn = pow(2, 10L)
-            absolute = abs(-5L)
+            powerFn = (2).pow(10L)
+            absolute = (-5L).abs()
             smallest = min(3L, 2, 4L)
             largest = max(3L, 2, 4L)
             zeroFalse = not 0L
@@ -19,7 +19,7 @@
             lines = input_lines(bigint)
             sequence = range(1L, 5, 2)
             descending = range(3L, 0, -1)
-            sorted = sort([3L, 1L, 2L], func(left, right) { return left - right })
+            sorted = [3L, 1L, 2L].sorted(func(left, right) { return left - right })
         
 print("@a", a)
 print("@sum", sum)

@@ -1,18 +1,18 @@
 # range() loops (fast path and fallbacks) and call-frame recycling.
 out = []
-for i in range(4) { out.append(i) }
-for i in range(2, 5) { out.append(i) }
-for i in range(10, 0, -3) { out.append(i) }
-for i in range(0, 1, 0.25) { out.append(i) }
-for i in range(3, 3) { out.append(99) }
-for i, v in range(5, 8) { out.append(i * 100 + v) }
+for i in range(4) { out.push(i) }
+for i in range(2, 5) { out.push(i) }
+for i in range(10, 0, -3) { out.push(i) }
+for i in range(0, 1, 0.25) { out.push(i) }
+for i in range(3, 3) { out.push(99) }
+for i, v in range(5, 8) { out.push(i * 100 + v) }
 for i in range(3) { i = i * 10
-    out.append(i) }
-for i in range(3L, 6L) { out.append(str(i)) }
+    out.push(i) }
+for i in range(3L, 6L) { out.push(str(i)) }
 print(out)
 n = 3
-for i in range(n) { for j in range(i) { out.append([i, j]) } }
-print(len(out), out[len(out) - 1])
+for i in range(n) { for j in range(i) { out.push([i, j]) } }
+print(out.len(), out[out.len() - 1])
 func mk(k) { return func() { k += 1
     return k } }
 a = mk(10)

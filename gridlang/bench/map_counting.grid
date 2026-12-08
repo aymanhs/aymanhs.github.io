@@ -14,4 +14,4 @@ for i in range(60000) {
     seen.add((i * i) % 7919)
 }
 best = c.mostCommon(1)
-print(len(counts), counts["k0"], c.size(), best[0][1], seen.size())
+print(counts.len(), counts["k0"], c.size(), best[0][1], seen.size())

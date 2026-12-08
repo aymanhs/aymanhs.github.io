@@ -8,7 +8,7 @@ m[["abc"]] = 5
 m[[""]] = 6
 m[["", ""]] = 7
 m[[]] = 8
-print(len(m), m[["a,b"]], m[["a", "b"]], m[["ab", "c"]], m[["a", "bc"]], m[["abc"]], m[[""]], m[["", ""]], m[[]])
+print(m.len(), m[["a,b"]], m[["a", "b"]], m[["ab", "c"]], m[["a", "bc"]], m[["abc"]], m[[""]], m[["", ""]], m[[]])
 print(["a;b"] in m, ["s1:a"] in m, ["1:a"] in m)
 # string vs number vs bool vs null never collide
 t = {}
@@ -19,7 +19,7 @@ t[[null]] = "null"
 t[[false]] = "false"
 t[[0]] = "zero"
 t[[""]] = "emptystr"
-print(len(t), t[["1"]], t[[1]], t[[true]], t[[null]], t[[false]], t[[0]], t[[""]])
+print(t.len(), t[["1"]], t[[1]], t[[true]], t[[null]], t[[false]], t[[0]], t[[""]])
 print(["0"] in t, [2] in t)
 # nested arrays
 q = {}
@@ -31,28 +31,28 @@ q[[]] = "E"
 q[[[[1]]]] = "F"
 q[[[1]]] = "G"
 q[[1]] = "H"
-print(len(q), q[[[1, 2], [3]]], q[[[1], [2, 3]]], q[[[]]], q[[[], []]], q[[]], q[[[[1]]]], q[[[1]]], q[[1]])
+print(q.len(), q[[[1, 2], [3]]], q[[[1], [2, 3]]], q[[[]]], q[[[], []]], q[[]], q[[[[1]]]], q[[[1]]], q[[1]])
 print([[1, 2], [3]] in q, [[1, 2, 3]] in q, [[1], [2], [3]] in q)
 # mixed nesting with strings
 r = {}
 r[["a", ["b", "c"]]] = 1
 r[["a", ["b"], "c"]] = 2
 r[[["a", "b"], "c"]] = 3
-print(len(r), r[["a", ["b", "c"]]], r[["a", ["b"], "c"]], r[[["a", "b"], "c"]])
+print(r.len(), r[["a", ["b", "c"]]], r[["a", ["b"], "c"]], r[[["a", "b"], "c"]])
 # Points inside arrays, Points vs arrays
 pt = {}
 pt[[Point(1, 2), 5]] = "p"
 print(pt[[Point(1, 2), 5]], [Point(1, 2), 6] in pt, [Point(2, 1), 5] in pt)
 pt[Point(1, 2)] = "point"
 pt[[1, 2]] = "array"
-print(pt[Point(1, 2)], pt[[1, 2]], len(pt))
+print(pt[Point(1, 2)], pt[[1, 2]], pt.len())
 pt[[Point(1, 2, 3)]] = "p3"
 print(pt[[Point(1, 2, 3)]], [Point(1, 2, 4)] in pt)
 # the common use: state tuples
 seen = {}
 seen[[3, 4, "N"]] = true
 seen[[3, 4, "S"]] = true
-print([3, 4, "N"] in seen, [3, 4, "E"] in seen, len(seen))
+print([3, 4, "N"] in seen, [3, 4, "E"] in seen, seen.len())
 # floats
 f = {}
 f[[0.1 + 0.2]] = "sum"

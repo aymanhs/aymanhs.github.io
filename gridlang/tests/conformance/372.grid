@@ -2,30 +2,30 @@
 w = Map([[1, [[2, 7], [3, 9], [6, 14]]], [2, [[1, 7], [3, 10], [4, 15]]], [3, [[1, 9], [2, 10], [4, 11], [6, 2]]], [4, [[2, 15], [3, 11], [5, 6]]], [5, [[4, 6], [6, 9]]], [6, [[1, 14], [3, 2], [5, 9]]]])
 nx = func(s) { return w[s] }
 d = search.dijkstra([1], nx)
-print(keys(d))
-print(values(d))
+print(d.keys())
+print(d.values())
 print(d[5], d[6], d[4], 99 in d)
 # goal: predicate / state; map holds only settled states
-print(keys(search.dijkstra([1], nx, 5)))
-print(keys(search.dijkstra([1], nx, func(s) { return s == 3 })))
-print(values(search.dijkstra([1], nx, 2)))
-print(len(search.dijkstra([1], nx, 99)))
-print(keys(search.dijkstra([1], nx, 1)))
+print(search.dijkstra([1], nx, 5).keys())
+print(search.dijkstra([1], nx, func(s) { return s == 3 }).keys())
+print(search.dijkstra([1], nx, 2).values())
+print(search.dijkstra([1], nx, 99).len())
+print(search.dijkstra([1], nx, 1).keys())
 # multiple starts, duplicates, a Set of starts
-print(keys(search.dijkstra([1, 5], nx)), values(search.dijkstra([1, 5], nx)))
-print(values(search.dijkstra(Set([3, 3, 4]), nx)))
-print(values(search.dijkstra(4, nx)))
+print(search.dijkstra([1, 5], nx).keys(), search.dijkstra([1, 5], nx).values())
+print(search.dijkstra(Set([3, 3, 4]), nx).values())
+print(search.dijkstra(4, nx).values())
 # zero-cost edges and float costs
 z = Map([["a", [["b", 0], ["c", 0.5]]], ["b", [["c", 0.25]]], ["c", [["d", 1.5]]], ["d", []]])
-print(values(search.dijkstra(["a"], func(s) { return z[s] })))
-print(keys(search.dijkstra(["a"], func(s) { return z[s] })))
+print(search.dijkstra(["a"], func(s) { return z[s] }).values())
+print(search.dijkstra(["a"], func(s) { return z[s] }).keys())
 # ties settle in insertion order
 t = Map([[0, [[1, 1], [2, 1], [3, 1]]], [1, [[4, 1]]], [2, [[4, 1]]], [3, [[4, 1]]], [4, []]])
-print(keys(search.dijkstra([0], func(s) { return t[s] })))
+print(search.dijkstra([0], func(s) { return t[s] }).keys())
 # a cheaper route found later replaces a tentative cost
 r = Map([["s", [["a", 10], ["b", 1]]], ["b", [["a", 2]]], ["a", [["t", 1]]], ["t", []]])
 rd = search.dijkstra(["s"], func(s) { return r[s] })
-print(rd["a"], rd["t"], keys(rd))
+print(rd["a"], rd["t"], rd.keys())
 # array states with a heading and turn penalty
 turn = func(s) {
     x = s[0]
@@ -37,9 +37,9 @@ turn = func(s) {
     return out
 }
 td = search.dijkstra([[0, 0, "E"]], turn, func(s) { return s[0] == 3 and s[1] == 3 })
-print(len(td), td[[3, 0, "E"]], td[[0, 3, "N"]])
+print(td.len(), td[[3, 0, "E"]], td[[0, 3, "N"]])
 best = 1000
-for k in keys(td) {
+for k in td.keys() {
     if k[0] == 3 and k[1] == 3 and td[k] < best { best = td[k] }
 }
 print(best)
@@ -56,11 +56,11 @@ gn = func(s) {
 wn = func(s) { return gn(s).map(func(n) { return [n, 1] }) }
 rd2 = reach([[0, 0]], gn)
 dd = search.dijkstra([[0, 0]], wn)
-same = len(rd2) == len(dd)
-for k in keys(rd2) {
+same = rd2.len() == dd.len()
+for k in rd2.keys() {
     if dd[k] != rd2[k] { same = false }
 }
-print(len(dd), same, dd[[11, 11]])
+print(dd.len(), same, dd[[11, 11]])
 # weighted grid: cheap detour beats the direct expensive column
 cost = func(x, y) { return x == 2 and y < 4 ? 50 : 1 }
 wg = func(s) {
@@ -76,4 +76,4 @@ print(search.dijkstra([[0, 0]], wg)[[4, 0]])
 # Point states
 pw = func(pt) { return [[Point(pt.x + 1, pt.y), 2], [Point(pt.x, pt.y + 1), 3]].filter(func(e) { return e[0].x < 3 and e[0].y < 3 }) }
 pd = search.dijkstra([Point(0, 0)], pw)
-print(len(pd), pd[Point(2, 2)], pd[Point(2, 0)], pd[Point(0, 2)])
+print(pd.len(), pd[Point(2, 2)], pd[Point(2, 0)], pd[Point(0, 2)])

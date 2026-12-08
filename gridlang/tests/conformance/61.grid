@@ -9,8 +9,8 @@
             counts["apple"] += 1
             appleCount = counts.apple
             zero = counts.pear
-            order = keys(counts)
-            remove(counts, "apple")
+            order = counts.keys()
+            counts.remove("apple")
             reset = counts["apple"]
             undefinedDefault = Map([], undefined)
             missingValue = undefinedDefault["x"]

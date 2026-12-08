@@ -1,13 +1,13 @@
 
             records = {a: {rank: 3}, b: {rank: 1}, c: {rank: 2}}
-            ranked = Map(sort(records, func(a, b) { return a[1].rank - b[1].rank }))
-            reversed = Map(sort(records, func(a, b) {
+            ranked = Map(records.sorted(func(a, b) { return a[1].rank - b[1].rank }))
+            reversed = Map(records.sorted(func(a, b) {
                 if a[0] > b[0] { return -1 }
                 if a[0] < b[0] { return 1 }
                 return 0
             }))
-            rankedKeys = keys(ranked)
-            reversedKeys = keys(reversed)
+            rankedKeys = ranked.keys()
+            reversedKeys = reversed.keys()
         
 print("@records", records)
 print("@ranked", ranked)

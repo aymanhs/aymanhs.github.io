@@ -1,6 +1,6 @@
 
     arr = [1, 2, 3]
-    add(arr, 99, 1)
+    arr.insert(1, 99)
     res = arr
     
 print("@arr", arr)

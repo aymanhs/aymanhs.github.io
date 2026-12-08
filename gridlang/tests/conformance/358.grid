@@ -6,7 +6,7 @@ total = 0
 for i in range(5) { total += m[i] + m[i] }
 print(total, calls)
 words = ["pear", "fig", "apple", "kiwi"]
-by = sort(words, func(a, b) { return len(a) - len(b) })
+by = words.sorted(func(a, b) { return a.len() - b.len() })
 print(by, [3, 1, 2].map(func(x) { return x * m[x] }))
 s = 0
 for i in range(3) {

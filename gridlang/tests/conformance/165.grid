@@ -1,2 +1,2 @@
-print(repeat("ab", 3))
+print("ab".repeat(3))
 

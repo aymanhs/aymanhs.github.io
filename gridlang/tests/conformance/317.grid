@@ -1,4 +1,4 @@
 grid = Grid([[".", "#"]])
 grid.colorMap = {".": "white", "#": "black"}
-print(len(grid.colorMap))
+print(grid.colorMap.len())
 print("@grid", grid)

@@ -1,6 +1,6 @@
 arr = [1, 2, 3, 4, 5]
 sliced = arr.slice(1, 4)
-print(len(sliced))
+print(sliced.len())
 print(sliced[0])
 print("@arr", arr)
 print("@sliced", sliced)

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Additions beyond the JS port: sum, divmod, to_base, int(s, base), ints, words, reach (see search.go).
+// Additions beyond the JS port: sum, divmod, toBase, int(s, base), ints, words, reach (see search.go).
 
 // seqValues returns the elements of an array or set (nil, false otherwise).
 func seqValues(v Value) ([]Value, bool) {
@@ -62,10 +62,10 @@ func (in *Interp) installExtras() {
 		q := math.Floor(fx / fy)
 		return newArr([]Value{q, fx - q*fy})
 	})
-	d("to_base", func(in *Interp, a []Value) Value {
+	d("toBase", func(in *Interp, a []Value) Value {
 		base := int(toNum(arg(a, 1)))
 		if base < 2 || base > 36 {
-			throwf("to_base() base must be between 2 and 36")
+			throwf("toBase() base must be between 2 and 36")
 		}
 		if b, ok := arg(a, 0).(*big.Int); ok {
 			return b.Text(base)

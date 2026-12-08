@@ -1,16 +1,16 @@
 
             m = {a: null, b: 2, c: 3}
-            found = remove(m, "a")
-            missing = remove(m, "missing")
+            found = m.remove("a")
+            missing = m.remove("missing")
             m[null] = 4
-            nullKey = remove(m, null)
+            nullKey = m.remove(null)
             m[undefined] = 8
-            undefinedKey = remove(m, undefined)
+            undefinedKey = m.remove(undefined)
             m.a = 5
-            order = keys(m)
+            order = m.keys()
             arr = [10, 20, 30]
-            removed = remove(arr, 1)
-            last = remove(arr)
+            removed = arr.removeAt(1)
+            last = arr.pop()
         
 print("@m", m)
 print("@found", found)

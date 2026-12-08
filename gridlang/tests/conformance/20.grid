@@ -11,14 +11,14 @@
             arrayHas = array.contains(Point(2, 3))
             arrayIndex = array.indexOf(Point(2, 3))
             arrayCount = array.count(Point(2, 3))
-            unique = len(array.union([Point(2, 3)]))
+            unique = array.union([Point(2, 3)]).len()
             array.remove(Point(2, 3))
-            remaining = len(array)
+            remaining = array.len()
             gridCount = Grid([[a, different]]).count(b)
             union = Set([a]).union(Set([b, different]))
-            unionSize = len(union)
+            unionSize = union.len()
             pairMap = Map([[a, 1], [b, 2]])
-            pairMapCount = len(pairMap)
+            pairMapCount = pairMap.len()
             pairMapValue = pairMap[a]
             m = {}
             m[a] = "first"
@@ -26,11 +26,11 @@
             m["Point(2, 3)"] = "string"
             value = m[Point(2, 3)]
             exists = Point(2, 3) in m
-            count = len(m)
-            removed = remove(m, b)
+            count = m.len()
+            removed = m.remove(b)
             missing = Point(2, 3) in m
             s = Set([a, b, different])
-            setSize = len(s)
+            setSize = s.len()
             setFound = Point(2, 3) in s
             s.remove(b)
             setRemoved = not (a in s)

@@ -110,6 +110,11 @@ class ChainedMap extends Map {
 }
 
 // ============= VM =============
+// Receiver-first builtins: callable only as x.name(...), never as globals.
+const METHOD_NAMES = `len keys values count merge diff intersect union substr substring slice split join
+    upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
+    words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`.split(/\s+/);
+
 class VM {
     constructor(canvas, canvas3d, consoleElement, renderer3d, inputData, canvasContainer, inputsMap = null) {
         // Same interface as old Interpreter
@@ -152,6 +157,7 @@ class VM {
     }
     
     setupBuiltins() {
+        this.methods = new Map();
         for (const [name, constructor] of Object.entries(collectionBuiltins)) {
             this.globals.set(name, constructor);
         }
@@ -264,73 +270,6 @@ class VM {
                 return arr.size;
             }
             return 0;
-        });
-
-        this.globals.set('append', (arr, val) => {
-            if (Array.isArray(arr)) {
-                arr.push(val);
-            }
-            return arr;
-        });
-
-        this.globals.set('add', (arr, val, index = null) => {
-            if (Array.isArray(arr)) {
-                if (index === null) {
-                    arr.push(val);
-                } else {
-                    // Ensure index is an integer
-                    const idx = typeof index === 'number' ? Math.floor(index) : 0;
-                    // Splice inserts at index
-                    arr.splice(idx, 0, val);
-                }
-            }
-            return arr;
-        });
-
-        // Array method aliases
-        this.globals.set('insert', (arr, index, val) => {
-            if (Array.isArray(arr)) {
-                const idx = typeof index === 'number' ? Math.floor(index) : 0;
-                arr.splice(idx, 0, val);
-            }
-            return arr;
-        });
-
-        // Global remove function - removes by INDEX (or pops if no index)
-        this.globals.set('remove', (arr, ...args) => {
-            if (arr instanceof Map) {
-                return removeMapKey(arr, args);
-            }
-            const index = args[0] === undefined ? null : args[0];
-            if (Array.isArray(arr)) {
-                if (index === null) {
-                    // Pop from end if no index specified
-                    return arr.pop();
-                } else {
-                    // Remove at index
-                    const idx = typeof index === 'number' ? Math.floor(index) : 0;
-                    const removed = arr.splice(idx, 1);
-                    return removed.length > 0 ? removed[0] : null;
-                }
-            }
-            return null;
-        });
-
-        this.globals.set('removeAt', (arr, index) => {
-            if (Array.isArray(arr)) {
-                const idx = typeof index === 'number' ? Math.floor(index) : 0;
-                if (idx >= 0 && idx < arr.length) {
-                    return arr.splice(idx, 1)[0];
-                }
-            }
-            return null;
-        });
-
-        this.globals.set('clear', (arr) => {
-            if (Array.isArray(arr)) {
-                arr.length = 0;
-            }
-            return arr;
         });
 
         this.globals.set('count', (arr, val) => {
@@ -472,18 +411,14 @@ class VM {
             return str.replace(new RegExp(search, 'g'), replacement);
         });
 
-        this.globals.set('starts_with', (str, prefix) => {
+        this.globals.set('startsWith', (str, prefix) => {
             if (typeof str !== 'string') return false;
             return str.startsWith(prefix);
         });
-        this.globals.set('startsWith', this.globals.get('starts_with')); // Alias
-
-        this.globals.set('ends_with', (str, suffix) => {
+        this.globals.set('endsWith', (str, suffix) => {
             if (typeof str !== 'string') return false;
             return str.endsWith(suffix);
         });
-        this.globals.set('endsWith', this.globals.get('ends_with')); // Alias
-
         this.globals.set('contains', (strOrArr, item) => {
             if (typeof strOrArr === 'string') {
                 return strOrArr.includes(item);
@@ -493,26 +428,24 @@ class VM {
             return false;
         });
 
-        this.globals.set('index_of', (strOrArr, item) => {
+        this.globals.set('indexOf', (strOrArr, item) => {
             if (Array.isArray(strOrArr)) return indexOfValue(strOrArr, item);
             if (typeof strOrArr === 'string') {
                 return strOrArr.indexOf(item);
             }
             return -1;
         });
-        this.globals.set('indexOf', this.globals.get('index_of')); // Alias
-
-        this.globals.set('char_at', (str, index) => {
+        this.globals.set('charAt', (str, index) => {
             if (typeof str !== 'string') return '';
             return str.charAt(index);
         });
 
-        this.globals.set('char_code', (str, index = 0) => {
+        this.globals.set('charCode', (str, index = 0) => {
             if (typeof str !== 'string') return 0;
             return str.charCodeAt(index);
         });
 
-        this.globals.set('from_char_code', (code) => {
+        this.globals.set('fromCharCode', (code) => {
             return String.fromCharCode(code);
         });
 
@@ -521,7 +454,7 @@ class VM {
             return str.repeat(Math.max(0, count));
         });
 
-        this.globals.set('reverse', (strOrArr) => {
+        this.globals.set('reversed', (strOrArr) => {
             if (typeof strOrArr === 'string') {
                 return strOrArr.split('').reverse().join('');
             } else if (Array.isArray(strOrArr)) {
@@ -530,7 +463,7 @@ class VM {
             return strOrArr;
         });
 
-        this.globals.set('sort', sortCollection);
+        this.globals.set('sorted', sortCollection);
 
         // Grid drawing functions
         this.globals.set('init_2d', (gridSize, cellSize = 20) => {
@@ -1004,6 +937,19 @@ class VM {
         this.globals.set('Grid', (data) => {
             return new GridObject(data, this);
         });
+
+        // Receiver-first builtins are methods only (x.name(...)), not globals.
+        for (const name of METHOD_NAMES) {
+            this.methods.set(name, this.globals.get(name));
+            this.globals.delete(name);
+        }
+    }
+
+    // x.name -> bound method from the method table, or undefined.
+    boundMethod(obj, name) {
+        let f = this.methods.get(name);
+        if (f === undefined) f = this.globals.get(name); // user functions work as x.f(...) too
+        return typeof f === 'function' ? (...args) => f(obj, ...args) : undefined;
     }
     run(chunk) {
         this.chunk = chunk;
@@ -1379,30 +1325,38 @@ class VM {
                     if (obj instanceof PointObject) {
                         stack.push(obj.member(member));
                     } else if (obj instanceof CollectionObject) {
-                        stack.push(obj.member(member));
+                        const own = obj.member(member);
+                        stack.push(own !== null ? own : (this.boundMethod(obj, member) ?? null));
                     } else if (obj instanceof Map) {
                         if (member === 'remove' && !obj.has(member)) { // m.remove(k); a real key named "remove" wins
                             stack.push((...args) => removeMapKey(obj, args));
+                        } else if (this.methods.has(member) && !obj.has(member)) { // m.keys(), m.len(); a real key wins
+                            stack.push(this.boundMethod(obj, member));
                         } else { const v = obj.get(member); stack.push(v === undefined ? null : v); }
                     } else if (Array.isArray(obj)) {
-                        // Array methods/properties
-                        // Special case: arr.remove(val) removes by VALUE (different from global remove function)
-                        if (member === 'remove') {
-                            stack.push((val) => {
-                                const idx = indexOfValue(obj, val);
-                                if (idx !== -1) {
-                                    obj.splice(idx, 1);
-                                }
-                                return obj;
-                            });
-                        } else if (this.globals.has(member)) {
-                            // Check GridLang functions for correct semantics
-                            const func = this.globals.get(member);
-                            if (typeof func === 'function') {
-                                stack.push((...args) => func(obj, ...args));
-                            } else {
-                                throw new Error(`Cannot access member '${member}' of array`);
-                            }
+                        // Array methods/properties. Mutators return null; sorted()/reversed() copy.
+                        const arrayOwn = {
+                            push: (v) => { obj.push(v); return null; },
+                            pop: () => obj.pop(),
+                            insert: (i, v) => { obj.splice(typeof i === 'number' ? Math.floor(i) : 0, 0, v); return null; },
+                            remove: (v) => { const i = indexOfValue(obj, v); if (i !== -1) obj.splice(i, 1); return i !== -1; },
+                            removeAt: (i) => {
+                                let k = typeof i === 'number' ? Math.floor(i) : 0;
+                                if (k < 0) k = Math.max(k + obj.length, 0);
+                                return k < obj.length ? obj.splice(k, 1)[0] : null;
+                            },
+                            clear: () => { obj.length = 0; return null; },
+                            reverse: () => { obj.reverse(); return null; },
+                            sort: (cmp) => {
+                                const r = sortCollection(obj, cmp === undefined ? null : cmp);
+                                for (let i = 0; i < r.length; i++) obj[i] = r[i];
+                                return null;
+                            },
+                        };
+                        if (Object.hasOwn(arrayOwn, member)) {
+                            stack.push(arrayOwn[member]);
+                        } else if (this.boundMethod(obj, member)) {
+                            stack.push(this.boundMethod(obj, member));
                         } else if (obj[member] !== undefined) {
                             // Fall back to native array property/method (length, etc.)
                             const value = obj[member];
@@ -1418,14 +1372,8 @@ class VM {
                         // String properties and methods
                         if (member === 'length') {
                             stack.push(obj.length);
-                        } else if (this.globals.has(member)) {
-                            // String methods - look up global function and bind string as first arg
-                            const func = this.globals.get(member);
-                            if (typeof func === 'function') {
-                                stack.push((...args) => func(obj, ...args));
-                            } else {
-                                throw new Error(`Cannot access member '${member}' of string`);
-                            }
+                        } else if (this.boundMethod(obj, member)) {
+                            stack.push(this.boundMethod(obj, member));
                         } else {
                             throw new Error(`Cannot access member '${member}' of string`);
                         }
@@ -1437,6 +1385,8 @@ class VM {
                         } else {
                             stack.push(value);
                         }
+                    } else if ((typeof obj === 'number' || typeof obj === 'bigint') && this.boundMethod(obj, member)) {
+                        stack.push(this.boundMethod(obj, member));
                     } else {
                         throw new Error(`Cannot access member '${member}' of ${typeof obj}`);
                     }

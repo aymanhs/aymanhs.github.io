@@ -14,8 +14,24 @@ import (
 
 var startTime = time.Now()
 
+// methodNames are receiver-first builtins: callable only as x.name(...), never as globals.
+var methodNames = map[string]bool{}
+
+func init() {
+	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
+		upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
+		words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`) {
+		methodNames[n] = true
+	}
+}
+
 func (in *Interp) def(name string, fn func(in *Interp, a []Value) Value) {
-	in.setGlobal(name, &Builtin{Name: name, Fn: fn})
+	b := &Builtin{Name: name, Fn: fn}
+	if methodNames[name] {
+		in.methods[name] = b
+		return
+	}
+	in.setGlobal(name, b)
 }
 
 func num1(a []Value) float64 { return toNum(arg(a, 0)) }
@@ -150,7 +166,7 @@ func (in *Interp) setupBuiltins() {
 	})
 	d("Map", func(in *Interp, a []Value) Value { return mapFromPairs(a) })
 	d("Grid", func(in *Interp, a []Value) Value { return newGrid(in, arg(a, 0)) })
-	d("sort", func(in *Interp, a []Value) Value { return in.sortBuiltin(arg(a, 0), arg(a, 1)) })
+	d("sorted", func(in *Interp, a []Value) Value { return in.sortBuiltin(arg(a, 0), arg(a, 1)) })
 
 	// io
 	d("print", func(in *Interp, a []Value) Value {
@@ -271,101 +287,6 @@ func (in *Interp) setupBuiltins() {
 			return float64(x.Len())
 		}
 		return 0.0
-	})
-	d("append", func(in *Interp, a []Value) Value {
-		if arr, ok := arg(a, 0).(*Array); ok {
-			arr.A = append(arr.A, arg(a, 1))
-		}
-		return arg(a, 0)
-	})
-	d("add", func(in *Interp, a []Value) Value {
-		if arr, ok := arg(a, 0).(*Array); ok {
-			idx := arg(a, 2)
-			if idx == nil || isUndef(idx) {
-				arr.A = append(arr.A, arg(a, 1))
-			} else {
-				i := 0
-				if f, ok := idx.(float64); ok {
-					i = int(math.Floor(f))
-				}
-				if i < 0 {
-					i = max(len(arr.A)+i, 0)
-				}
-				i = min(i, len(arr.A))
-				arr.A = append(arr.A, nil)
-				copy(arr.A[i+1:], arr.A[i:])
-				arr.A[i] = arg(a, 1)
-			}
-		}
-		return arg(a, 0)
-	})
-	d("remove", func(in *Interp, a []Value) Value {
-		if m, ok := arg(a, 0).(*Map); ok {
-			if len(a) != 2 {
-				throwf("remove(map, key) requires exactly one key")
-			}
-			return m.Delete(a[1])
-		}
-		if arr, ok := arg(a, 0).(*Array); ok {
-			idx := arg(a, 1)
-			if idx == nil || isUndef(idx) {
-				if len(arr.A) == 0 {
-					return Undef
-				}
-				v := arr.A[len(arr.A)-1]
-				arr.A = arr.A[:len(arr.A)-1]
-				return v
-			}
-			i := 0
-			if f, ok := idx.(float64); ok {
-				i = int(math.Floor(f))
-			}
-			return arrRemoveAt(arr, i)
-		}
-		return nil
-	})
-	d("insert", func(in *Interp, a []Value) Value {
-		arr, ok := arg(a, 0).(*Array)
-		if !ok {
-			return arg(a, 0)
-		}
-		i := 0
-		if f, ok := arg(a, 1).(float64); ok {
-			i = int(math.Floor(f)) // JS splice semantics: negative counts from the end, clamped
-		}
-		if i < 0 {
-			i += len(arr.A)
-			if i < 0 {
-				i = 0
-			}
-		}
-		if i > len(arr.A) {
-			i = len(arr.A)
-		}
-		arr.A = append(arr.A, nil)
-		copy(arr.A[i+1:], arr.A[i:])
-		arr.A[i] = arg(a, 2)
-		return arr
-	})
-	d("removeAt", func(in *Interp, a []Value) Value {
-		arr, ok := arg(a, 0).(*Array)
-		if !ok {
-			return nil
-		}
-		i := 0
-		if f, ok := arg(a, 1).(float64); ok {
-			i = int(math.Floor(f))
-		}
-		if i < 0 || i >= len(arr.A) {
-			return nil
-		}
-		return arrRemoveAt(arr, i)
-	})
-	d("clear", func(in *Interp, a []Value) Value {
-		if arr, ok := arg(a, 0).(*Array); ok {
-			arr.A = arr.A[:0]
-		}
-		return arg(a, 0)
 	})
 	d("count", func(in *Interp, a []Value) Value {
 		n := 0
@@ -540,11 +461,11 @@ func (in *Interp) setupBuiltins() {
 		}
 		return re.replaceAll(s, jsString(arg(a, 2)))
 	})
-	d("starts_with", func(in *Interp, a []Value) Value {
+	d("startsWith", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		return ok && strings.HasPrefix(s, jsString(arg(a, 1)))
 	})
-	d("ends_with", func(in *Interp, a []Value) Value {
+	d("endsWith", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		return ok && strings.HasSuffix(s, jsString(arg(a, 1)))
 	})
@@ -557,7 +478,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return false
 	})
-	d("index_of", func(in *Interp, a []Value) Value {
+	d("indexOf", func(in *Interp, a []Value) Value {
 		switch x := arg(a, 0).(type) {
 		case *Array:
 			return float64(indexOfValue(x.A, arg(a, 1)))
@@ -566,11 +487,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return -1.0
 	})
-	for alias, name := range map[string]string{"startsWith": "starts_with", "endsWith": "ends_with", "indexOf": "index_of"} {
-		v, _ := in.globalLookup(name)
-		in.setGlobal(alias, v)
-	}
-	d("char_at", func(in *Interp, a []Value) Value {
+	d("charAt", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
 			return ""
@@ -584,7 +501,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return ""
 	})
-	d("char_code", func(in *Interp, a []Value) Value {
+	d("charCode", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
 			return 0.0
@@ -598,7 +515,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return math.NaN()
 	})
-	d("from_char_code", func(in *Interp, a []Value) Value { return string(rune(int(num1(a)) & 0xFFFF)) })
+	d("fromCharCode", func(in *Interp, a []Value) Value { return string(rune(int(num1(a)) & 0xFFFF)) })
 	d("repeat", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
@@ -610,7 +527,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return strings.Repeat(s, n)
 	})
-	d("reverse", func(in *Interp, a []Value) Value {
+	d("reversed", func(in *Interp, a []Value) Value {
 		switch x := arg(a, 0).(type) {
 		case string:
 			r := []rune(x)

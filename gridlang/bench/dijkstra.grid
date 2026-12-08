@@ -3,15 +3,15 @@ size = 90
 cost = []
 for y in range(size) {
     row = []
-    for x in range(size) { row.append(1 + (x * 31 + y * 17 + x * y) % 9) }
-    cost.append(row)
+    for x in range(size) { row.push(1 + (x * 31 + y * 17 + x * y) % 9) }
+    cost.push(row)
 }
 INF = 1000000000
 dist = []
 for y in range(size) {
     row = []
-    for x in range(size) { row.append(INF) }
-    dist.append(row)
+    for x in range(size) { row.push(INF) }
+    dist.push(row)
 }
 dist[0][0] = 0
 pq = PriorityQueue()

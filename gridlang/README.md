@@ -249,7 +249,7 @@ print(visited.intersect(other).values())  # [1,0]
 `Set()` creates an empty set; `Set(array)` adds the array's values.
 `add(value)` mutates the set and returns `true` if the value was new; `remove(value)` returns whether the value was
 present. Use `has(value)` or `value in set` for membership, `values()` for a
-new array, and `size()` or `len(set)` for its size. `isEmpty()` and `clear()`
+new array, and `size()` or `set.len()` for its size. `isEmpty()` and `clear()`
 are also available. `union`, `intersect`, and `diff` take another set and
 return a new set without changing either input.
 
@@ -358,7 +358,7 @@ equal-priority items come out in insertion order. These collections reject
 `undefined` values; use `null` instead. Queue operations are
 amortized O(1); priority queue insertion and removal are O(log n).
 
-`len(collection)` returns the same count as `size()` for sets, counters, stacks,
+`collection.len()` returns the same count as `size()` for sets, counters, stacks,
 queues, deques, and priority queues.
 
 Stacks, queues, deques, and priority queues also work in `for` loops: they
@@ -418,7 +418,7 @@ init_2d([5, 10], 30)
 func frame(t) {
     if t >= 5 { return false }
     clear_canvas()
-    col = floor(t * 2) % 10
+    col = (t * 2).floor() % 10
     set_cell(2, col, "#4ec9b0")
 }
 
@@ -469,7 +469,7 @@ Optionally transform each non-empty line while reading:
 
 ```go
 numbers = input_lines(int)
-suffixes = input_lines(func(line) { return substr(line, 5) })
+suffixes = input_lines(func(line) { return line.substr(5) })
 namedNumbers = input_lines("test", int)
 ```
 
@@ -550,7 +550,7 @@ person["city"] = "NYC"
 ```
 
 Maps preserve **insertion order**, not key or value sort order. Iterating with
-`for key, value in map`, as well as `keys(map)` and `values(map)`, follows
+`for key, value in map`, as well as `map.keys()` and `map.values()`, follows
 that order. Updating an existing key leaves its position unchanged; a new key
 is added at the end.
 
@@ -563,7 +563,7 @@ for fruit, score in scores {
 }
 ```
 
-Use `remove(map, key)` to delete a key. It returns `true` if the key existed,
+Use `map.remove(key)` to delete a key. It returns `true` if the key existed,
 even if its value was `null`, and `false` otherwise. A removed key reinserted
 later goes to the end. `m.remove(key)` does the same (a real key named `remove` wins).
 Indexing or reading a member of `null`, a number or a boolean is an error
@@ -608,15 +608,15 @@ ordinary missing-key behavior.
 
 #### Sorting maps
 
-`sort(map)` returns a new array of `[key, value]` pairs, ordered by key. The
+`map.sorted()` returns a new array of `[key, value]` pairs, ordered by key. The
 original map is unchanged. Pass a comparator to order the pairs differently:
 
 ```go
 scores = {pear: 10, apple: 2, plum: 2}
-print(sort(scores))  # [[apple, 2], [pear, 10], [plum, 2]]
+print(scores.sorted())  # [[apple, 2], [pear, 10], [plum, 2]]
 
 # Ascending numeric values: a and b are [key, value] pairs
-byValue = sort(scores, func(a, b) { return a[1] - b[1] })
+byValue = scores.sorted(func(a, b) { return a[1] - b[1] })
 print(byValue)  # [[apple, 2], [plum, 2], [pear, 10]]
 
 # Make a new map when needed
@@ -632,8 +632,8 @@ their keys and values are shared references.
 
 `Map(pairs)` accepts an array of exactly two-element `[key, value]` arrays;
 `Map()` creates an empty map. Duplicate keys use the last value but keep their
-first insertion position. Like `sort(map)`, this makes a shallow copy.
-`sort(array, comparator)` also returns a new array; without a comparator, the
+first insertion position. Like `map.sorted()`, this makes a shallow copy.
+`array.sorted(comparator)` also returns a new array; without a comparator, the
 global function orders array elements by their string representations.
 
 ### Template Strings (F-Strings)
@@ -924,7 +924,7 @@ grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : "F"
 print(grade)  # "B"
 
 # Inline in expressions
-result = (x > 0 ? x : -x) * 2  # abs(x) * 2
+result = (x > 0 ? x : -x) * 2  # x.abs() * 2
 ```
 
 **Elvis Operator: `?:` (Default Values)**
@@ -1048,19 +1048,19 @@ hsl(h, s, l)                          # hsl(180, 70, 50) → "#26b8b8"
 
 ### Math
 ```go
-abs(x)                                # Absolute value
-sqrt(x)                               # Square root
-pow(x, y)                             # x raised to y
-floor(x)                              # Round down
-ceil(x)                               # Round up
-round(x)                              # Round to nearest
-sin(x), cos(x), tan(x)               # Trigonometry (radians)
+x.abs()                                # Absolute value
+x.sqrt()                               # Square root
+x.pow(y)                             # x raised to y
+x.floor()                              # Round down
+x.ceil()                               # Round up
+x.round()                              # Round to nearest
+x.sin(), x.cos(), x.tan()               # Trigonometry (radians)
 min(a, b, ...)                       # Minimum value
 min(a, b, ...)                       # Minimum value
 max(a, b, ...)                       # Maximum value
-clamp(val, min, max)                  # Constrain val between min and max
-lerp(start, end, t)                   # Linear interpolate between start and end
-sign(x)                               # Returns 1, -1, or 0
+val.clamp(min, max)                  # Constrain val between min and max
+start.lerp(end, t)                   # Linear interpolate between start and end
+x.sign()                               # Returns 1, -1, or 0
 random()                              # Random float [0, 1)
 ```
 
@@ -1077,7 +1077,7 @@ assert(condition, message)            # Throw error if condition is false
 # Validate assumptions
 x = 5
 assert(x > 0, "x must be positive")
-assert(len(arr) == 10, "Expected 10 elements")
+assert(arr.len() == 10, "Expected 10 elements")
 
 # Test your code
 func add(a, b) { return a + b }
@@ -1115,15 +1115,15 @@ grid = input_grid("int", " ", "puzzle_input")
 ### Puzzle helpers
 
 ```go
-sum(arr_or_set)                 # also min(arr) / max(set)
-divmod(7, 2)                    # [3, 1] (floored)
-to_base(255, 2)                 # "11111111"; int("ff", 16) -> 255
-ints("a 1 b -22")               # [1, -22]
-words(" a  b ")                 # ["a", "b"]
+arr_or_set.sum()                 # also min(arr) / max(set)
+(7).divmod(2)                    # [3, 1] (floored)
+(255).toBase(2)                  # "11111111"; int("ff", 16) -> 255
+"a 1 b -22".ints()               # [1, -22]
+" a  b ".words()                 # ["a", "b"]
 a[-1]  s[-1]  a[1:]  s[:-1]     # negative indexes and slices
 3 not in arr
 seen.add(x)                     # true if x was new
-any(arr, pred)  all(arr, pred)  # also arr.any(pred); pred optional (truthiness)
+arr.any(pred)  arr.all(pred)    # pred optional (truthiness)
 zip([1, 2], ["a", "b"])         # [[1, "a"], [2, "b"]] (shortest wins)
 "a,b,c".count(",")              # 2 (substring count; arrays count equal elements)
 grid.n4(p)  grid.n8(p)          # in-bounds neighbour Points (4 / 8 directions)
@@ -1141,7 +1141,7 @@ grid.path(a, b, "#")            # grid helpers: route of Points, "#" cells are w
 
 `reach(starts, next[, maxDepth])` calls `next(state)` for an array of
 neighbour states and returns every reachable state in BFS order with its
-step count (`keys(result)` is the reachable set). States may be numbers,
+step count (`result.keys()` is the reachable set). States may be numbers,
 strings, Points or arrays (compared by contents, e.g. `[x, y, dir]`); wrap a
 single array start in an array: `reach([[0, 0]], next)`. Prune by not returning a
 neighbour.
@@ -1211,7 +1211,7 @@ entering a cell (finite, non-negative); return `null` for a wall.
 **Builtin objects are protected.** Assigning to `math` or `search` (including a
 `func math` definition, a `for search in ...` variable or `math += 1`) is a runtime
 error, so a stray name cannot silently replace them. A function parameter of that
-name still shadows them locally. Plain builtin functions (`sum`, `reach`, `len`...)
+name still shadows them locally. Plain builtin functions (`reach`, `range`...)
 can still be reassigned.
 
 ### Utilities
@@ -1221,28 +1221,50 @@ debug(...)                            # Print only when debug enabled (grey)
 set_debug(enabled)                    # Enable/disable debug output
 range(n)                              # [0, 1, ..., n-1]
 range(start, end)                     # [start, ..., end-1]
-len(arr)                              # Length of array/map/string
-add(arr, val)                         # Add element to array (push)
-insert(arr, index, val)               # Function form: insert at index (mutates, returns arr)
-removeAt(arr, index)                  # Function form: remove and return element, null if out of range
-clear(arr)                            # Function form: remove all elements (mutates, returns arr)
-count(arr, val)                       # Count elements equal to val
-insert(index, value)                # Insert element at index (mutates)
-remove(value)                         # Remove first occurrence of value (mutates)
-removeAt(index)                       # Remove element at index (mutates). Returns removed value.
-clear()                               # Remove all elements
-slice(start, end)                     # Extract subarray from start to end (returns new array)
-concat(other)                         # Combine two arrays (returns new array); `a + b` does the same
-merge(other)                          # Alias for concat (returns new array)
-diff(other)                           # Set difference (this - other). Returns new array
-intersect(other)                      # Set intersection. Returns new unique array
-union(other)                          # Set union. Returns new unique array
-reverse()                             # Reverse array order (returns new array)
-sort(comparator=null)                 # Sort array (returns new array)
-join(separator)                       # Join elements into string
-indexOf(value)                        # Find first index of value
-contains(value)                       # Check if array contains value
-count(value)                          # Count occurrences of value
+min(a, b, ...)  max(arr_or_set)       # smallest / largest
+zip(a, b, ...)                        # array of tuples, as long as the shortest input
+```
+
+### Methods, not functions
+Almost everything that works on a value is a method: `s.len()`, `a.join(",")`,
+`x.abs()`. The only global functions are `print`, `debug`, `assert`, `range`,
+`min`, `max`, `zip`, `reach`, the converters (`int`, `float`, `str`, `bool`,
+`bigint`, `fromCharCode`), constructors (`Set`, `Map`, `Point`, `Grid`, ...), and the
+I/O, drawing, 3D, animation and timing functions.
+
+Naming rules:
+- Methods are camelCase.
+- A bare verb mutates in place and returns `null`: `push`, `insert`, `clear`, `sort`, `reverse`.
+- An `-ed` name returns a copy and leaves the receiver alone: `sorted`, `reversed`.
+- `pop()` and `removeAt(i)` return the removed element; `remove(v)` returns whether `v` was present.
+
+```go
+a = [3, 1, 2]
+a.sort()                              # a is [1, 2, 3]; returns null
+b = a.reversed()                      # b is [3, 2, 1]; a unchanged
+```
+
+### Array Methods
+```go
+a.len()  a.length                     # length (also strings, maps, sets and other collections)
+a.push(val)                           # append (returns null)
+a.pop()                               # remove and return the last element
+a.insert(index, val)                  # insert at index; negative counts from the end (returns null)
+a.remove(val)                         # remove first occurrence; true if found
+a.removeAt(index)                     # remove and return the element; negative counts from the end
+a.clear()                             # remove all elements
+a.slice(start, end)                   # sub-array (new); negative indexes work
+a.concat(other)                       # combine (new); `a + b` does the same
+a.merge(other)                        # same as concat for arrays
+a.diff(other)  a.intersect(other)  a.union(other)   # set operations (new arrays)
+a.sort(cmp=null)                      # sort in place
+a.sorted(cmp=null)                    # sorted copy (maps: [key, value] pairs)
+a.reverse()  a.reversed()             # in place / copy
+a.join(sep)                           # join into a string
+a.indexOf(v)  a.contains(v)           # search (-1 / false when missing)
+a.count(v)                            # elements equal to v
+a.sum()  a.any(pred)  a.all(pred)     # also on sets; pred optional (truthiness)
+m.keys()  m.values()                  # map keys / values (a real key of that name wins)
 ```
 
 ### Type Conversion
@@ -1253,34 +1275,34 @@ float(val)                            # Convert to float
 bool(val)                             # Convert to boolean (truthy check)
 ```
 
-### String Functions
+### String Methods
 ```go
-substr(str, start)                    # Extract from start to end
-substr(str, start, length)            # Extract substring of given length
-substring(str, start, end)            # Extract [start, end); end optional; swaps/clamps like JS
-slice(str, start)                     # Slice from start to end
-slice(str, start, end)                # Slice from start to end (exclusive)
-split(str, separator)                 # Split string into array
-join(arr, separator)                  # Join array into string
-upper(str)                            # Convert to uppercase
-lower(str)                            # Convert to lowercase
-trim(str)                             # Remove leading/trailing whitespace
-replace(str, search, replacement)     # Replace all occurrences
-starts_with(str, prefix)              # Check if string starts with prefix
-ends_with(str, suffix)                # Check if string ends with suffix
-startsWith(str, prefix)               # Alias of starts_with
-endsWith(str, suffix)                 # Alias of ends_with
-indexOf(str, item)                    # Alias of index_of
-contains(str, item)                   # Check if string/array contains item
-index_of(str, item)                   # Find index of item (-1 if not found)
-char_at(str, index)                   # Get character at index
-char_code(str, index)                 # Get ASCII/Unicode code at index
-from_char_code(code)                  # Create character from code
-repeat(str, count)                    # Repeat string n times
-reverse(str)                          # Reverse string or array
+s.len()  s.length                     # length
+s.substr(start, length)               # length optional
+s.substring(start, end)               # [start, end); end optional; swaps/clamps like JS
+s.slice(start, end)                   # end optional; negative indexes work
+s.split(sep)  s.words()  s.ints()     # pieces / whitespace-separated words / integers found
+s.upper()  s.lower()  s.trim()        # new strings
+s.replace(search, replacement)        # all occurrences; search may be a regex
+s.startsWith(p)  s.endsWith(p)        # prefix / suffix test
+s.contains(sub)  s.indexOf(sub)       # search (-1 when missing)
+s.count(sub)                          # non-overlapping occurrences
+s.charAt(i)  s.charCode(i)            # character / Unicode code
+fromCharCode(code)                    # character from code (global)
+s.repeat(n)  s.reversed()             # new strings
 ```
 
-### String Methods (OOP style)
+### Number Methods
+```go
+x.abs()  x.sign()  x.sqrt()  x.pow(y)
+x.floor()  x.ceil()  x.round()
+x.sin()  x.cos()  x.tan()             # radians
+x.clamp(lo, hi)  x.lerp(end, t)
+x.divmod(d)  x.toBase(b)              # [quotient, remainder] (floored) / string in base 2-36
+(-3).abs()                            # literals need parentheses
+```
+
+### String Examples
 ```go
 # Strings support method-call syntax with camelCase names
 text = "  Hello World  "
@@ -1305,7 +1327,7 @@ text.trim().upper()                   # "HELLO WORLD" - methods chain!
 "hello".length                        # 5 (property, not method call)
 ```
 
-### Array Methods (OOP style)
+### Array Examples
 ```go
 # Arrays support method-call syntax
 arr = [1, 2, 3]
@@ -1313,27 +1335,27 @@ arr = [1, 2, 3]
 # Mutating methods (modify in place)
 arr.push(4)                           # arr is now [1, 2, 3, 4]
 arr.pop()                             # returns 4, arr is now [1, 2, 3]
-arr.insert(1, 99)                     # arr is now [1, 99, 2, 3] (uses add())
+arr.insert(1, 99)                     # arr is now [1, 99, 2, 3]
 arr.remove(99)                        # arr is now [1, 2, 3] (remove by value)
-arr.removeAt(1)                       # removes at index (uses remove())
+arr.removeAt(1)                       # removes at index
 arr.clear()                           # arr is now []
 
 # Non-mutating methods (return new arrays)
 arr = [1, 2, 3]
 arr.slice(1, 3)                       # [2, 3] - arr unchanged
 arr.concat([4, 5])                    # [1, 2, 3, 4, 5] - arr unchanged
-arr.reverse()                         # [3, 2, 1] - arr unchanged
-[3, 1, 2].sort()                      # [1, 2, 3] - sorts numbers correctly!
+arr.reversed()                         # [3, 2, 1] - arr unchanged
+[3, 1, 2].sorted(func(a, b) { return a - b })  # [1, 2, 3]; without a comparator values sort as strings
 
 # Custom sort with comparator function
-[3, 1, 2, 5, 4].sort(func(a, b) { return b - a })  # [5, 4, 3, 2, 1] - descending
+[3, 1, 2, 5, 4].sorted(func(a, b) { return b - a })  # [5, 4, 3, 2, 1] - descending
 
 # Sort objects by property
 people = [{name: "Bob", age: 30}, {name: "Alice", age: 25}]
-people.sort(func(a, b) { return a.age - b.age })  # Sort by age ascending
+people.sorted(func(a, b) { return a.age - b.age })  # Sort by age ascending
 
 # Multi-field sort
-data.sort(func(a, b) {
+data.sorted(func(a, b) {
     if a.priority != b.priority { return b.priority - a.priority }
     if a.name < b.name { return -1 }
     return 1
@@ -1469,8 +1491,8 @@ func draw_wave(t) {
     clear_canvas()
     
     for x in range(30) {
-        wave_height = sin(x * 0.3 + t * 2) * 5 + 15
-        y = floor(wave_height)
+        wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
+        y = wave_height.floor()
         
         for dy in range(y, 30) {
             brightness = 40 + dy * 2
@@ -1507,8 +1529,8 @@ func draw_frame(t) {
     }
     
     # Draw ball
-    ball_x = floor(state.x)
-    ball_y = floor(state.y)
+    ball_x = state.x.floor()
+    ball_y = state.y.floor()
     set_cell(ball_y, ball_x, "#ff6b6b")
 }
 
@@ -1541,9 +1563,9 @@ func draw_wave(t) {
     for x in range(size) {
         for z in range(size) {
             # Calculate wave height
-            dist = sqrt((x - size/2) ** 2 + (z - size/2) ** 2)
-            height = sin(dist * 0.5 - t * 3) * 3 + 5
-            y = floor(height)
+            dist = ((x - size/2) ** 2 + (z - size/2) ** 2).sqrt()
+            height = (dist * 0.5 - t * 3).sin() * 3 + 5
+            y = height.floor()
             
             # Color based on height
             h = (y * 30 + t * 50) % 360

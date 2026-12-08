@@ -6,7 +6,7 @@ func pair(s) {
     return [int(q[0]), int(q[1])]
 }
 for line in input_lines() {
-    if len(line) == 0 { continue }
+    if line.len() == 0 { continue }
     w = line.split(" ")
     name = w[0]
     if w[2] == "at" {
@@ -41,16 +41,16 @@ func solve(defs) {
 
 while "X" not in known {
     progress = false
-    for name in keys(unknown) {
+    for name in unknown.keys() {
         if name in known {
-            remove(unknown, name)
+            unknown.remove(name)
             progress = true
             continue
         }
         pos = solve(unknown[name])
         if pos != null {
             known[name] = pos
-            remove(unknown, name)
+            unknown.remove(name)
             progress = true
         }
     }
@@ -84,7 +84,7 @@ if "X" in known {
     col = {}
     func addname(k) {
         if k not in known and k not in col {
-            col[k] = len(names)
+            col[k] = names.len()
             names.push(k)
         }
     }
@@ -95,7 +95,7 @@ if "X" in known {
             addname(r["b"])
         }
     }
-    n = len(names)
+    n = names.len()
     rows = []
     for r in rels {
         row = []
@@ -118,9 +118,9 @@ if "X" in known {
             term(r["a"], -1)
             term(r["b"], -1)
         }
-        if any(row.slice(0, n), func(v) { return v != 0 }) { rows.push(row) }
+        if row.slice(0, n).any(func(v) { return v != 0 }) { rows.push(row) }
     }
-    m = len(rows)
+    m = rows.len()
     print("unknowns", n, "equations", m)
 
     # Gauss-Jordan with partial pivoting
@@ -130,7 +130,7 @@ if "X" in known {
         best = r0
         bv = 0
         for i in range(r0, m) {
-            if abs(rows[i][c]) > bv { bv = abs(rows[i][c])  best = i }
+            if rows[i][c].abs() > bv { bv = rows[i][c].abs()  best = i }
         }
         if bv < 0.000000001 { continue }
         tmp = rows[r0]
@@ -142,7 +142,7 @@ if "X" in known {
         for i in range(m) {
             if i == r0 { continue }
             f = rows[i][c]
-            if abs(f) < 0.000000001 { continue }
+            if f.abs() < 0.000000001 { continue }
             ri = rows[i]
             for j in range(c, n + 2) { ri[j] = ri[j] - f * pr[j] }
         }
@@ -154,7 +154,7 @@ if "X" in known {
     assert(cx in pivrow, "X has no pivot (underdetermined)")
     rx = rows[pivrow[cx]]
     for j in range(n) {
-        if j != cx { assert(abs(rx[j]) < 0.000000001, "X depends on a free variable: " + names[j]) }
+        if j != cx { assert(rx[j].abs() < 0.000000001, "X depends on a free variable: " + names[j]) }
     }
-    print([round(rx[n]), round(rx[n + 1])], "raw", rx[n], rx[n + 1])
+    print([rx[n].round(), rx[n + 1].round()], "raw", rx[n], rx[n + 1])
 }

@@ -361,8 +361,8 @@ const numericBuiltins = {
         const q = Math.floor(a / b);
         return [q, a - q * b];
     },
-    to_base: (n, base) => {
-        if (!(base >= 2 && base <= 36)) throw new Error('to_base() base must be between 2 and 36');
+    toBase: (n, base) => {
+        if (!(base >= 2 && base <= 36)) throw new Error('toBase() base must be between 2 and 36');
         return (typeof n === 'bigint' ? n : Math.trunc(n)).toString(base);
     },
     ints: s => (String(s).match(/-?\d+/g) || []).map(Number),

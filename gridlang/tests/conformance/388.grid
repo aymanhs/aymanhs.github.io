@@ -5,10 +5,10 @@ price = func(c) { return c == "m" ? 10 : 1 }
 S = Point(0, 0)
 E = Point(4, 3)
 d = g.dijkstra(S, price)
-print(len(d), d[E], d[Point(2, 0)], d[Point(2, 3)], d[Point(3, 0)])
+print(d.len(), d[E], d[Point(2, 0)], d[Point(2, 3)], d[Point(3, 0)])
 print(d[E] == 7, d[Point(2, 1)])
 only = g.dijkstra(S, price, E)
-print(only[E], len(only) <= len(d))
+print(only[E], only.len() <= d.len())
 # a free swamp: cost 0 cells
 z = mk(["S~~~E"])
 zd = z.dijkstra(Point(0, 0), func(c) { return c == "~" ? 0 : 1 })
@@ -29,4 +29,4 @@ print(w.path(Point(0, 0), Point(3, 0), "#"))
 nb = func(pt) { return w.n4(pt).filter(func(q) { return w.get(q) != "#" }) }
 a = search.path([Point(0, 0)], nb, Point(3, 2))
 b = w.path(Point(0, 0), Point(3, 2), "#")
-print(a == null, len(a) == len(b), a[1] == b[1])
+print(a == null, a.len() == b.len(), a[1] == b[1])

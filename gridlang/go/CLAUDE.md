@@ -23,7 +23,18 @@ Regenerate/extend by instrumenting JS `evaluate()`/`runProgramWithEngine()` to r
 for each top-level assignment, and diffing Node vs Go output. Skipped: nondeterministic/drawing/animation scripts.
 
 ## Shared additions
-`//` / `//=` (floor division, same as `divmod(a,b)[0]`; opFloorDiv / OpCode.FDIV), `sum`, `divmod`, `to_base`, `int(s, base)`, `ints`, `words`, `reach` (`search.go`; also the `search` namespace with `walk`/`best` (generic accumulator search with step/stop callbacks) and `path`/`dijkstra`, and `grid.reach/path/dijkstra`; `math` and `search` are protected from assignment via `Interp.protected` / `opStoreGuard`) (`extras.go` / `numericBuiltins` in `js/runtime.js`), `any/all/zip`, `grid.n4/n8/points`, `count(str, sub)`, `min/max(array|set)`, negative indexes, slices `a[x:y]` (parser sugar for `.slice`), `x not in y`, `Set.add` returns a bool. Implemented in both ports; goldens `tests/conformance/361-364`, plus `extras_test.go`.
+`//` / `//=` (floor division, same as `divmod(a,b)[0]`; opFloorDiv / OpCode.FDIV), `sum`, `divmod`, `toBase`, `int(s, base)`, `ints`, `words`, `reach` (`search.go`; also the `search` namespace with `walk`/`best` (generic accumulator search with step/stop callbacks) and `path`/`dijkstra`, and `grid.reach/path/dijkstra`; `math` and `search` are protected from assignment via `Interp.protected` / `opStoreGuard`) (`extras.go` / `numericBuiltins` in `js/runtime.js`), `any/all/zip`, `grid.n4/n8/points`, `count(str, sub)`, `min/max(array|set)`, negative indexes, slices `a[x:y]` (parser sugar for `.slice`), `x not in y`, `Set.add` returns a bool. Implemented in both ports; goldens `tests/conformance/361-364`, plus `extras_test.go`.
+
+## Method API (both ports; JS mirrors it in vm.js `METHOD_NAMES` + `boundMethod`)
+Receiver-first builtins are no longer globals: they live in `Interp.methods` (names listed in `methodNames`, builtins.go) and are reached
+as `x.name(...)` on strings, arrays, numbers, BigInts, Maps (a real key of that name wins) and collections (`Interp.ufcs`; own members first for collections).
+Methods: `len keys values count merge diff intersect union substr substring slice split join upper lower trim replace startsWith endsWith contains
+indexOf charAt charCode repeat reversed sorted sum any all words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod`.
+Still global: `print debug assert range min max bigint int float str bool fromCharCode`, constructors, I/O, drawing/3D/animation, time, `reach`, `zip`, `math`, `search`.
+Editor hints (js/ui.js help, js/ace-init.js, js/gridlang-ace-mode.js) list the method names too. Naming: camelCase methods; `-ed` (`sorted`, `reversed`) return a copy, the bare verb mutates in place and returns null (`push`, `sort`, `reverse`, `insert`, `clear`).
+`pop`/`removeAt` return the removed element, `remove(v)` (array) / `m.remove(k)` / `set.remove(v)` return whether something was removed.
+Adding a method: register with `d("name", ...)` in builtins.go/extras.go and add the name to `methodNames`.
+Note: `sorted()` with no comparator orders by string value (`[10, 9, 1]` -> `[1, 10, 9]`), pre-existing.
 
 ## Known differences from JS
 - Strings index/measure by code point, not UTF-16 unit. Regex is Go RE2 (no lookahead/backrefs); `(?<name>)` works.

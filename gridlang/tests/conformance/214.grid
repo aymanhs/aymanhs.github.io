@@ -1,6 +1,6 @@
 s = "a,b,c"
 parts = s.split(",")
-print(len(parts))
+print(parts.len())
 print(parts[1])
 print("@s", s)
 print("@parts", parts)

@@ -7,7 +7,7 @@ lines = data.split("\n")
 
 total = 0
 for line in lines {
-    if len(line) > 0 {
+    if line.len() > 0 {
         num = int(line)
         total = total + num
     }
@@ -18,7 +18,7 @@ print(f"Part 1: {total}")
 # Part 2: Count numbers greater than 10
 count = 0
 for line in lines {
-    if len(line) > 0 {
+    if line.len() > 0 {
         num = int(line)
         if num > 10 {
             count = count + 1

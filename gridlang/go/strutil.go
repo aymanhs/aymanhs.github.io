@@ -197,39 +197,10 @@ func localeCmp(a, b string) int {
 // ---- string methods: s.upper() etc. ----
 
 func stringMember(s string, name string) Value {
-	b := func(fn func(a []Value) Value) Value {
-		return method(name, func(in *Interp, a []Value) Value { return fn(a) })
-	}
-	switch name {
-	case "upper":
-		return b(func(a []Value) Value { return strings.ToUpper(s) })
-	case "lower":
-		return b(func(a []Value) Value { return strings.ToLower(s) })
-	case "trim":
-		return b(func(a []Value) Value { return trimSpace(s) })
-	case "replace":
-		return b(func(a []Value) Value { return strings.ReplaceAll(s, jsString(arg(a, 0)), jsString(arg(a, 1))) })
-	case "split":
-		return b(func(a []Value) Value { return jsSplit(s, jsString(arg(a, 0))) })
-	case "startsWith":
-		return b(func(a []Value) Value { return strings.HasPrefix(s, jsString(arg(a, 0))) })
-	case "endsWith":
-		return b(func(a []Value) Value { return strings.HasSuffix(s, jsString(arg(a, 0))) })
-	case "contains":
-		return b(func(a []Value) Value { return strings.Contains(s, jsString(arg(a, 0))) })
-	case "indexOf":
-		return b(func(a []Value) Value { return float64(jsIndexOf(s, jsString(arg(a, 0)))) })
-	case "substring":
-		return b(func(a []Value) Value { return jsSubstring(s, arg(a, 0), arg(a, 1)) })
-	case "slice":
-		return b(func(a []Value) Value {
-			x, y := sliceBounds(strLen(s), arg(a, 0), arg(a, 1))
-			return strSub(s, x, y)
-		})
-	case "length":
+	if name == "length" {
 		return float64(strLen(s))
 	}
-	return nil
+	return nil // everything else goes through Interp.methods
 }
 
 // ---- array methods ----
@@ -318,7 +289,7 @@ func arrayMember(o *Array, name string) Value {
 	case "length":
 		return float64(len(o.A))
 	case "push":
-		return m(func(in *Interp, a []Value) Value { o.A = append(o.A, arg(a, 0)); return float64(len(o.A)) })
+		return m(func(in *Interp, a []Value) Value { o.A = append(o.A, arg(a, 0)); return nil })
 	case "pop":
 		return m(func(in *Interp, a []Value) Value {
 			if len(o.A) == 0 {
@@ -330,26 +301,41 @@ func arrayMember(o *Array, name string) Value {
 		})
 	case "insert":
 		return m(func(in *Interp, a []Value) Value {
-			i := clampIdx(toNum(arg(a, 0)), len(o.A))
+			i := 0
+			if f, ok := arg(a, 0).(float64); ok {
+				i = int(math.Floor(f)) // JS splice semantics: negative counts from the end, clamped
+			}
+			if i < 0 {
+				i = max(i+len(o.A), 0)
+			}
+			i = min(i, len(o.A))
 			o.A = append(o.A, nil)
 			copy(o.A[i+1:], o.A[i:])
 			o.A[i] = arg(a, 1)
 			return nil
 		})
-	case "remove":
+	case "remove": // by value; reports whether it was present
 		return m(func(in *Interp, a []Value) Value {
-			if i := indexOfValue(o.A, arg(a, 0)); i >= 0 {
+			i := indexOfValue(o.A, arg(a, 0))
+			if i >= 0 {
 				o.A = append(o.A[:i], o.A[i+1:]...)
 			}
+			return i >= 0
+		})
+	case "reverse": // in place
+		return m(func(in *Interp, a []Value) Value {
+			for i, j := 0, len(o.A)-1; i < j; i, j = i+1, j-1 {
+				o.A[i], o.A[j] = o.A[j], o.A[i]
+			}
+			return nil
+		})
+	case "sort": // in place; sorted() returns a copy
+		return m(func(in *Interp, a []Value) Value {
+			o.A = in.sortBuiltin(o, arg(a, 0)).(*Array).A
 			return nil
 		})
 	case "clear":
 		return m(func(in *Interp, a []Value) Value { o.A = o.A[:0]; return nil })
-	case "slice":
-		return m(func(in *Interp, a []Value) Value {
-			x, y := sliceBounds(len(o.A), arg(a, 0), arg(a, 1))
-			return newArr(append([]Value(nil), o.A[x:y]...))
-		})
 	case "concat":
 		return m(func(in *Interp, a []Value) Value {
 			out := append([]Value(nil), o.A...)
@@ -358,57 +344,6 @@ func arrayMember(o *Array, name string) Value {
 			}
 			return newArr(append(out, arg(a, 0)))
 		})
-	case "reverse":
-		return m(func(in *Interp, a []Value) Value { return newArr(reversed(o.A)) })
-	case "sort":
-		return m(func(in *Interp, a []Value) Value {
-			out := append([]Value(nil), o.A...)
-			if fn := arg(a, 0); isUndef(fn) {
-				defaultSortArr(out)
-			} else {
-				if !isCallable(fn) {
-					throwf("sort() comparator must be a function")
-				}
-				sortWith(in, out, fn)
-			}
-			return newArr(out)
-		})
-	case "join":
-		return m(func(in *Interp, a []Value) Value { return joinValues(o.A, jsString(arg(a, 0))) })
-	case "indexOf":
-		return m(func(in *Interp, a []Value) Value { return float64(indexOfValue(o.A, arg(a, 0))) })
-	case "merge":
-		return m(func(in *Interp, a []Value) Value {
-			out := append([]Value(nil), o.A...)
-			if other, ok := arg(a, 0).(*Array); ok {
-				out = append(out, other.A...)
-			}
-			return newArr(out)
-		})
-	case "diff":
-		return m(func(in *Interp, a []Value) Value {
-			other, ok := arg(a, 0).(*Array)
-			if !ok {
-				return newArr(append([]Value(nil), o.A...))
-			}
-			return newArr(arrDiff(o.A, other.A))
-		})
-	case "intersect":
-		return m(func(in *Interp, a []Value) Value {
-			other, ok := arg(a, 0).(*Array)
-			if !ok {
-				return newArr(nil)
-			}
-			return newArr(arrIntersect(o.A, other.A))
-		})
-	case "union":
-		return m(func(in *Interp, a []Value) Value {
-			other, ok := arg(a, 0).(*Array)
-			if !ok {
-				return newArr(append([]Value(nil), o.A...))
-			}
-			return newArr(valueSetKeys(append(append([]Value(nil), o.A...), other.A...)))
-		})
 	case "removeAt":
 		return m(func(in *Interp, a []Value) Value {
 			i := 0
@@ -416,18 +351,6 @@ func arrayMember(o *Array, name string) Value {
 				i = int(math.Floor(f))
 			}
 			return arrRemoveAt(o, i)
-		})
-	case "contains":
-		return m(func(in *Interp, a []Value) Value { return containsValue(o.A, arg(a, 0)) })
-	case "count":
-		return m(func(in *Interp, a []Value) Value {
-			n := 0
-			for _, e := range o.A {
-				if equalValues(e, arg(a, 0)) {
-					n++
-				}
-			}
-			return float64(n)
 		})
 	case "map":
 		return m(func(in *Interp, a []Value) Value {

@@ -1,7 +1,7 @@
 arr1 = [1, 2]
 arr2 = [3, 4]
 result = arr1.concat(arr2)
-print(len(result))
+print(result.len())
 print("@arr1", arr1)
 print("@arr2", arr2)
 print("@result", result)

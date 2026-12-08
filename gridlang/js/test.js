@@ -144,8 +144,8 @@ for (const engine of ['vm']) {
             quotient = -5L / 2
             remainder = -5L % 2
             power = 2L ** 64
-            powerFn = pow(2, 10L)
-            absolute = abs(-5L)
+            powerFn = (2).pow(10L)
+            absolute = (-5L).abs()
             smallest = min(3L, 2, 4L)
             largest = max(3L, 2, 4L)
             zeroFalse = not 0L
@@ -157,7 +157,7 @@ for (const engine of ['vm']) {
             lines = input_lines(bigint)
             sequence = range(1L, 5, 2)
             descending = range(3L, 0, -1)
-            sorted = sort([3L, 1L, 2L], func(left, right) { return left - right })
+            sorted = [3L, 1L, 2L].sorted(func(left, right) { return left - right })
         `, engine, '9007199254740993\n-7\n');
         for (const [name, value] of Object.entries({
             a: 9007199254740993n, sum: 9007199254740995n, difference: 7n,
@@ -180,26 +180,26 @@ for (const engine of ['vm']) {
             listHas = 1L in [1]
             listIndex = [1L].indexOf(1)
             m = Map([[1, "first"], [1L, "updated"], [2L, "second"]])
-            count = len(m)
+            count = m.len()
             found = m[1L]
-            firstKey = keys(m)[0]
-            removed = remove(m, 1L)
+            firstKey = m.keys()[0]
+            removed = m.remove(1L)
             gone = not (1 in m)
             m[1L] = "again"
-            reinserted = keys(m)[1]
+            reinserted = m.keys()[1]
             defaults = Map([], 0)
             defaults[3L] += 1
             defaultValue = defaults[3]
             set = Set([1L, 1, 2])
-            setSize = len(set)
+            setSize = set.len()
             setHas = 2L in set
             counter = Counter()
             counter.add(9L)
             counter.add(9)
             counted = counter.get(9L)
-            pairs = sort(Map([[4L, "four"], [2, "two"]]))
+            pairs = Map([[4L, "four"], [2, "two"]]).sorted()
             sortedKey = pairs[0][0]
-            reversePairs = sort(Map([[4L, "four"], [2, "two"]]), func(left, right) { return right[0] - left[0] })
+            reversePairs = Map([[4L, "four"], [2, "two"]]).sorted(func(left, right) { return right[0] - left[0] })
             reverseKey = reversePairs[0][0]
             pq = PriorityQueue()
             pq.push("first", 1L)
@@ -296,14 +296,14 @@ for (const engine of ['vm']) {
             arrayHas = array.contains(Point(2, 3))
             arrayIndex = array.indexOf(Point(2, 3))
             arrayCount = array.count(Point(2, 3))
-            unique = len(array.union([Point(2, 3)]))
+            unique = array.union([Point(2, 3)]).len()
             array.remove(Point(2, 3))
-            remaining = len(array)
+            remaining = array.len()
             gridCount = Grid([[a, different]]).count(b)
             union = Set([a]).union(Set([b, different]))
-            unionSize = len(union)
+            unionSize = union.len()
             pairMap = Map([[a, 1], [b, 2]])
-            pairMapCount = len(pairMap)
+            pairMapCount = pairMap.len()
             pairMapValue = pairMap[a]
             m = {}
             m[a] = "first"
@@ -311,11 +311,11 @@ for (const engine of ['vm']) {
             m["Point(2, 3)"] = "string"
             value = m[Point(2, 3)]
             exists = Point(2, 3) in m
-            count = len(m)
-            removed = remove(m, b)
+            count = m.len()
+            removed = m.remove(b)
             missing = Point(2, 3) in m
             s = Set([a, b, different])
-            setSize = len(s)
+            setSize = s.len()
             setFound = Point(2, 3) in s
             s.remove(b)
             setRemoved = not (a in s)
@@ -410,17 +410,17 @@ for (const engine of ['vm']) {
             neighborZ = neighbors[0].z
             neighborText = str(neighbors[0])
             m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
-            size = len(m)
+            size = m.len()
             lookup = m[Point(2, 3, 4)]
-            removed = remove(m, zero)
+            removed = m.remove(zero)
             stillHigh = high in m
             absentFlat = not (flat in m)
             defaults = Map([], 0)
             defaults[flat] += 1
             defaultValue = defaults[zero]
-            defaultSize = len(defaults)
+            defaultSize = defaults.len()
             values = Set([flat, zero, high])
-            setSize = len(values)
+            setSize = values.len()
             counter = Counter()
             counter.add(flat)
             counter.add(zero)
@@ -603,7 +603,7 @@ for (const engine of ['vm']) {
             names = input_lines("named")
             namedNumbers = input_lines("named", int)
             alternate = input_lines(int, "named")
-            trimmed = input_lines(func(line) { return substr(line, 1) })
+            trimmed = input_lines(func(line) { return line.substr(1) })
             calls = 0
             mapped = input_lines(func(line) { calls += 1 return line })
         `, engine, '12\n\n34\n', { named: '5\n6\n' });
@@ -798,8 +798,8 @@ for (const engine of ['vm']) {
             counts["apple"] += 1
             appleCount = counts.apple
             zero = counts.pear
-            order = keys(counts)
-            remove(counts, "apple")
+            order = counts.keys()
+            counts.remove("apple")
             reset = counts["apple"]
             undefinedDefault = Map([], undefined)
             missingValue = undefinedDefault["x"]
@@ -826,21 +826,21 @@ for (const engine of ['vm']) {
             })
             missing = "never" in groups
             beforeCalls = calls
-            beforeSize = len(groups)
+            beforeSize = groups.len()
             groups["a"].push(1)
             groups["a"].push(2)
             groups.b.push(3)
             first = groups["a"]
             second = groups["b"]
-            size = len(groups)
+            size = groups.len()
             totalCalls = calls
             template = []
             shared = Map([], template)
             shared.a.push(9)
             sharedValue = shared.b
-            before = len(shared)
+            before = shared.len()
             alreadyPresent = "c" in shared
-            after = len(shared)
+            after = shared.len()
         `, engine);
         assertArrayEqual(env.get('first'), ['a', 1, 2]);
         assertArrayEqual(env.get('second'), ['b', 3]);
@@ -871,7 +871,7 @@ for (const engine of ['vm']) {
         const env = runProgramWithEngine(`
             m = Map([["a", 1], ["b", 2]], 0)
             for key, value in m {
-                if key == "a" { remove(m, "b") }
+                if key == "a" { m.remove("b") }
             }
             exists = "b" in m
         `, engine);
@@ -902,17 +902,17 @@ for (const engine of ['vm']) {
     runner.test(`Maps: remove keys without changing array removal (${engine})`, () => {
         const env = runProgramWithEngine(`
             m = {a: null, b: 2, c: 3}
-            found = remove(m, "a")
-            missing = remove(m, "missing")
+            found = m.remove("a")
+            missing = m.remove("missing")
             m[null] = 4
-            nullKey = remove(m, null)
+            nullKey = m.remove(null)
             m[undefined] = 8
-            undefinedKey = remove(m, undefined)
+            undefinedKey = m.remove(undefined)
             m.a = 5
-            order = keys(m)
+            order = m.keys()
             arr = [10, 20, 30]
-            removed = remove(arr, 1)
-            last = remove(arr)
+            removed = arr.removeAt(1)
+            last = arr.pop()
         `, engine);
         assertEqual(env.get('found'), true);
         assertEqual(env.get('missing'), false);
@@ -928,7 +928,7 @@ for (const engine of ['vm']) {
         const env = runProgramWithEngine(`
             coords = [2, 3]
             s = Set(["b", "a", "b", coords])
-            before = len(s)
+            before = s.len()
             same = coords in s
             other = [2, 3] in s
             s.add("c")
@@ -989,8 +989,8 @@ for (const engine of ['vm']) {
 
     runner.test(`Maps and sets: reject invalid inputs (${engine})`, () => {
         for (const [code, message] of [
-            ['remove({})', 'requires exactly one key'],
-            ['remove({}, "a", "b")', 'requires exactly one key'],
+            ['({}).remove()', 'requires exactly one key'],
+            ['({}).remove("a", "b")', 'requires exactly one key'],
             ['Set(1)', 'requires an array'],
             ['Set().union([1])', 'require another Set']
         ]) {
@@ -1007,17 +1007,17 @@ for (const engine of ['vm']) {
     runner.test(`Map sorting: return pairs in key or value order (${engine})`, () => {
         const env = runProgramWithEngine(`
             source = {pear: 10, apple: 2, plum: 2}
-            byKey = sort(source)
-            byValue = sort(source, func(a, b) { return a[1] - b[1] })
-            descending = sort(source, func(a, b) { return b[1] - a[1] })
-            originalKeys = keys(source)
+            byKey = source.sorted()
+            byValue = source.sorted(func(a, b) { return a[1] - b[1] })
+            descending = source.sorted(func(a, b) { return b[1] - a[1] })
+            originalKeys = source.keys()
             byValue[0][1] = 99
             unchanged = source.apple
             numeric = {}
             numeric[10] = "ten"
             numeric[2] = "two"
-            numericOrder = sort(numeric)
-            empty = sort({})
+            numericOrder = numeric.sorted()
+            empty = {}.sorted()
         `, engine);
         assertArrayEqual(env.get('originalKeys'), ['pear', 'apple', 'plum']);
         assertArrayEqual(env.get('byKey'), [['apple', 2], ['pear', 10], ['plum', 2]]);
@@ -1031,14 +1031,14 @@ for (const engine of ['vm']) {
     runner.test(`Map sorting: comparator accesses keys and nested values (${engine})`, () => {
         const env = runProgramWithEngine(`
             records = {a: {rank: 3}, b: {rank: 1}, c: {rank: 2}}
-            ranked = Map(sort(records, func(a, b) { return a[1].rank - b[1].rank }))
-            reversed = Map(sort(records, func(a, b) {
+            ranked = Map(records.sorted(func(a, b) { return a[1].rank - b[1].rank }))
+            reversed = Map(records.sorted(func(a, b) {
                 if a[0] > b[0] { return -1 }
                 if a[0] < b[0] { return 1 }
                 return 0
             }))
-            rankedKeys = keys(ranked)
-            reversedKeys = keys(reversed)
+            rankedKeys = ranked.keys()
+            reversedKeys = reversed.keys()
         `, engine);
         assertArrayEqual(env.get('rankedKeys'), ['b', 'c', 'a']);
         assertArrayEqual(env.get('reversedKeys'), ['c', 'b', 'a']);
@@ -1047,11 +1047,11 @@ for (const engine of ['vm']) {
     runner.test(`Map: construct from pairs and preserve first insertion order (${engine})`, () => {
         const env = runProgramWithEngine(`
             result = Map([["b", 1], ["a", 2], ["b", 3]])
-            order = keys(result)
+            order = result.keys()
             value = result["b"]
-            empty = len(Map())
+            empty = Map().len()
             nums = [3, 1, 2]
-            sortedNums = sort(nums, func(a, b) { return a - b })
+            sortedNums = nums.sorted(func(a, b) { return a - b })
         `, engine);
         assertArrayEqual(env.get('order'), ['b', 'a']);
         assertEqual(env.get('value'), 3);
@@ -1062,10 +1062,10 @@ for (const engine of ['vm']) {
 
     runner.test(`Map conversion and sorting reject invalid inputs (${engine})`, () => {
         for (const [code, message] of [
-            ['sort(3)', 'requires an array or map'],
-            ['sort({a: 1}, 2)', 'comparator must be a function'],
-            ['m = {}\nm[1] = "a"\nm["b"] = 2\nsort(m)', 'all finite numbers or all strings'],
-            ['sort({a: 1, b: 2}, func(a, b) { return "wrong" })', 'must return a finite number'],
+            ['(3).sorted()', 'requires an array or map'],
+            ['({a: 1}).sorted(2)', 'comparator must be a function'],
+            ['m = {}\nm[1] = "a"\nm["b"] = 2\nm.sorted()', 'all finite numbers or all strings'],
+            ['({a: 1, b: 2}).sorted(func(a, b) { return "wrong" })', 'must return a finite number'],
             ['Map(3)', 'requires an array'],
             ['Map([["a"]])', 'each entry'],
             ['Map([["a", 1, 2]])', 'each entry'],
@@ -1368,11 +1368,11 @@ runner.test('Regex: replace() method', () => {
 
 runner.test('Array: sort() method', () => {
     // Simple sort
-    const ast1 = parse('arr = [3, 1, 2]\narr.sort()');
+    const ast1 = parse('arr = [3, 1, 2]\narr.sorted()');
     assertEqual(ast1[1].expression.type, 'Call');
 
     // Custom sort with comparator
-    const ast4 = parse('arr = [3, 1, 2]\narr.sort(func(a, b) { return a - b })');
+    const ast4 = parse('arr = [3, 1, 2]\narr.sorted(func(a, b) { return a - b })');
     assertEqual(ast4[1].expression.type, 'Call');
 });
 
@@ -1380,7 +1380,7 @@ runner.test('Runtime: Array add/remove functions', () => {
     // Test add(arr, val) - push
     let code = `
     arr = [1, 2, 3]
-    add(arr, 4)
+    arr.push(4)
     res = arr
     `;
     let result = evaluate(code);
@@ -1390,7 +1390,7 @@ runner.test('Runtime: Array add/remove functions', () => {
     // Test add(arr, val, index) - insert
     code = `
     arr = [1, 2, 3]
-    add(arr, 99, 1)
+    arr.insert(1, 99)
     res = arr
     `;
     result = evaluate(code);
@@ -1399,7 +1399,7 @@ runner.test('Runtime: Array add/remove functions', () => {
     // Test remove(arr) - pop
     code = `
     arr = [1, 2, 3]
-    val = remove(arr)
+    val = arr.pop()
     `;
     // We check side effects by inspecting env
     result = evaluate(code);
@@ -1409,7 +1409,7 @@ runner.test('Runtime: Array add/remove functions', () => {
     // Test remove(arr, index)
     code = `
     arr = [1, 2, 3]
-    val = remove(arr, 1)
+    val = arr.removeAt(1)
     `;
     result = evaluate(code);
     assertEqual(result.env.get('val'), 2, 'remove(index) should return removed value');
@@ -1590,7 +1590,7 @@ runner.test('Runtime: String operations', () => {
 });
 
 runner.test('Runtime: Array operations', () => {
-    const result = evaluate('arr = [1, 2, 3]\nprint(len(arr))\nprint(arr[1])');
+    const result = evaluate('arr = [1, 2, 3]\nprint(arr.len())\nprint(arr[1])');
     assertArrayEqual(result.output, ['3', '2']);
 });
 
@@ -1715,12 +1715,12 @@ runner.test('Runtime: Power operator', () => {
 });
 
 runner.test('Runtime: String length', () => {
-    const result = evaluate('s = "hello"\nprint(len(s))');
+    const result = evaluate('s = "hello"\nprint(s.len())');
     assertArrayEqual(result.output, ['5']);
 });
 
 runner.test('Runtime: Array length', () => {
-    const result = evaluate('arr = [1, 2, 3]\nprint(len(arr))');
+    const result = evaluate('arr = [1, 2, 3]\nprint(arr.len())');
     assertArrayEqual(result.output, ['3']);
 });
 
@@ -1782,22 +1782,22 @@ runner.test('Runtime: F-string with array element access', () => {
 
 // ========== NEW BUILTIN TESTS ==========
 runner.test('Runtime: clamp() function', () => {
-    const result = evaluate('print(clamp(10, 0, 5))\nprint(clamp(-5, 0, 10))\nprint(clamp(3, 0, 5))');
+    const result = evaluate('print((10).clamp(0, 5))\nprint((-5).clamp(0, 10))\nprint((3).clamp(0, 5))');
     assertArrayEqual(result.output, ['5', '0', '3']);
 });
 
 runner.test('Runtime: lerp() function', () => {
-    const result = evaluate('print(lerp(0, 10, 0.5))\nprint(lerp(10, 20, 0.25))');
+    const result = evaluate('print((0).lerp(10, 0.5))\nprint((10).lerp(20, 0.25))');
     assertArrayEqual(result.output, ['5', '12.5']);
 });
 
 runner.test('Runtime: sign() function', () => {
-    const result = evaluate('print(sign(50))\nprint(sign(-50))\nprint(sign(0))');
+    const result = evaluate('print((50).sign())\nprint((-50).sign())\nprint((0).sign())');
     assertArrayEqual(result.output, ['1', '-1', '0']);
 });
 
 runner.test('Runtime: keys() function', () => {
-    const result = evaluate('obj = {x: 1, y: 2}\nprint(keys(obj)[0])\nprint(len(keys(obj)))');
+    const result = evaluate('obj = {x: 1, y: 2}\nprint(obj.keys()[0])\nprint(obj.keys().len())');
     // iterate order not guaranteed in tests usually but for simple objects in v8 usually insertion order
     // But let's check length for sure and presence ideally. Here checking simple output
     // Assuming x is first.
@@ -1805,12 +1805,12 @@ runner.test('Runtime: keys() function', () => {
 });
 
 runner.test('Runtime: values() function', () => {
-    const result = evaluate('obj = {x: 10, y: 20}\nvals = values(obj)\nprint(len(vals))\nprint(vals[0] + vals[1])');
+    const result = evaluate('obj = {x: 10, y: 20}\nvals = obj.values()\nprint(vals.len())\nprint(vals[0] + vals[1])');
     assertArrayEqual(result.output, ['2', '30']);
 });
 
 runner.test('Runtime: merge() function', () => {
-    const result = evaluate('print(merge([1, 2], [3, 4]))');
+    const result = evaluate('print([1, 2].merge([3, 4]))');
     // Result object has {output: [...], env: ...} and evaluate returns evaluate code result if simple
     // The previous tests check output array of strings for print.
     // merge([1, 2], [3, 4]) -> [1, 2, 3, 4]
@@ -1819,19 +1819,19 @@ runner.test('Runtime: merge() function', () => {
 });
 
 runner.test('Runtime: diff() function', () => {
-    const result = evaluate('print(diff([1, 2, 3, 4], [2, 4]))');
+    const result = evaluate('print([1, 2, 3, 4].diff([2, 4]))');
     // [1, 3] -> "[1, 3]"
     assertArrayEqual(result.output, ['[1, 3]']);
 });
 
 runner.test('Runtime: intersect() function', () => {
-    const result = evaluate('print(intersect([1, 2, 3], [2, 3, 4]))');
+    const result = evaluate('print([1, 2, 3].intersect([2, 3, 4]))');
     // [2, 3] -> "[2, 3]"
     assertArrayEqual(result.output, ['[2, 3]']);
 });
 
 runner.test('Runtime: union() function', () => {
-    const result = evaluate('print(union([1, 2], [2, 3]))');
+    const result = evaluate('print([1, 2].union([2, 3]))');
     // [1, 2, 3] -> "[1, 2, 3]"
     assertArrayEqual(result.output, ['[1, 2, 3]']);
 });
@@ -1876,23 +1876,23 @@ runner.test('Runtime: Array method removeAt', () => {
 
 // Math functions
 runner.test('Runtime: abs() function', () => {
-    const result = evaluate('print(abs(-5))\nprint(abs(3.14))');
+    const result = evaluate('print((-5).abs())\nprint((3.14).abs())');
     assertArrayEqual(result.output, ['5', '3.14']);
 });
 
 runner.test('Runtime: sqrt() function', () => {
-    const result = evaluate('print(sqrt(16))\nprint(sqrt(2))');
+    const result = evaluate('print((16).sqrt())\nprint((2).sqrt())');
     assertEqual(result.output[0], '4');
     assert(result.output[1].startsWith('1.41'));
 });
 
 runner.test('Runtime: pow() function', () => {
-    const result = evaluate('print(pow(2, 3))\nprint(pow(5, 2))');
+    const result = evaluate('print((2).pow(3))\nprint((5).pow(2))');
     assertArrayEqual(result.output, ['8', '25']);
 });
 
 runner.test('Runtime: floor/ceil/round functions', () => {
-    const result = evaluate('print(floor(3.7))\nprint(ceil(3.2))\nprint(round(3.5))');
+    const result = evaluate('print((3.7).floor())\nprint((3.2).ceil())\nprint((3.5).round())');
     assertArrayEqual(result.output, ['3', '4', '4']);
 });
 
@@ -1902,7 +1902,7 @@ runner.test('Runtime: min/max functions', () => {
 });
 
 runner.test('Runtime: trigonometry functions', () => {
-    const result = evaluate('print(sin(0))\nprint(cos(0))\nprint(tan(0))');
+    const result = evaluate('print((0).sin())\nprint((0).cos())\nprint((0).tan())');
     assertArrayEqual(result.output, ['0', '1', '0']);
 });
 
@@ -1950,78 +1950,78 @@ runner.test('Runtime: bool() conversion', () => {
 
 // String functions
 runner.test('Runtime: substr() function', () => {
-    const result = evaluate('s = "hello world"\nprint(substr(s, 6))\nprint(substr(s, 0, 5))');
+    const result = evaluate('s = "hello world"\nprint(s.substr(6))\nprint(s.substr(0, 5))');
     assertArrayEqual(result.output, ['world', 'hello']);
 });
 
 runner.test('Runtime: slice() function', () => {
-    const result = evaluate('s = "hello"\nprint(slice(s, 1, 4))\narr = [1,2,3,4,5]\nprint(slice(arr, 2, 4)[0])');
+    const result = evaluate('s = "hello"\nprint(s.slice(1, 4))\narr = [1,2,3,4,5]\nprint(arr.slice(2, 4)[0])');
     assertArrayEqual(result.output, ['ell', '3']);
 });
 
 runner.test('Runtime: split() and join()', () => {
-    const result = evaluate('parts = split("a,b,c", ",")\nprint(len(parts))\nprint(join(parts, "-"))');
+    const result = evaluate('parts = "a,b,c".split(",")\nprint(parts.len())\nprint(parts.join("-"))');
     assertArrayEqual(result.output, ['3', 'a-b-c']);
 });
 
 runner.test('Runtime: upper() and lower()', () => {
-    const result = evaluate('print(upper("hello"))\nprint(lower("WORLD"))');
+    const result = evaluate('print("hello".upper())\nprint("WORLD".lower())');
     assertArrayEqual(result.output, ['HELLO', 'world']);
 });
 
 runner.test('Runtime: trim() function', () => {
-    const result = evaluate('s = "  hello  "\nprint(trim(s))');
+    const result = evaluate('s = "  hello  "\nprint(s.trim())');
     assertArrayEqual(result.output, ['hello']);
 });
 
 runner.test('Runtime: replace() function', () => {
-    const result = evaluate('s = "hello world"\nprint(replace(s, "o", "0"))');
+    const result = evaluate('s = "hello world"\nprint(s.replace("o", "0"))');
     assertArrayEqual(result.output, ['hell0 w0rld']);
 });
 
 runner.test('Runtime: starts_with() and ends_with()', () => {
-    const result = evaluate('s = "hello"\nprint(starts_with(s, "he"))\nprint(ends_with(s, "lo"))');
+    const result = evaluate('s = "hello"\nprint(s.startsWith("he"))\nprint(s.endsWith("lo"))');
     assertArrayEqual(result.output, ['true', 'true']);
 });
 
 runner.test('Runtime: contains() function', () => {
-    const result = evaluate('print(contains("hello", "ell"))\nprint(contains([1,2,3], 2))');
+    const result = evaluate('print("hello".contains("ell"))\nprint([1,2,3].contains(2))');
     assertArrayEqual(result.output, ['true', 'true']);
 });
 
 runner.test('Runtime: index_of() function', () => {
-    const result = evaluate('print(index_of("hello", "l"))\nprint(index_of([1,2,3], 2))');
+    const result = evaluate('print("hello".indexOf("l"))\nprint([1,2,3].indexOf(2))');
     assertArrayEqual(result.output, ['2', '1']);
 });
 
 runner.test('Runtime: char_at() and char_code()', () => {
-    const result = evaluate('s = "hello"\nprint(char_at(s, 1))\nprint(char_code(s, 0))');
+    const result = evaluate('s = "hello"\nprint(s.charAt(1))\nprint(s.charCode(0))');
     assertArrayEqual(result.output, ['e', '104']);
 });
 
-runner.test('Runtime: from_char_code() function', () => {
-    const result = evaluate('print(from_char_code(65))\nprint(from_char_code(72))');
+runner.test('Runtime: fromCharCode() function', () => {
+    const result = evaluate('print(fromCharCode(65))\nprint(fromCharCode(72))');
     assertArrayEqual(result.output, ['A', 'H']);
 });
 
 runner.test('Runtime: repeat() function', () => {
-    const result = evaluate('print(repeat("ab", 3))');
+    const result = evaluate('print("ab".repeat(3))');
     assertArrayEqual(result.output, ['ababab']);
 });
 
 runner.test('Runtime: reverse() function', () => {
-    const result = evaluate('print(reverse("hello"))\narr = [1,2,3]\nprint(reverse(arr)[0])');
+    const result = evaluate('print("hello".reversed())\narr = [1,2,3]\nprint(arr.reversed()[0])');
     assertArrayEqual(result.output, ['olleh', '3']);
 });
 
 // Array functions
-runner.test('Runtime: append() function', () => {
-    const result = evaluate('arr = [1, 2, 3]\nappend(arr, 4)\nprint(len(arr))\nprint(arr[3])');
+runner.test('Runtime: push() method', () => {
+    const result = evaluate('arr = [1, 2, 3]\narr.push(4)\nprint(arr.len())\nprint(arr[3])');
     assertArrayEqual(result.output, ['4', '4']);
 });
 
 runner.test('Runtime: len() with Map', () => {
-    const result = evaluate('m = {a: 1, b: 2, c: 3}\nprint(len(m))');
+    const result = evaluate('m = {a: 1, b: 2, c: 3}\nprint(m.len())');
     assertArrayEqual(result.output, ['3']);
 });
 
@@ -2038,7 +2038,7 @@ runner.test('Runtime: hsl() function', () => {
 
 // Input functions (with mock data)
 runner.test('Runtime: input_string() function', () => {
-    const code = 'data = input_string()\nprint(len(data) > 0)';
+    const code = 'data = input_string()\nprint(data.len() > 0)';
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
@@ -2051,7 +2051,7 @@ runner.test('Runtime: input_string() function', () => {
 });
 
 runner.test('Runtime: input_lines() function', () => {
-    const code = 'lines = input_lines()\nprint(len(lines))';
+    const code = 'lines = input_lines()\nprint(lines.len())';
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
@@ -2064,7 +2064,7 @@ runner.test('Runtime: input_lines() function', () => {
 });
 
 runner.test('Runtime: input_grid() function', () => {
-    const code = 'grid = input_grid()\nprint(len(grid))\nprint(len(grid[0]))';
+    const code = 'grid = input_grid()\nprint(grid.len())\nprint(grid[0].len())';
     const lexer = new Lexer(code);
     const tokens = lexer.tokenize();
     const parser = new Parser(tokens);
@@ -2266,12 +2266,12 @@ runner.test('Input: input_string with multiple named files', () => {
 
 runner.test('Input: input_string with non-existent file', () => {
     const inputs = { data1: 'Exists' };
-    const result = evaluate('s = input_string("missing")\nprint(len(s))', '', inputs);
+    const result = evaluate('s = input_string("missing")\nprint(s.len())', '', inputs);
     assertArrayEqual(result.output, ['0']);
 });
 
 runner.test('Input: input_lines with default input', () => {
-    const result = evaluate('lines = input_lines()\nprint(len(lines))', 'line1\nline2\nline3');
+    const result = evaluate('lines = input_lines()\nprint(lines.len())', 'line1\nline2\nline3');
     assertArrayEqual(result.output, ['3']);
 });
 
@@ -2283,7 +2283,7 @@ runner.test('Input: input_lines with named file', () => {
 
 runner.test('Input: input_lines filters empty lines', () => {
     const inputs = { data: 'line1\n\nline2\n\n\nline3' };
-    const result = evaluate('lines = input_lines("data")\nprint(len(lines))', '', inputs);
+    const result = evaluate('lines = input_lines("data")\nprint(lines.len())', '', inputs);
     assertArrayEqual(result.output, ['3']);
 });
 
@@ -2407,7 +2407,7 @@ runner.test('String: replace() method', () => {
 });
 
 runner.test('String: split() method', () => {
-    const result = evaluate('s = "a,b,c"\nparts = s.split(",")\nprint(len(parts))\nprint(parts[1])');
+    const result = evaluate('s = "a,b,c"\nparts = s.split(",")\nprint(parts.len())\nprint(parts[1])');
     assertArrayEqual(result.output, ['3', 'b']);
 });
 
@@ -2453,7 +2453,7 @@ runner.test('Array: push() method', () => {
 });
 
 runner.test('Array: pop() method', () => {
-    const result = evaluate('arr = [1, 2, 3]\nx = arr.pop()\nprint(x)\nprint(len(arr))');
+    const result = evaluate('arr = [1, 2, 3]\nx = arr.pop()\nprint(x)\nprint(arr.len())');
     assertArrayEqual(result.output, ['3', '2']);
 });
 
@@ -2463,52 +2463,52 @@ runner.test('Array: insert() method', () => {
 });
 
 runner.test('Array: remove() method', () => {
-    const result = evaluate('arr = [1, 2, 3, 2]\narr.remove(2)\nprint(len(arr))\nprint(arr[1])');
+    const result = evaluate('arr = [1, 2, 3, 2]\narr.remove(2)\nprint(arr.len())\nprint(arr[1])');
     assertArrayEqual(result.output, ['3', '3']);
 });
 
 runner.test('Array: clear() method', () => {
-    const result = evaluate('arr = [1, 2, 3]\narr.clear()\nprint(len(arr))');
+    const result = evaluate('arr = [1, 2, 3]\narr.clear()\nprint(arr.len())');
     assertArrayEqual(result.output, ['0']);
 });
 
 runner.test('Array: slice() method', () => {
-    const result = evaluate('arr = [1, 2, 3, 4, 5]\nsliced = arr.slice(1, 4)\nprint(len(sliced))\nprint(sliced[0])');
+    const result = evaluate('arr = [1, 2, 3, 4, 5]\nsliced = arr.slice(1, 4)\nprint(sliced.len())\nprint(sliced[0])');
     assertArrayEqual(result.output, ['3', '2']);
 });
 
 runner.test('Array: concat() method', () => {
-    const result = evaluate('arr1 = [1, 2]\narr2 = [3, 4]\nresult = arr1.concat(arr2)\nprint(len(result))');
+    const result = evaluate('arr1 = [1, 2]\narr2 = [3, 4]\nresult = arr1.concat(arr2)\nprint(result.len())');
     assertArrayEqual(result.output, ['4']);
 });
 
 runner.test('Array: reverse() method', () => {
-    const result = evaluate('arr = [1, 2, 3]\nrev = arr.reverse()\nprint(rev[0])\nprint(arr[0])');
+    const result = evaluate('arr = [1, 2, 3]\nrev = arr.reversed()\nprint(rev[0])\nprint(arr[0])');
     assertArrayEqual(result.output, ['3', '1']);
 });
 
 runner.test('Array: sort() method', () => {
-    const result = evaluate('arr = [3, 1, 2]\nsorted = arr.sort()\nprint(sorted[0])\nprint(arr[0])');
+    const result = evaluate('arr = [3, 1, 2]\nsorted = arr.sorted()\nprint(sorted[0])\nprint(arr[0])');
     assertArrayEqual(result.output, ['1', '3']);
 });
 
 runner.test('Array: sort() with comparator - descending', () => {
-    const result = evaluate('arr = [3, 1, 2, 5, 4]\nsorted = arr.sort(func(a, b) { return b - a })\nprint(sorted.join(","))');
+    const result = evaluate('arr = [3, 1, 2, 5, 4]\nsorted = arr.sorted(func(a, b) { return b - a })\nprint(sorted.join(","))');
     assertArrayEqual(result.output, ['5,4,3,2,1']);
 });
 
 runner.test('Array: sort() objects by property', () => {
-    const result = evaluate('arr = [{age: 30}, {age: 20}, {age: 25}]\nsorted = arr.sort(func(a, b) { return a.age - b.age })\nprint(sorted[0].age)\nprint(sorted[2].age)');
+    const result = evaluate('arr = [{age: 30}, {age: 20}, {age: 25}]\nsorted = arr.sorted(func(a, b) { return a.age - b.age })\nprint(sorted[0].age)\nprint(sorted[2].age)');
     assertArrayEqual(result.output, ['20', '30']);
 });
 
 runner.test('Array: sort() with string comparator', () => {
-    const result = evaluate('arr = ["charlie", "alice", "bob"]\nsorted = arr.sort(func(a, b) { if a < b { return -1 } elsif a > b { return 1 } else { return 0 } })\nprint(sorted.join(","))');
+    const result = evaluate('arr = ["charlie", "alice", "bob"]\nsorted = arr.sorted(func(a, b) { if a < b { return -1 } elsif a > b { return 1 } else { return 0 } })\nprint(sorted.join(","))');
     assertArrayEqual(result.output, ['alice,bob,charlie']);
 });
 
 runner.test('Array: sort() multi-field comparator', () => {
-    const result = evaluate('arr = [{p: 1, n: "b"}, {p: 2, n: "a"}, {p: 1, n: "a"}]\nsorted = arr.sort(func(a, b) { if a.p != b.p { return a.p - b.p } if a.n < b.n { return -1 } return 1 })\nprint(sorted[0].n)\nprint(sorted[1].n)');
+    const result = evaluate('arr = [{p: 1, n: "b"}, {p: 2, n: "a"}, {p: 1, n: "a"}]\nsorted = arr.sorted(func(a, b) { if a.p != b.p { return a.p - b.p } if a.n < b.n { return -1 } return 1 })\nprint(sorted[0].n)\nprint(sorted[1].n)');
     assertArrayEqual(result.output, ['a', 'b']);
 });
 
@@ -3033,7 +3033,7 @@ runner.test('Grid: property assignment', () => {
 });
 
 runner.test('Grid: colorMap assignment', () => {
-    const result = evaluate('grid = Grid([[".", "#"]])\ngrid.colorMap = {".": "white", "#": "black"}\nprint(len(grid.colorMap))');
+    const result = evaluate('grid = Grid([[".", "#"]])\ngrid.colorMap = {".": "white", "#": "black"}\nprint(grid.colorMap.len())');
     assertArrayEqual(result.output, ['2']);
 });
 

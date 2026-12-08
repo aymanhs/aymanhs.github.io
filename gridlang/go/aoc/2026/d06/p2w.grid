@@ -1,7 +1,7 @@
 # p2 with the search namespace: default-Map adjacency, search.walk / search.best for distances
 adj = Map([], func(k) { return [] })
 for line in input_lines() {
-    if len(line) == 0 { continue }
+    if line.len() == 0 { continue }
     p = line.split("-")
     a = int(p[0])
     for bs in p[1].split(",") {
@@ -11,23 +11,23 @@ for line in input_lines() {
     }
 }
 
-corners = keys(adj).filter(func(k) { return len(adj[k]) == 2 })
+corners = adj.keys().filter(func(k) { return adj[k].len() == 2 })
 nxt = func(u) { return adj[u] }
 inc = func(acc, a, b) { return acc + 1 }
 
 A = corners[0]
 dA = search.walk([A], nxt, 0, inc)
 m = 0
-for k in keys(dA) { if dA[k] > m { m = dA[k] } }
-w1 = divmod(m, 2)[0]
+for k in dA.keys() { if dA[k] > m { m = dA[k] } }
+w1 = m.divmod(2)[0]
 B = corners.filter(func(c) { return dA[c] == w1 })[0]
 dB = search.best([B], nxt, 0, inc)
 
 # A = (0,0); x along A->B side, y along the other
 pos = {}
-for k in keys(adj) {
-    x = divmod(dA[k] - dB[k] + w1, 2)[0]
-    y = divmod(dA[k] + dB[k] - w1, 2)[0]
+for k in adj.keys() {
+    x = (dA[k] - dB[k] + w1).divmod(2)[0]
+    y = (dA[k] + dB[k] - w1).divmod(2)[0]
     pos[k] = [x, y]
 }
 # real coords of 1,2,3 (sample vs real input, told apart by grid width)

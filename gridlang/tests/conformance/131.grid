@@ -1,6 +1,6 @@
 obj = {x: 10, y: 20}
-vals = values(obj)
-print(len(vals))
+vals = obj.values()
+print(vals.len())
 print(vals[0] + vals[1])
 print("@obj", obj)
 print("@vals", vals)

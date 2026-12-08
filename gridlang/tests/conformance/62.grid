@@ -6,21 +6,21 @@
             })
             missing = "never" in groups
             beforeCalls = calls
-            beforeSize = len(groups)
+            beforeSize = groups.len()
             groups["a"].push(1)
             groups["a"].push(2)
             groups.b.push(3)
             first = groups["a"]
             second = groups["b"]
-            size = len(groups)
+            size = groups.len()
             totalCalls = calls
             template = []
             shared = Map([], template)
             shared.a.push(9)
             sharedValue = shared.b
-            before = len(shared)
+            before = shared.len()
             alreadyPresent = "c" in shared
-            after = len(shared)
+            after = shared.len()
         
 print("@calls", calls)
 print("@groups", groups)

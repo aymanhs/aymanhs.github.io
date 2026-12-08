@@ -1,5 +1,5 @@
 arr = [3, 1, 2]
-sorted = arr.sort()
+sorted = arr.sorted()
 print(sorted[0])
 print(arr[0])
 print("@arr", arr)

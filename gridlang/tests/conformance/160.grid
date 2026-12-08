@@ -1,4 +1,4 @@
 s = "hello"
-print(starts_with(s, "he"))
-print(ends_with(s, "lo"))
+print(s.startsWith("he"))
+print(s.endsWith("lo"))
 print("@s", s)

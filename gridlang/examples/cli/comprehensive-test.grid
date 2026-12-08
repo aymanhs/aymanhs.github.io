@@ -10,7 +10,7 @@ print(f"Sum: {x} + {y} = {sum}")
 nums = [1, 2, 3, 4, 5]
 doubled = []
 for n in nums {
-    doubled = append(doubled, n * 2)
+    doubled.push(n * 2)
 }
 print(f"Doubled: {doubled}")
 
@@ -60,7 +60,7 @@ if pattern.test("abc123def") {
 # Set operations
 a = [1, 2, 3]
 b = [3, 4, 5]
-combined = merge(a, b)
+combined = a.merge(b)
 print(f"Merged: {combined}")
 
 print("All tests passed!")

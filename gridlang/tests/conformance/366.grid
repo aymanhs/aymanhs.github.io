@@ -1,18 +1,18 @@
 # array keys: basic get/set/in/delete, value equality
 m = {}
 m[[1, 2]] = "a"
-print(m[[1, 2]], [1, 2] in m, len(m))
+print(m[[1, 2]], [1, 2] in m, m.len())
 print([2, 1] in m, [1] in m, [1, 2, 3] in m, [] in m)
 m[[1, 2]] = "b"
-print(m[[1, 2]], len(m))
+print(m[[1, 2]], m.len())
 m[[2, 1]] = "c"
 m[[]] = "empty"
-print(len(m), m[[2, 1]], m[[]])
+print(m.len(), m[[2, 1]], m[[]])
 print(m[[9, 9]])
 k = [1, 2]
 print(m[k], k in m)
-print(remove(m, [1, 2]), [1, 2] in m, len(m))
-print(remove(m, [1, 2]), len(m))
+print(m.remove([1, 2]), [1, 2] in m, m.len())
+print(m.remove([1, 2]), m.len())
 m[[0, 0]] = 0
 m[[0, 0]] += 5
 m[[0, 0]] += 5
@@ -24,7 +24,7 @@ print(n[[1.0, 2]], n[[bigint(1), bigint(2)]], [1.5, 2] in n)
 n[[0.5, 0.25]] = "frac"
 print(n[[0.5, 0.25]], n[[1 / 2, 1 / 4]], [0.5] in n)
 n[[-0]] = "zero"
-print(n[[0]], n[[0 - 0]], len(n))
+print(n[[0]], n[[0 - 0]], n.len())
 n[[10 ** 21]] = "huge"
 print(n[[10 ** 21]], n[[bigint(10) ** bigint(21)]], [10 ** 20] in n)
 x = bigint(10) ** bigint(25)
@@ -32,6 +32,6 @@ n[[x]] = "big"
 print(n[[x]], n[[bigint(10) ** bigint(25)]], [x + bigint(1)] in n)
 # Map() constructor with pairs
 p = Map([[[1, 1], "x"], [[2, 2], "y"]])
-print(p[[1, 1]], p[[2, 2]], [1, 1] in p, [3, 3] in p, len(p))
-print(keys(p))
-print(values(p))
+print(p[[1, 1]], p[[2, 2]], [1, 1] in p, [3, 3] in p, p.len())
+print(p.keys())
+print(p.values())

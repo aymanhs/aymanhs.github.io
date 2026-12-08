@@ -1,10 +1,10 @@
 
             result = Map([["b", 1], ["a", 2], ["b", 3]])
-            order = keys(result)
+            order = result.keys()
             value = result["b"]
-            empty = len(Map())
+            empty = Map().len()
             nums = [3, 1, 2]
-            sortedNums = sort(nums, func(a, b) { return a - b })
+            sortedNums = nums.sorted(func(a, b) { return a - b })
         
 print("@result", result)
 print("@order", order)

@@ -1,2 +1,2 @@
-print(union([1, 2], [2, 3]))
+print([1, 2].union([2, 3]))
 

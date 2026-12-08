@@ -1,6 +1,5 @@
-
     arr = [1, 2, 3]
-    val = remove(arr, 1)
+    val = arr.removeAt(1)
     
 print("@arr", arr)
 print("@val", val)

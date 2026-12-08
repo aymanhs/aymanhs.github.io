@@ -1,7 +1,7 @@
 
             coords = [2, 3]
             s = Set(["b", "a", "b", coords])
-            before = len(s)
+            before = s.len()
             same = coords in s
             other = [2, 3] in s
             s.add("c")

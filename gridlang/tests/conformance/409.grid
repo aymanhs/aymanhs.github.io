@@ -1,7 +1,7 @@
 m = {a: 1, b: 2}
-print(m.remove("a"), m.remove("a"), len(keys(m)))
+print(m.remove("a"), m.remove("a"), m.keys().len())
 print(m)
 n = {remove: 7}
 print(n.remove)
 s = Map([[[1, 2], "pt"]])
-print(s.remove([1, 2]), len(keys(s)))
+print(s.remove([1, 2]), s.keys().len())

@@ -204,32 +204,17 @@ const builtinFunctions = {
     ],
     "Arrays & Iteration": [
         { name: "range(start, end, step=1)", desc: "Generate array of numbers. If only one arg, starts from 0." },
-        { name: "len(obj)", desc: "Get length of array, string, map, or set." },
-        { name: "add(arr, val, index=null)", desc: "Add element to array (push or insert). If index is null, appends." },
-        { name: "remove(arr, index=null)", desc: "Remove an array element by index, or pop when omitted. remove(map, key) removes a key and returns true if present." },
-        { name: "insert(arr, index, val)", desc: "Insert val at index (mutates, returns the array). Negative indexes count from the end; too-large indexes append." },
-        { name: "removeAt(arr, index)", desc: "Remove and return the element at index, or null if the index is out of range." },
-        { name: "clear(arr)", desc: "Remove all elements from an array (mutates, returns the array)." },
-        { name: "count(arr, val)", desc: "Count elements of an array equal to val, or non-overlapping occurrences of a substring in a string." },
-        { name: "keys(obj)", desc: "Get array of keys from Map or Object." },
-        { name: "values(obj)", desc: "Get array of values from Map or Object." },
-        { name: "sort(collection, compareFn=null)", desc: "Return a sorted array. For maps, return [key, value] pairs; comparator receives two pairs." },
         { name: "Map(pairs, default)", desc: "Create a map from pairs. Optional default value or factory(key) is stored on a missing-key read." },
-        { name: "append(arr, val)", desc: "Append element to array (legacy, use add)." },
-        { name: "merge(arr1, arr2)", desc: "Concatenate two arrays." },
-        { name: "diff(arr1, arr2)", desc: "Return elements in arr1 that are not in arr2 (set difference)." },
-        { name: "intersect(arr1, arr2)", desc: "Return unique elements present in both arrays." },
-        { name: "union(arr1, arr2)", desc: "Return all unique elements from both arrays." },
         { name: "for item in array { ... }", desc: "Iterate over array values." },
         { name: "for i, v in array { ... }", desc: "Iterate with index and value. Like enumerate in Python." },
         { name: "for key in map { ... }", desc: "Iterate over map keys." },
         { name: "for k, v in map { ... }", desc: "Iterate over map keys and values." },
     ],
     "Array Methods": [
-        { name: "arr.push(value)", desc: "Add element to end of array (mutates)." },
+        { name: "arr.push(value)", desc: "Add element to end of array (mutates, returns null)." },
         { name: "arr.pop()", desc: "Remove and return last element (mutates)." },
         { name: "arr.insert(index, value)", desc: "Insert element at index (mutates)." },
-        { name: "arr.remove(value)", desc: "Remove first occurrence of value (mutates)." },
+        { name: "arr.remove(value)", desc: "Remove first occurrence of value (mutates). Returns true if found." },
         { name: "arr.removeAt(index)", desc: "Remove element at index (mutates). Returns removed element." },
         { name: "arr.clear()", desc: "Remove all elements (mutates)." },
         { name: "arr.slice(start, end)", desc: "Extract subarray from start to end (returns new array)." },
@@ -238,8 +223,8 @@ const builtinFunctions = {
         { name: "arr.diff(other)", desc: "Set difference (this - other). Returns new array." },
         { name: "arr.intersect(other)", desc: "Set intersection. Returns new unique array." },
         { name: "arr.union(other)", desc: "Set union. Returns new unique array." },
-        { name: "arr.reverse()", desc: "Reverse array order (returns new array)." },
-        { name: "arr.sort(compareFn=null)", desc: "Sort array. Default: numbers numerically, strings alphabetically. With compareFn: custom sort where fn(a,b) returns negative if a<b, 0 if equal, positive if a>b. Returns new array." },
+        { name: "arr.reverse()", desc: "Reverse in place (returns null). Use arr.reversed() for a copy." },
+        { name: "arr.sort(compareFn=null)", desc: "Sort in place (returns null). Use arr.sorted(compareFn) for a copy. Default order is by string value." },
         { name: "arr.join(separator)", desc: "Join elements into string with separator." },
         { name: "arr.indexOf(value)", desc: "Find first index of value. Returns -1 if not found." },
         { name: "arr.contains(value)", desc: "Check if array contains value." },
@@ -262,28 +247,29 @@ const builtinFunctions = {
         { name: "float(value)", desc: "Convert to float (parses strings)." },
         { name: "bool(value)", desc: "Convert to boolean (truthy check)." },
     ],
+    "Methods (strings, arrays, maps, numbers)": [
+        { name: "x.len()", desc: "Length of a string, array, map, set, counter, stack, queue, deque or priority queue." },
+        { name: "m.keys(), m.values()", desc: "Arrays of a map's keys / values. A real key with the same name wins." },
+        { name: "a.sorted(cmp=null), a.reversed()", desc: "Return a sorted / reversed copy (arrays; sorted() also maps -> [key, value] pairs; reversed() also strings). Without cmp, sorted() orders by string value." },
+        { name: "a.sort(cmp=null), a.reverse()", desc: "Sort / reverse the array in place. Return null (use sorted()/reversed() for a copy)." },
+        { name: "a.push(v), a.insert(i, v), a.clear()", desc: "Mutate the array and return null. insert() accepts negative indexes." },
+        { name: "a.pop(), a.removeAt(i), a.remove(v)", desc: "pop()/removeAt() return the removed element; remove(v) returns whether v was found." },
+        { name: "a.count(v), s.count(sub)", desc: "Count elements equal to v, or non-overlapping occurrences of sub in a string." },
+        { name: "a.merge(b), a.diff(b), a.intersect(b), a.union(b)", desc: "Concatenate / set difference / intersection / union of two arrays (new array)." },
+        { name: "s.substr(start, length), s.substring(start, end), x.slice(start, end)", desc: "Extract part of a string or array (slice also takes negative indexes)." },
+        { name: "s.split(sep), a.join(sep)", desc: "Split a string into an array / join an array into a string." },
+        { name: "s.upper(), s.lower(), s.trim(), s.repeat(n)", desc: "Case, whitespace and repetition helpers (return new strings)." },
+        { name: "s.replace(search, replacement)", desc: "Replace all occurrences; search may be a string or a regex." },
+        { name: "s.startsWith(p), s.endsWith(p), x.contains(v), x.indexOf(v)", desc: "Search strings and arrays; indexOf returns -1 when missing." },
+        { name: "s.charAt(i), s.charCode(i)", desc: "Character at index / its Unicode code. Inverse: fromCharCode(code)." },
+        { name: "s.words(), s.ints()", desc: "Split on whitespace / all integers found in a string." },
+        { name: "a.sum(), a.any(pred), a.all(pred)", desc: "Sum of an array or set; truthiness tests with an optional predicate." },
+        { name: "n.abs(), n.sqrt(), n.pow(y), n.floor(), n.ceil(), n.round()", desc: "Number methods." },
+        { name: "n.sin(), n.cos(), n.tan(), n.sign(), n.clamp(lo, hi), n.lerp(end, t)", desc: "More number methods (radians for trig)." },
+        { name: "n.divmod(d), n.toBase(b)", desc: "Floored [quotient, remainder]; integer to string in base 2-36 (int(s, base) parses back)." },
+    ],
     "String Functions": [
-        { name: "substr(str, start, length=null)", desc: "Extract substring from start position. If length omitted, extracts to end." },
-        { name: "slice(str, start, end=null)", desc: "Slice string or array from start to end (exclusive)." },
-        { name: "split(str, separator=' ')", desc: "Split string into array. Use '' to split into characters." },
-        { name: "join(array, separator='')", desc: "Join array elements into string with separator." },
-        { name: "upper(str)", desc: "Convert string to uppercase." },
-        { name: "lower(str)", desc: "Convert string to lowercase." },
-        { name: "trim(str)", desc: "Remove leading and trailing whitespace." },
-        { name: "replace(str, search, replacement)", desc: "Replace all occurrences of search with replacement." },
-        { name: "starts_with(str, prefix)", desc: "Check if string starts with prefix." },
-        { name: "ends_with(str, suffix)", desc: "Check if string ends with suffix." },
-        { name: "startsWith(str, prefix)", desc: "Alias of starts_with." },
-        { name: "endsWith(str, suffix)", desc: "Alias of ends_with." },
-        { name: "indexOf(str, item)", desc: "Alias of index_of." },
-        { name: "substring(str, start, end=null)", desc: "Characters from start up to (not including) end; to the end if omitted. Swaps and clamps out-of-range indexes like JavaScript." },
-        { name: "contains(str, item)", desc: "Check if string or array contains item." },
-        { name: "index_of(str, item)", desc: "Find first index of item in string/array. Returns -1 if not found." },
-        { name: "char_at(str, index)", desc: "Get character at specified index." },
-        { name: "char_code(str, index=0)", desc: "Get ASCII/Unicode code of character at index." },
-        { name: "from_char_code(code)", desc: "Create character from ASCII/Unicode code." },
-        { name: "repeat(str, count)", desc: "Repeat string count times." },
-        { name: "reverse(str)", desc: "Reverse string or array." },
+        { name: "fromCharCode(code)", desc: "Create character from ASCII/Unicode code." },
     ],
     "String Methods": [
         { name: "str.upper()", desc: "Convert string to uppercase (returns new string)." },
@@ -350,29 +336,10 @@ const builtinFunctions = {
         { name: "math.isqrt(n)", desc: "Floor of the exact square root of a non-negative integer." },
         { name: "math.factorial(n)", desc: "Exact factorial of a non-negative integer." },
         { name: "math.choose(n, k)", desc: "Exact number of k-element combinations from n elements." },
-        { name: "abs(x)", desc: "Absolute value." },
-        { name: "sqrt(x)", desc: "Square root of x." },
-        { name: "pow(x, y)", desc: "x raised to power y." },
-        { name: "floor(x)", desc: "Round down to integer." },
-        { name: "clamp(val, min, max)", desc: "Constrain val between min and max." },
-        { name: "lerp(start, end, t)", desc: "Linear interpolate between start and end by t." },
-        { name: "sign(x)", desc: "Return sign of x: 1, -1, or 0." },
         { name: "min(a, b, ...)", desc: "Return smallest value." },
-        { name: "ceil(x)", desc: "Round up to integer." },
-        { name: "round(x)", desc: "Round to nearest integer." },
-        { name: "sin(x)", desc: "Sine function (radians)." },
-        { name: "cos(x)", desc: "Cosine function (radians)." },
-        { name: "tan(x)", desc: "Tangent function (radians)." },
         { name: "min(...args)", desc: "Find minimum value from arguments." },
         { name: "max(...args)", desc: "Find maximum value from arguments." },
-        { name: "any(coll, pred)", desc: "True if pred(x) is truthy for any element (pred optional: truthiness). Also coll.any(pred)." },
-        { name: "all(coll, pred)", desc: "True if pred(x) is truthy for every element (pred optional). Also coll.all(pred)." },
         { name: "zip(a, b, ...)", desc: "Array of tuples, as long as the shortest input." },
-        { name: "sum(array)", desc: "Sum of an array's or set's values." },
-        { name: "divmod(a, b)", desc: "Floored division: returns [quotient, remainder]." },
-        { name: "to_base(n, base)", desc: "Integer to string in base 2-36 (int(s, base) parses back)." },
-        { name: "ints(str)", desc: "All integers found in a string, as an array." },
-        { name: "words(str)", desc: "Split a string on whitespace, dropping empties." },
         { name: "reach(starts, next, maxDepth)", desc: "BFS over states: next(state) returns neighbour array. Returns a Map state -> steps." },
         { name: "search.path(starts, next, goal)", desc: "Shortest route by steps (BFS): returns [start, ..., goal] or null. goal is a predicate or a state." },
         { name: "search.walk(starts, next, init, step, stop)", desc: "BFS-order search with an accumulator per state: step(acc, from, to) returns the new accumulator or null to prune; stop(state, acc) ends early. Returns Map state -> acc." },
@@ -1475,7 +1442,7 @@ print("")
 
 # Read as lines (from active or named input)
 lines = input_lines()
-print("Lines:", len(lines))
+print("Lines:", lines.len())
 for line in lines {
     print("  ", line)
 }
@@ -1528,7 +1495,7 @@ func spiral(n) {
     steps = 1
     
     for i in range(n * n) {
-        set_cell(floor(y), floor(x), hsl(i * 360 / (n * n), 70, 50))
+        set_cell(y.floor(), x.floor(), hsl(i * 360 / (n * n), 70, 50))
         
         if i % steps == 0 {
             if i % (steps * 2) == 0 {
@@ -1536,8 +1503,8 @@ func spiral(n) {
             }
         }
         
-        dx = cos(i * 0.1) * 0.5
-        dy = sin(i * 0.1) * 0.5
+        dx = (i * 0.1).cos() * 0.5
+        dy = (i * 0.1).sin() * 0.5
         x = x + dx
         y = y + dy
     }
@@ -1643,7 +1610,7 @@ print("Array operations:")
 func array_test() {
     arr = []
     for i in range(1000) {
-        append(arr, i)
+        arr.push(i)
     }
 }
 
@@ -1694,8 +1661,8 @@ radius = 8
 
 for i in range(height) {
     angle = i * 0.5
-    x = floor(cos(angle) * radius) + 10
-    z = floor(sin(angle) * radius) + 10
+    x = (angle.cos() * radius).floor() + 10
+    z = (angle.sin() * radius).floor() + 10
     y = i
     
     # Color gradient based on height
@@ -1747,8 +1714,8 @@ func draw_wave(t) {
     
     for x in range(30) {
         # Calculate wave height
-        wave_height = sin(x * 0.3 + t * 2) * 5 + 15
-        y = floor(wave_height)
+        wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
+        y = wave_height.floor()
         
         # Draw water column
         for dy in range(y, 30) {
@@ -1786,8 +1753,8 @@ func draw_frame(t) {
     }
     
     # Draw ball
-    ball_x = floor(state.x)
-    ball_y = floor(state.y)
+    ball_x = state.x.floor()
+    ball_y = state.y.floor()
     set_cell(ball_y, ball_x, "#ff6b6b")
     
     # Draw trail
@@ -1809,9 +1776,9 @@ func draw_wave(t) {
     for x in range(width) {
         for z in range(depth) {
             # Calculate wave height using sine waves
-            wave1 = sin(x * 0.3 + t * 2) * 3
-            wave2 = cos(z * 0.3 + t * 2) * 3
-            height = floor((wave1 + wave2) / 2) + 8
+            wave1 = (x * 0.3 + t * 2).sin() * 3
+            wave2 = (z * 0.3 + t * 2).cos() * 3
+            height = ((wave1 + wave2) / 2).floor() + 8
             
             # Draw only the top voxel
             hue = (height * 20 + t * 30) % 360

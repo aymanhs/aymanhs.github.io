@@ -233,8 +233,8 @@ result = factorial(10)
 suite.add('String: Split and join', () => {
     const code = `
 text = "hello,world,foo,bar,baz"
-parts = split(text, ",")
-result = join(parts, "-")
+parts = text.split(",")
+result = parts.join("-")
     `;
     parse(code);
 }, 5, 500);
@@ -242,10 +242,10 @@ result = join(parts, "-")
 suite.add('String: Multiple operations', () => {
     const code = `
 text = "  Hello World  "
-text = trim(text)
-text = lower(text)
-text = replace(text, " ", "_")
-parts = split(text, "_")
+text = text.trim()
+text = text.lower()
+text = text.replace(" ", "_")
+parts = text.split("_")
     `;
     parse(code);
 }, 5, 500);
@@ -256,7 +256,7 @@ suite.add('Real-world: Input parsing', () => {
 lines = input_lines()
 total = 0
 for line in lines {
-    parts = split(line, " ")
+    parts = line.split(" ")
     num = int(parts[0])
     total = total + num
 }

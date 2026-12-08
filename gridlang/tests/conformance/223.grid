@@ -1,6 +1,6 @@
 arr = [1, 2, 3]
 x = arr.pop()
 print(x)
-print(len(arr))
+print(arr.len())
 print("@arr", arr)
 print("@x", x)

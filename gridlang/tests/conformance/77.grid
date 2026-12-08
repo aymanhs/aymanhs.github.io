@@ -1,5 +1,5 @@
 m = {}
 m[1] = "a"
 m["b"] = 2
-sort(m)
+m.sorted()
 print("@m", m)

@@ -1,4 +1,4 @@
-print(clamp(10, 0, 5))
-print(clamp(-5, 0, 10))
-print(clamp(3, 0, 5))
+print((10).clamp(0, 5))
+print((-5).clamp(0, 10))
+print((3).clamp(0, 5))
 

@@ -82,6 +82,7 @@ const maxDepth = 20000
 var gcOnce sync.Once
 
 type Interp struct {
+	methods map[string]*Builtin // receiver-first builtins, reachable only as x.name(...)
 	// globals: name ids are interned program-wide; gtab is indexed by id.
 	nameIDs map[string]int
 	names   []string
@@ -122,6 +123,7 @@ type Interp struct {
 func NewInterp(surf *Surface) *Interp {
 	in := &Interp{
 		nameIDs: map[string]int{},
+		methods: map[string]*Builtin{},
 		out:     bufio.NewWriterSize(os.Stdout, 64*1024),
 		surf:    surf,
 		inputs:  map[string]string{},
@@ -385,8 +387,12 @@ func negate(x Value) Value {
 // ufcs mirrors the JS VM: on arrays and strings, any global function is also a method
 // (x.f(args) calls f(x, args)). Returns nil if no such global function exists.
 func (in *Interp) ufcs(obj Value, name string) Value {
-	f, ok := in.globalLookup(name)
-	if !ok || !isCallable(f) {
+	var f Value
+	if b, ok := in.methods[name]; ok {
+		f = b
+	} else if g, ok := in.globalLookup(name); ok && isCallable(g) {
+		f = g
+	} else {
 		return nil
 	}
 	return method(name, func(in *Interp, a []Value) Value {
@@ -524,7 +530,15 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 				return o.Delete(a[0])
 			})
 		}
+		if _, ok := in.methods[prop]; ok && !o.Has(prop) { // m.keys(), m.len(), ...; a real key wins
+			return in.ufcs(obj, prop)
+		}
 		return nullIfUndef(o.Get(in, prop))
+	case float64, *big.Int:
+		if v := in.ufcs(obj, prop); v != nil {
+			return v
+		}
+		throwf("Cannot access member '%s' of %s", prop, primitiveKind(obj))
 	case *Regex:
 		return o.member(prop)
 	case string:
@@ -554,6 +568,11 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		return nil
 	}
 	if m, ok := collectionMember(obj, prop); ok {
+		if m == nil {
+			if v := in.ufcs(obj, prop); v != nil {
+				return v
+			}
+		}
 		return m
 	}
 	if t := primitiveKind(obj); t != "" {

@@ -6,36 +6,36 @@ price = func(acc, a, b) {
     return null
 }
 bres = search.best([1], nbr, 0, price)
-print(keys(bres), values(bres))
+print(bres.keys(), bres.values())
 d = search.dijkstra([1], func(s) { return w[s] })
-same = len(bres) == len(d)
-for k in keys(d) { if d[k] != bres[k] { same = false } }
+same = bres.len() == d.len()
+for k in d.keys() { if d[k] != bres[k] { same = false } }
 print(same)
 # stop callback sees the cost
-print(keys(search.best([1], nbr, 0, price, func(s, c) { return s == 5 })))
-print(keys(search.best([1], nbr, 0, price, func(s, c) { return c >= 10 })), values(search.best([1], nbr, 0, price, func(s, c) { return c >= 10 })))
-print(len(search.best([1], nbr, 0, price, func(s, c) { return false })))
+print(search.best([1], nbr, 0, price, func(s, c) { return s == 5 }).keys())
+print(search.best([1], nbr, 0, price, func(s, c) { return c >= 10 }).keys(), search.best([1], nbr, 0, price, func(s, c) { return c >= 10 }).values())
+print(search.best([1], nbr, 0, price, func(s, c) { return false }).len())
 # prune with a budget: nothing costlier than 12 is explored
 bud = search.best([1], nbr, 0, func(acc, a, c) {
     n = price(acc, a, c)
     return n > 12 ? null : n
 })
-print(keys(bud), values(bud))
+print(bud.keys(), bud.values())
 # init: value, function of the start, multiple starts
-print(values(search.best([1, 5], nbr, 0, price)))
-print(values(search.best([1, 5], nbr, func(s) { return s * 100 }, price)))
-print(keys(search.best(Set([4, 4]), nbr, 0, price)), values(search.best(4, nbr, 0, price)))
+print(search.best([1, 5], nbr, 0, price).values())
+print(search.best([1, 5], nbr, func(s) { return s * 100 }, price).values())
+print(search.best(Set([4, 4]), nbr, 0, price).keys(), search.best(4, nbr, 0, price).values())
 # zero costs, float costs, ties in discovery order
 z = Map([["a", ["b", "c"]], ["b", ["d"]], ["c", ["d"]], ["d", []]])
-print(keys(search.best(["a"], func(s) { return z[s] }, 0, func(acc, f, t) { return acc + 0 })))
-print(values(search.best(["a"], func(s) { return z[s] }, 0, func(acc, f, t) { return acc + 0.25 })))
+print(search.best(["a"], func(s) { return z[s] }, 0, func(acc, f, t) { return acc + 0 }).keys())
+print(search.best(["a"], func(s) { return z[s] }, 0, func(acc, f, t) { return acc + 0.25 }).values())
 # a later cheaper route replaces a tentative cost
 r = Map([["s", ["a", "b"]], ["b", ["a"]], ["a", ["t"]], ["t", []]])
 cst = Map([[["s", "a"], 10], [["s", "b"], 1], [["b", "a"], 2], [["a", "t"], 1]])
 rd = search.best(["s"], func(s) { return r[s] }, 0, func(acc, f, t) { return acc + cst[[f, t]] })
-print(rd["a"], rd["t"], keys(rd))
+print(rd["a"], rd["t"], rd.keys())
 # prune everything / nothing reachable
-print(keys(search.best([1], nbr, 0, func(acc, a, c) { return null })))
+print(search.best([1], nbr, 0, func(acc, a, c) { return null }).keys())
 # array states: position + remaining fuel, cost = distance travelled
 fuel = func(st) {
     out = []
@@ -44,11 +44,11 @@ fuel = func(st) {
     return out
 }
 fb = search.best([[0, 3]], fuel, 0, func(acc, a, c) { return acc + 2 })
-print(len(fb), fb[[3, 0]], [4, 0] in fb, fb[[1, 2]])
+print(fb.len(), fb[[3, 0]], [4, 0] in fb, fb[[1, 2]])
 # turn penalty with heading in the state
 turn = func(s) { return [[s[0] + 1, s[1], "E"], [s[0], s[1] + 1, "N"]].filter(func(n) { return n[0] <= 3 and n[1] <= 3 }) }
 tb = search.best([[0, 0, "E"]], turn, 0, func(acc, a, c) { return acc + (a[2] == c[2] ? 1 : 5) }, func(s, acc) { return s[0] == 3 and s[1] == 3 })
-print(tb[keys(tb)[len(keys(tb)) - 1]], len(tb))
+print(tb[tb.keys()[tb.keys().len() - 1]], tb.len())
 # unit-cost best == walk steps
 gn = func(s) {
     out = []
@@ -61,6 +61,6 @@ gn = func(s) {
 }
 bw = search.best([[0, 0]], gn, 0, func(acc, a, c) { return acc + 1 })
 ww = search.walk([[0, 0]], gn, 0, func(acc, a, c) { return acc + 1 })
-ok = len(bw) == len(ww)
-for k in keys(ww) { if bw[k] != ww[k] { ok = false } }
-print(len(bw), ok, bw[[9, 9]])
+ok = bw.len() == ww.len()
+for k in ww.keys() { if bw[k] != ww[k] { ok = false } }
+print(bw.len(), ok, bw[[9, 9]])
