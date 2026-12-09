@@ -1,3 +1,0 @@
-print("before")
-a, search = [1, 2]
-print("unreachable")

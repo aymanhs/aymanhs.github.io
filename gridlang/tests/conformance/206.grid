@@ -1,3 +1,0 @@
-files = ["f1", "f2", "f3"]
-for f in files { print(input_string(f)) }
-print("@files", files)

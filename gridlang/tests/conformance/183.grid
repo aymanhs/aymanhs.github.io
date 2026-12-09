@@ -1,3 +1,0 @@
-person = {name: "Bob", age: 25, city: "NYC"}
-print(f"Person: {person.name}, Age: {person.age}, City: {person.city}")
-print("@person", person)

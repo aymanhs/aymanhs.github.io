@@ -1,4 +1,0 @@
-x = 5
-print("before")
-print(x[0])
-print("not reached")

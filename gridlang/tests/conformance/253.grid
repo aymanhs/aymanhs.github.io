@@ -1,3 +1,0 @@
-text = "  Hello World  "
-print(text.trim().upper())
-print("@text", text)

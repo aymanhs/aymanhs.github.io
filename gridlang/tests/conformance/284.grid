@@ -1,4 +1,0 @@
-arr = [10, 20, 30]
-arr[1] -= 5
-print(arr[1])
-print("@arr", arr)

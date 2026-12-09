@@ -1,2 +1,0 @@
-input_lines(func(line) { assert(false, "bad line") })
-

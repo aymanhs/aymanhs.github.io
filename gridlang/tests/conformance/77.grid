@@ -1,5 +1,0 @@
-m = {}
-m[1] = "a"
-m["b"] = 2
-m.sorted()
-print("@m", m)

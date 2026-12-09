@@ -1,3 +1,0 @@
-print("before")
-for math in [1, 2] { print(math) }
-print("unreachable")

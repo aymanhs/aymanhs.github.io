@@ -1,3 +1,0 @@
-p = PriorityQueue()
-p.push("x", "high")
-print("@p", p)

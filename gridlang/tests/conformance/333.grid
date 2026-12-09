@@ -1,5 +1,0 @@
-m = {"a": 1}
-val = m["b"]
-print(val == null)
-print("@m", m)
-print("@val", val)

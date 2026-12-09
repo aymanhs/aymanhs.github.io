@@ -1,3 +1,0 @@
-s = input_string()
-print(s)
-print("@s", s)

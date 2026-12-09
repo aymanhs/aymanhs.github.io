@@ -1,9 +1,0 @@
-
-            m = Map([["a", 1], ["b", 2]], 0)
-            for key, value in m {
-                if key == "a" { m.remove("b") }
-            }
-            exists = "b" in m
-        
-print("@m", m)
-print("@exists", exists)

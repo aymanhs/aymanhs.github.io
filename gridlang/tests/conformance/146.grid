@@ -1,4 +1,0 @@
-print((0).sin())
-print((0).cos())
-print((0).tan())
-

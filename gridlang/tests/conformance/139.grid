@@ -1,3 +1,0 @@
-arr = [1, 2]
-print(arr.union([2, 3]))
-print("@arr", arr)

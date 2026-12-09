@@ -1,5 +1,0 @@
-arr = ["charlie", "alice", "bob"]
-sorted = arr.sorted(func(a, b) { if a < b { return -1 } elsif a > b { return 1 } else { return 0 } })
-print(sorted.join(","))
-print("@arr", arr)
-print("@sorted", sorted)

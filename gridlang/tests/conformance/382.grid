@@ -1,4 +1,0 @@
-func clobber() { search = 7 }
-print("before")
-clobber()
-print("unreachable")

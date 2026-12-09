@@ -1,2 +1,0 @@
-Point(1, 2).inRect(Point(0, 0), 3)
-

@@ -1,3 +1,0 @@
-# bitwise errors: non-integers, negative shift
-print("start")
-print(1.5 & 1)

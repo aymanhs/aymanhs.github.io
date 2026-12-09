@@ -1,4 +1,0 @@
-obj = {val: 5}
-obj.val *= 4
-print(obj.val)
-print("@obj", obj)

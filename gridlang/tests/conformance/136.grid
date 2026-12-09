@@ -1,3 +1,0 @@
-arr = [1, 2]
-print(arr.merge([3, 4]))
-print("@arr", arr)

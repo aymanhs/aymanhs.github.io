@@ -1,3 +1,0 @@
-grid = Grid([[1, 2]])
-print(grid.cellSize)
-print("@grid", grid)

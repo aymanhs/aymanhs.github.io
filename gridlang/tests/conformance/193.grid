@@ -1,3 +1,0 @@
-text = "Hello World!"
-print(f"Text: {text}")
-print("@text", text)

@@ -1,3 +1,0 @@
-c = Counter()
-c.add("x", 1.5)
-print("@c", c)

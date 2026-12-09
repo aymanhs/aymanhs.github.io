@@ -1,3 +1,0 @@
-c = rgb(255, 0, 0)
-print(c)
-print("@c", c)

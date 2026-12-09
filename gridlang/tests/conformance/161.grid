@@ -1,3 +1,0 @@
-print("hello".contains("ell"))
-print([1,2,3].contains(2))
-

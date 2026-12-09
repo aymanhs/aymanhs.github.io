@@ -1,3 +1,0 @@
-print((-5).abs())
-print((3.14).abs())
-

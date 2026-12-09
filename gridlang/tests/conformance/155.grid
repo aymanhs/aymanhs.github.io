@@ -1,6 +1,0 @@
-s = "hello"
-print(s.slice(1, 4))
-arr = [1,2,3,4,5]
-print(arr.slice(2, 4)[0])
-print("@s", s)
-print("@arr", arr)

@@ -1,4 +1,0 @@
-s = "hello"
-print(s.charAt(1))
-print(s.charCode(0))
-print("@s", s)

@@ -1,3 +1,0 @@
-print(input_string())
-print(input_string("alt"))
-

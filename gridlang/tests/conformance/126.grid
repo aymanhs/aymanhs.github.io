@@ -1,5 +1,0 @@
-arr = [10, 20, 30]
-first = arr[0]
-print(f"First: {first}")
-print("@arr", arr)
-print("@first", first)

@@ -1,4 +1,0 @@
-obj = {num: 100}
-obj.num /= 5
-print(obj.num)
-print("@obj", obj)

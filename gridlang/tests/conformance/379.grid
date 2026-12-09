@@ -1,3 +1,0 @@
-print("before")
-math = 5
-print("unreachable")

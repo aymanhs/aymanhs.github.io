@@ -1,5 +1,0 @@
-grid = Grid([[".", "#"], ["#", "."]])
-grid.diags = false
-print(grid.width)
-print(grid.count("#"))
-print("@grid", grid)

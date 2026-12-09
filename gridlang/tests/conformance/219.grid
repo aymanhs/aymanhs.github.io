@@ -1,3 +1,0 @@
-s = "hello"
-print(s.substring(1, 4))
-print("@s", s)

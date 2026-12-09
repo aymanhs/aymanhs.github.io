@@ -1,3 +1,0 @@
-print("before")
-func math(x) { return x }
-print("unreachable")

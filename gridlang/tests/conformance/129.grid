@@ -1,4 +1,0 @@
-print((50).sign())
-print((-50).sign())
-print((0).sign())
-

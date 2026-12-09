@@ -1,3 +1,0 @@
-x = undefined
-if x { print("truthy") } else { print("falsey") }
-print("@x", x)

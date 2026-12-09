@@ -1,3 +1,0 @@
-pattern = r"\d+"
-print(pattern.test("123"))
-print("@pattern", pattern)

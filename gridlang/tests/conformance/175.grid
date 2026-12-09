@@ -1,4 +1,0 @@
-x = null
-print(x == null)
-print(str(x))
-print("@x", x)

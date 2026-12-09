@@ -1,5 +1,0 @@
-words = ["hello", "world"]
-for i, word in words {
-  print(f"{i}: {word}")
-}
-print("@words", words)

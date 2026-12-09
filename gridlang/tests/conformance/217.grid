@@ -1,4 +1,0 @@
-s = "hello world"
-print(s.contains("world"))
-print(s.contains("bye"))
-print("@s", s)

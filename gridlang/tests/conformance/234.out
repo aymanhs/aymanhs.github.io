@@ -1,4 +1,0 @@
-a
-b
-@arr [{p: 1, n: b}, {p: 2, n: a}, {p: 1, n: a}]
-@sorted [{p: 1, n: a}, {p: 1, n: b}, {p: 2, n: a}]

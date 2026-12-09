@@ -1,6 +1,0 @@
-person = {city: "NYC"}
-key = "city"
-print(person[key])
-print(person["city"])
-print("@person", person)
-print("@key", key)

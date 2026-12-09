@@ -1,4 +1,0 @@
-parts = "a,b,c".split(",")
-print(parts.len())
-print(parts.join("-"))
-print("@parts", parts)

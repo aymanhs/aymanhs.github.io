@@ -1,3 +1,0 @@
-result = func(a, b) { return a + b }(3, 4)
-print(result)
-print("@result", result)

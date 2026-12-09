@@ -1,5 +1,0 @@
-arr = [1, 2, 3, 2]
-arr.remove(2)
-print(arr.len())
-print(arr[1])
-print("@arr", arr)

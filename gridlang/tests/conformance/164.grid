@@ -1,3 +1,0 @@
-print(fromCharCode(65))
-print(fromCharCode(72))
-

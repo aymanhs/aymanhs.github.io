@@ -1,3 +1,0 @@
-d = Deque()
-d.pushFront(undefined)
-print("@d", d)

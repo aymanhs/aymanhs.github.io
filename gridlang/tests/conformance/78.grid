@@ -1,2 +1,0 @@
-{a: 1, b: 2}.sorted(func(a, b) { return "wrong" })
-

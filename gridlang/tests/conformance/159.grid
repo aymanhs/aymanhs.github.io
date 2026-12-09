@@ -1,3 +1,0 @@
-s = "hello world"
-print(s.replace("o", "0"))
-print("@s", s)

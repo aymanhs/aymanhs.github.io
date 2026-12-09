@@ -1,3 +1,0 @@
-grid = Grid([[".", "#", "."], ["#", "#", "."]])
-print(grid.count("#"))
-print("@grid", grid)

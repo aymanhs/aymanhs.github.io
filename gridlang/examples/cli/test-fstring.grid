@@ -1,4 +1,0 @@
-x = 10
-y = 20
-total = x + y
-print(f"x + y = {total}")

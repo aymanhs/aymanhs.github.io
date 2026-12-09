@@ -1,5 +1,0 @@
-arr = [3, 1, 2, 5, 4]
-sorted = arr.sorted(func(a, b) { return b - a })
-print(sorted.join(","))
-print("@arr", arr)
-print("@sorted", sorted)

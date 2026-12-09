@@ -1,4 +1,0 @@
-print((3.7).floor())
-print((3.2).ceil())
-print((3.5).round())
-

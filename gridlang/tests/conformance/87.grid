@@ -1,5 +1,0 @@
-    arr = [1, 2, 3]
-    val = arr.removeAt(1)
-    
-print("@arr", arr)
-print("@val", val)

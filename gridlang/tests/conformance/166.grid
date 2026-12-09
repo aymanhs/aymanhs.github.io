@@ -1,4 +1,0 @@
-print("hello".reversed())
-arr = [1,2,3]
-print(arr.reversed()[0])
-print("@arr", arr)

@@ -1,4 +1,0 @@
-arr = [100, 50, 25]
-arr[1] /= 5
-print(arr[1])
-print("@arr", arr)

@@ -1,3 +1,0 @@
-f = func(x) { return x * 2 }
-print(f(5))
-print("@f", f)

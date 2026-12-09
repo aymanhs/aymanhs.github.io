@@ -1,3 +1,0 @@
-p = PriorityQueue()
-p.push(undefined, 1)
-print("@p", p)

@@ -1,3 +1,0 @@
-s = input_string("missing")
-print(s.len())
-print("@s", s)

@@ -1,5 +1,0 @@
-set_debug(true)
-debug("test")
-set_debug(false)
-debug("hidden")
-

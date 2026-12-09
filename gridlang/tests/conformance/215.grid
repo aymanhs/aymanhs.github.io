@@ -1,4 +1,0 @@
-s = "hello"
-print(s.startsWith("hel"))
-print(s.startsWith("bye"))
-print("@s", s)

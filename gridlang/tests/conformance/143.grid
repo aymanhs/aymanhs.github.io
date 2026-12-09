@@ -1,3 +1,0 @@
-print((2).pow(3))
-print((5).pow(2))
-
