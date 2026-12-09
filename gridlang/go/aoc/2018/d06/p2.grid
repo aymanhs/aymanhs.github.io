@@ -1,0 +1,16 @@
+pts = input_lines().map(func(l) { return l.ints() })
+x0 = pts.map(func(p) { return p[0] }).min()
+x1 = pts.map(func(p) { return p[0] }).max()
+y0 = pts.map(func(p) { return p[1] }).min()
+y1 = pts.map(func(p) { return p[1] }).max()
+# region of total distance < 10000 may extend beyond the box: pad by limit / n
+pad = 10000 // pts.len()
+n = 0
+for y in range(y0 - pad, y1 + pad + 1) {
+    for x in range(x0 - pad, x1 + pad + 1) {
+        t = 0
+        for p in pts { t += (p[0] - x).abs() + (p[1] - y).abs() }
+        if t < 10000 { n += 1 }
+    }
+}
+print(n)

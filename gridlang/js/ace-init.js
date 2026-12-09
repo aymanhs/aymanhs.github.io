@@ -309,6 +309,8 @@ function addGridLangCompleters() {
                 { name: 'to_base', value: 'to_base', score: 100, meta: 'math' },
                 { name: 'ints', value: 'ints', score: 100, meta: 'string' },
                 { name: 'words', value: 'words', score: 100, meta: 'string' },
+                { name: 'hash', value: 'hash', score: 100, meta: 'namespace' },
+                { name: 'hash.md5', value: 'md5', score: 100, meta: 'method' },
                 { name: 'reach', value: 'reach', score: 100, meta: 'collection' },
                 { name: 'search', value: 'search', score: 100, meta: 'namespace' },
                 { name: 'search.walk', value: 'walk', score: 100, meta: 'method' },

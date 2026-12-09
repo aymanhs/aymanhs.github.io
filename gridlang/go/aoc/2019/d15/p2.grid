@@ -1,0 +1,58 @@
+# Intcode repair droid: explore the whole area by DFS with backtracking, then search the map.
+mem = input_string().ints() + range(3000).map(func(i) { return 0 })
+st = [0, 0]          # ip, relative base
+
+func addr(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 2 ? v + st[1] : v
+}
+func val(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 1 ? v : mem[md == 2 ? v + st[1] : v]
+}
+
+# feed one input, run until the next output
+func move(cmd) {
+    while true {
+        o = mem[st[0]] % 100
+        if o == 1 { mem[addr(3)] = val(1) + val(2); st[0] += 4 }
+        elsif o == 2 { mem[addr(3)] = val(1) * val(2); st[0] += 4 }
+        elsif o == 3 { mem[addr(1)] = cmd; st[0] += 2 }
+        elsif o == 4 { r = val(1); st[0] += 2; return r }
+        elsif o == 5 { st[0] = val(1) != 0 ? val(2) : st[0] + 3 }
+        elsif o == 6 { st[0] = val(1) == 0 ? val(2) : st[0] + 3 }
+        elsif o == 7 { mem[addr(3)] = val(1) < val(2) ? 1 : 0; st[0] += 4 }
+        elsif o == 8 { mem[addr(3)] = val(1) == val(2) ? 1 : 0; st[0] += 4 }
+        elsif o == 9 { st[1] += val(1); st[0] += 2 }
+        else { return -1 }
+    }
+}
+
+dx = [0, 0, 0, -1, 1]
+dy = [0, -1, 1, 0, 0]
+opp = [0, 2, 1, 4, 3]
+open = Set()
+oxy = null
+open.add([0, 0])
+seen = Set()
+seen.add([0, 0])
+func explore(x, y) {
+    for d in [1, 2, 3, 4] {
+        nx = x + dx[d]
+        ny = y + dy[d]
+        if not seen.add([nx, ny]) { continue }
+        r = move(d)
+        if r == 0 { continue }
+        open.add([nx, ny])
+        if r == 2 { oxy = [nx, ny] }
+        explore(nx, ny)
+        move(opp[d])
+    }
+}
+explore(0, 0)
+func nbrs(p) {
+    return [[p[0] + 1, p[1]], [p[0] - 1, p[1]], [p[0], p[1] + 1], [p[0], p[1] - 1]].filter(func(q) { return q in open })
+}
+print(search.reach([oxy], nbrs).values().max())

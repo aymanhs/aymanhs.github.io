@@ -1,0 +1,16 @@
+# input_grid() returns a Grid (array-like: rows, len, iteration, printing); Grid.map / copy; Grid(grid) copies
+g = input_grid()
+print(g.width, g.height, g.len(), g[0][1], g[-1][0], g[0].len())
+print(g)
+print(str(g))
+for row in g { print(row.len()) }
+m = g.map(func(c) { return c == "a" ? 1 : 0 })
+print(m, g.get(0, 0), m.width, m.height)
+print(g.map(func(c, p) { return p.x + p.y * 10 }))
+c = g.copy()
+c[Point(0, 0)] = "Z"
+print(g[Point(0, 0)], c[Point(0, 0)])
+d = Grid(g)
+d[Point(1, 1)] = "Q"
+print(g[Point(1, 1)], d[Point(1, 1)])
+print(g.points("a").len(), g.path(Point(0, 0), Point(2, 1)).len())

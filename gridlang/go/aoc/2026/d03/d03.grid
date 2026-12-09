@@ -1,4 +1,4 @@
-g = Grid(input_grid("char"))
+g = input_grid()
 
 pts = []
 for y in range(g.height) {

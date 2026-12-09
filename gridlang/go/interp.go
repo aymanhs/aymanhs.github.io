@@ -289,6 +289,17 @@ func (in *Interp) indexSet(obj, idx, val Value, p P) {
 		}
 	case *Map:
 		o.Set(idx, val)
+	case *Grid:
+		pt, ok := idx.(*Point)
+		if !ok {
+			throwAt(p.Line, p.Col, "TypeError", "Grid index must be a Point")
+		}
+		if !o.inBounds(pt.X, pt.Y) {
+			throwAt(p.Line, p.Col, "IndexError", "Grid index out of bounds: (%s, %s)", numStr(pt.X), numStr(pt.Y))
+		}
+		if pt.X == float64(int(pt.X)) && pt.Y == float64(int(pt.Y)) {
+			o.row(int(pt.Y)).A[int(pt.X)] = val
+		}
 	default:
 		if t := primitiveKind(obj); t != "" {
 			throwAt(p.Line, p.Col, "RuntimeError", "Cannot index assign %s", t)
@@ -340,6 +351,16 @@ func binSlow(o op, l, r Value) Value {
 		return arith("%", l, r)
 	case opFloorDiv:
 		return arith("//", l, r)
+	case opBAnd:
+		return bitop("&", l, r)
+	case opBOr:
+		return bitop("|", l, r)
+	case opBXor:
+		return bitop("^", l, r)
+	case opShl:
+		return bitop("<<", l, r)
+	case opShr:
+		return bitop(">>", l, r)
 	case opPow:
 		return arith("**", l, r)
 	case opEq:
@@ -485,12 +506,23 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 		}
 		return nil
 	case *Grid:
+		if _, ok := idx.(float64); ok { // g[y] is row y (array-like, so older code that treated input_grid() as rows keeps working)
+			return in.indexGet(&Array{A: o.Data}, idx)
+		}
+		if pt, ok := idx.(*Point); ok { // g[p] reads a cell like g.get(p); null when out of bounds
+			if !o.inBounds(pt.X, pt.Y) {
+				return nil
+			}
+			return o.cell(pt.X, pt.Y)
+		}
 		if s, ok := idx.(string); ok {
 			if v := o.prop(s); !isUndef(v) {
 				return v
 			}
 		}
 		return nil
+	case *Counter: // c[k] is the count (0 when absent), like c.get(k)
+		return o.get(idx)
 	}
 	if m, ok := collectionMember(obj, jsString(idx)); ok {
 		return m
@@ -518,6 +550,9 @@ func primitiveKind(v Value) string {
 }
 
 func (in *Interp) memberGet(obj Value, prop string) Value {
+	if prop == "len" && (obj == nil || isUndef(obj)) { // null.len() is 0
+		return method("len", func(in *Interp, a []Value) Value { return 0.0 })
+	}
 	switch o := obj.(type) {
 	case *Point:
 		return o.member(prop)

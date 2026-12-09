@@ -1,0 +1,17 @@
+N = 71
+pts = input_lines().map(func(l) { return l.ints() })
+blank = Grid(range(N).map(func(y) { return range(N).map(func(x) { return "." }) }))
+func ok(k) {
+    g = blank.copy()
+    for i in range(k) { g[Point(pts[i][0], pts[i][1])] = "#" }
+    return g.path(Point(0, 0), Point(N - 1, N - 1), "#") != null
+}
+lo = 0
+hi = pts.len()
+# invariant: ok(lo), not ok(hi)
+while hi - lo > 1 {
+    mid = (lo + hi) // 2
+    if ok(mid) { lo = mid } else { hi = mid }
+}
+p = pts[lo]
+print(str(p[0]) + "," + str(p[1]))

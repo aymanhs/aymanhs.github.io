@@ -1,0 +1,12 @@
+lines = input_lines()
+seed = lines[0].split(": ")[1]
+start = int(lines[1].split(": ")[1])
+plen = int(lines[2].split(": ")[1])
+
+s = seed
+n = 1
+while s.len() < start - 1 + plen {
+    s = s + s.substr(n - 1, n).reversed()
+    n += 1
+}
+print(s.substr(start - 1, plen))

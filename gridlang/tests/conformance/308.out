@@ -1,4 +1,4 @@
 true
 false
 false
-@grid [object Object]
+@grid [[1, 2], [3, 4]]

@@ -1,0 +1,8 @@
+# hash.md5(str): hex digest of UTF-8 bytes
+print(hash.md5(""))
+print(hash.md5("abc"))
+print(hash.md5("abcdef609043"))
+print(hash.md5("The quick brown fox jumps over the lazy dog".repeat(3)))
+print(hash.md5("héllo ✓"))
+print(hash.md5("a".repeat(55)), hash.md5("a".repeat(56)), hash.md5("a".repeat(64)))
+print(hash.md5("abc").startsWith("9001"), hash.md5("x").len())

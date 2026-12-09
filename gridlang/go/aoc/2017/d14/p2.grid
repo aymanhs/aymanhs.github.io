@@ -1,0 +1,44 @@
+func bits(n) {
+    s = n.toBase(2)
+    return "0".repeat(8 - s.len()) + s
+}
+func knot(str) {
+    lens = []
+    for i in range(str.len()) { lens.push(str.charCode(i)) }
+    lens = lens + [17, 31, 73, 47, 23]
+    list = range(256)
+    pos = 0
+    skip = 0
+    for r in range(64) {
+        for l in lens {
+            for i in range(l // 2) {
+                a = (pos + i) % 256
+                b = (pos + l - 1 - i) % 256
+                t = list[a]
+                list[a] = list[b]
+                list[b] = t
+            }
+            pos = (pos + l + skip) % 256
+            skip += 1
+        }
+    }
+    out = ""
+    for blk in range(16) {
+        x = 0
+        for j in range(16) { x ^= list[blk * 16 + j] }
+        out += bits(x)
+    }
+    return out
+}
+key = input_string().trim()
+rows = []
+for y in range(128) { rows.push(knot(f"{key}-{y}")) }
+g = Grid(rows.map(func(r) { return r.split("") }))
+seen = Set()
+regions = 0
+for p in g.points("1") {
+    if p in seen { continue }
+    regions += 1
+    for q in g.reach(p, "0").keys() { seen.add(q) }
+}
+print(regions)

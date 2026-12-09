@@ -92,7 +92,56 @@ class PointObject {
     }
 }
 
+const MAX_CMP_DEPTH = 64;
+
+function equalArrays(a, b, depth = 0) {
+    if (a === b) return true;
+    if (a.length !== b.length) return false;
+    if (depth > MAX_CMP_DEPTH) throw new Error('Array comparison is nested too deeply (cyclic array?)');
+    for (let i = 0; i < a.length; i++) {
+        const x = a[i], y = b[i];
+        if (Array.isArray(x) && Array.isArray(y)) {
+            if (!equalArrays(x, y, depth + 1)) return false;
+        } else if (!equalValues(x, y)) return false;
+    }
+    return true;
+}
+
+// Relational comparison (< <= > >=). Arrays compare lexicographically, element by
+// element with the scalar rules; a proper prefix is smaller. Everything else keeps JS semantics.
+function compareValues(op, a, b, depth = 0) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        if (depth > MAX_CMP_DEPTH) throw new Error('Array comparison is nested too deeply (cyclic array?)');
+        let lt, gt, ok = true;
+        const n = Math.min(a.length, b.length);
+        let i = 0;
+        for (; i < n; i++) if (!equalValues(a[i], b[i])) break;
+        if (i < n) {
+            const x = a[i], y = b[i];
+            lt = compareValues('<', x, y, depth + 1);
+            gt = compareValues('>', x, y, depth + 1);
+            ok = lt || gt || !(x !== x || y !== y);
+        } else {
+            lt = a.length < b.length;
+            gt = a.length > b.length;
+        }
+        switch (op) {
+            case '<': return lt;
+            case '>': return gt;
+            case '<=': return ok && !gt;
+            default: return ok && !lt;
+        }
+    }
+    switch (op) {
+        case '<': return a < b;
+        case '>': return a > b;
+        case '<=': return a <= b;
+        default: return a >= b;
+    }
+}
+
 function equalValues(a, b) {
+    if (Array.isArray(a) && Array.isArray(b)) return equalArrays(a, b);
     if (a instanceof PointObject && b instanceof PointObject) {
         return a.x === b.x && a.y === b.y && a.z === b.z;
     }
@@ -246,13 +295,13 @@ function expandPoint(args, index, dimensions = 2) {
 }
 
 function indexOfValue(array, value) {
-    return value instanceof PointObject || typeof value === 'number' || typeof value === 'bigint'
+    return value instanceof PointObject || Array.isArray(value) || typeof value === 'number' || typeof value === 'bigint'
         ? array.findIndex(item => equalValues(item, value))
         : array.indexOf(value);
 }
 
 function containsValue(array, value) {
-    if (value instanceof PointObject || typeof value === 'bigint' ||
+    if (value instanceof PointObject || Array.isArray(value) || typeof value === 'bigint' ||
         (typeof value === 'number' && !Number.isNaN(value))) {
         return indexOfValue(array, value) !== -1;
     }
@@ -315,6 +364,39 @@ function arithmetic(op, a, b) {
     }
 }
 
+// Bitwise operators: integers with arbitrary-precision two's-complement semantics (like Python).
+// Numbers in -> number out while it stays a safe integer, else BigInt; a BigInt operand gives a BigInt.
+const MAX_SHIFT = 1 << 20;
+function bitInt(v, op) {
+    if (typeof v === 'bigint') return v;
+    if (typeof v === 'boolean') return v ? 1n : 0n;
+    if (typeof v === 'number' && Number.isInteger(v)) return BigInt(v);
+    throw new Error(`Bitwise '${op}' needs integers, got ${typeof v === 'number' ? v : String(v)}`);
+}
+function bitResult(r, wantBig) {
+    if (!wantBig && r >= -9007199254740991n && r <= 9007199254740991n) return Number(r);
+    return r;
+}
+function bitop(op, a, b) {
+    const big = typeof a === 'bigint' || typeof b === 'bigint';
+    const x = bitInt(a, op), y = bitInt(b, op);
+    switch (op) {
+        case '&': return bitResult(x & y, big);
+        case '|': return bitResult(x | y, big);
+        case '^': return bitResult(x ^ y, big);
+        case '<<':
+        case '>>':
+            if (y < 0n) throw new Error('Negative shift count');
+            if (y > BigInt(MAX_SHIFT)) {
+                if (op === '>>') return bitResult(x < 0n ? -1n : 0n, big);
+                throw new Error('Shift count too large');
+            }
+            return bitResult(op === '<<' ? x << y : x >> y, big);
+        default: throw new Error(`Unknown bitwise operator: ${op}`);
+    }
+}
+function bitNot(a) { return bitResult(~bitInt(a, '~'), typeof a === 'bigint'); }
+
 function comparatorResult(value) {
     if (typeof value === 'bigint') return value < 0n ? -1 : value > 0n ? 1 : 0;
     return value;
@@ -325,7 +407,14 @@ function numericMinMax(values, minimum) {
         values = Array.isArray(values[0]) ? values[0] : values[0].values(); // min(array|set)
     }
     if (!values.some(value => typeof value === 'bigint')) {
-        return (minimum ? Math.min : Math.max)(...values);
+        // Loop instead of Math.min/max(...values): argument spreading overflows the stack on big arrays.
+        let result = minimum ? Infinity : -Infinity;
+        for (const value of values) {
+            const n = typeof value === 'number' ? value : Number(value);
+            if (Number.isNaN(n)) return NaN;
+            if (minimum ? n < result : n > result) result = n;
+        }
+        return result;
     }
     const integers = values.map(value => bigintOperands(value, 0n)[0]);
     return integers.reduce((result, value) => (minimum ? value < result : value > result) ? value : result);
@@ -343,6 +432,40 @@ function requireNumbers(name, ...values) {
     for (const v of values) {
         if (typeof v !== 'number' && typeof v !== 'bigint') throw new Error(`${name}() requires numbers`);
     }
+}
+
+// md5(str) -> 32-char lowercase hex of the MD5 digest of the UTF-8 bytes (RFC 1321).
+const MD5_S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+    4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+const MD5_K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0);
+function md5(str) {
+    if (typeof str !== 'string') throw new Error('hash.md5() requires a string');
+    const bytes = new TextEncoder().encode(str);
+    const n = bytes.length;
+    const padded = new Uint8Array(((n + 8) >> 6 << 6) + 64);
+    padded.set(bytes);
+    padded[n] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padded.length - 8, (n * 8) >>> 0, true);
+    dv.setUint32(padded.length - 4, Math.floor(n / 536870912), true);
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    for (let off = 0; off < padded.length; off += 64) {
+        let A = a0, B = b0, C = c0, D = d0;
+        for (let i = 0; i < 64; i++) {
+            let F, g;
+            if (i < 16) { F = (B & C) | (~B & D); g = i; }
+            else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+            else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+            else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+            F = (F + A + MD5_K[i] + dv.getUint32(off + g * 4, true)) >>> 0;
+            A = D; D = C; C = B;
+            B = (B + ((F << MD5_S[i]) | (F >>> (32 - MD5_S[i])))) >>> 0;
+        }
+        a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+    }
+    const out = new DataView(new ArrayBuffer(16));
+    [a0, b0, c0, d0].forEach((v, i) => out.setUint32(i * 4, v, true));
+    return Array.from(new Uint8Array(out.buffer), b => b.toString(16).padStart(2, '0')).join('');
 }
 
 const numericBuiltins = {
@@ -683,6 +806,12 @@ function isPrimeBigInt(n) {
         if (n % d === 0n || n % (d + 2n) === 0n) return false;
     }
     return true;
+}
+
+function createHashObject() {
+    const hash = new PointMap();
+    hash.set('md5', md5);
+    return hash;
 }
 
 function createMathObject() {
@@ -1088,17 +1217,40 @@ function mapFromPairs(pairs = [], ...defaults) {
     return result;
 }
 
+// Default order for sort()/sorted() without a comparator: numbers (and BigInts) numerically, arrays
+// element by element (recursively), Points by x, y, z; everything else by string value (code units).
+// Mixed kinds fall back to string order. NaN sorts last.
+function defaultCompare(a, b, depth = 0) {
+    const na = typeof a === 'number' || typeof a === 'bigint';
+    const nb = typeof b === 'number' || typeof b === 'bigint';
+    if (na && nb) {
+        if (a < b) return -1;
+        if (a > b) return 1;
+        const aNaN = a !== a, bNaN = b !== b;
+        return aNaN === bNaN ? 0 : aNaN ? 1 : -1;
+    }
+    if (Array.isArray(a) && Array.isArray(b) && depth < MAX_CMP_DEPTH) {
+        const n = Math.min(a.length, b.length);
+        for (let i = 0; i < n; i++) {
+            const c = defaultCompare(a[i], b[i], depth + 1);
+            if (c !== 0) return c;
+        }
+        return a.length - b.length;
+    }
+    if (a instanceof PointObject && b instanceof PointObject) {
+        return (a.x - b.x) || (a.y - b.y) || ((a.z || 0) - (b.z || 0));
+    }
+    const sa = String(a), sb = String(b);
+    return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
+
 function sortCollection(value, compareFn = null) {
     if (Array.isArray(value)) {
         const copy = [...value];
         if (compareFn && typeof compareFn === 'function') {
             return copy.sort((a, b) => comparatorResult(compareFn(a, b)));
         }
-        return copy.sort((a, b) => {
-            const aStr = String(a);
-            const bStr = String(b);
-            return aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
-        });
+        return copy.sort((a, b) => defaultCompare(a, b));
     }
     if (!(value instanceof Map)) {
         throw new Error('sort() requires an array or map');
@@ -1329,6 +1481,15 @@ class GridObject {
         return grid;
     }
 
+    len() { return this.height; }
+    copy() { this.#validateRows(); return this.#transformed(this.data.map(row => row.slice())); }
+    map(fn) {
+        if (typeof fn !== 'function') throw new GridLangError('Grid.map() requires a function', null, null, 'TypeError');
+        this.#validateRows();
+        return this.#transformed(this.data.map((row, y) => row.map((cell, x) => fn(cell, new PointObject(x, y)))));
+    }
+    toString() { return this.data.toString(); }
+
     transpose() { return this.#transformed(this.columns()); }
     rotateCW() { return this.#transformed(this.columns().map(column => column.reverse())); }
     rotateCCW() { return this.#transformed(this.columns().reverse()); }
@@ -1437,7 +1598,7 @@ class Regex {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createSearchObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
+    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.GridLangError = GridLangError;
@@ -1446,6 +1607,9 @@ if (typeof module !== 'undefined' && module.exports) {
     window.PointObject = PointObject;
     window.PointMap = PointMap;
     window.equalValues = equalValues;
+    window.compareValues = compareValues;
+    window.bitop = bitop;
+    window.bitNot = bitNot;
     window.expandPoint = expandPoint;
     window.indexOfValue = indexOfValue;
     window.containsValue = containsValue;
@@ -1454,8 +1618,10 @@ if (typeof module !== 'undefined' && module.exports) {
     window.bigintRange = bigintRange;
     window.numericBuiltins = numericBuiltins;
     window.createMathObject = createMathObject;
+    window.createHashObject = createHashObject;
     window.createSearchObject = createSearchObject;
     window.CollectionObject = CollectionObject;
+    window.CounterObject = CounterObject;
     window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;
     window.sortCollection = sortCollection;

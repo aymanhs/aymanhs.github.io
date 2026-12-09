@@ -256,6 +256,19 @@ class Parser {
         return this.assignment();
     }
 
+    // Right side of a multi-assignment: `x` or `x, y, z` (the latter is an array literal)
+    rhsList() {
+        const loc = this.loc();
+        const first = this.assignment();
+        if (!this.match(TokenType.COMMA)) return first;
+        const elements = [first];
+        while (this.match(TokenType.COMMA)) {
+            this.advance();
+            elements.push(this.assignment());
+        }
+        return { type: 'Array', elements, ...loc };
+    }
+
     assignment() {
         const expr = this.ternary();
         
@@ -307,11 +320,35 @@ class Parser {
                 }
                 this.advance();
                 
-                const value = this.assignment();
+                const value = this.rhsList();
                 return { type: 'MultiAssignment', targets, value, ...loc };
             }
         }
+
+        // [a, b] = value
+        if (expr.type === 'Array' && this.match(TokenType.ASSIGN) && expr.elements.length > 0 &&
+            expr.elements.every(e => e.type === 'Identifier')) {
+            const loc = this.loc();
+            this.advance();
+            const value = this.rhsList();
+            return { type: 'MultiAssignment', targets: expr.elements.map(e => e.name), value, ...loc };
+        }
         
+        if (this.match(TokenType.COALESCE_ASSIGN)) {
+            const loc = this.loc();
+            this.advance();
+            const rightValue = this.assignment();
+            const value = { type: 'Coalesce', left: expr, right: rightValue, ...loc };
+            if (expr.type === 'Identifier') {
+                return { type: 'Assignment', target: expr.name, value, ...loc };
+            } else if (expr.type === 'Index') {
+                return { type: 'IndexAssignment', object: expr.object, index: expr.index, value, ...loc };
+            } else if (expr.type === 'MemberAccess') {
+                return { type: 'MemberAssignment', object: expr.object, property: expr.property, value, ...loc };
+            }
+            throw new GridLangError('Invalid assignment target', loc.line, loc.col, 'SyntaxError');
+        }
+
         // Check for compound assignment operators
         const compoundOps = {
             [TokenType.PLUS_ASSIGN]: '+',
@@ -319,7 +356,12 @@ class Parser {
             [TokenType.STAR_ASSIGN]: '*',
             [TokenType.SLASH_ASSIGN]: '/',
             [TokenType.PERCENT_ASSIGN]: '%',
-            [TokenType.FLOORDIV_ASSIGN]: '//'
+            [TokenType.FLOORDIV_ASSIGN]: '//',
+            [TokenType.AMP_ASSIGN]: '&',
+            [TokenType.PIPE_ASSIGN]: '|',
+            [TokenType.CARET_ASSIGN]: '^',
+            [TokenType.SHL_ASSIGN]: '<<',
+            [TokenType.SHR_ASSIGN]: '>>'
         };
         
         for (const [tokenType, op] of Object.entries(compoundOps)) {
@@ -380,11 +422,12 @@ class Parser {
     elvis() {
         let left = this.logicalOr();
         
-        while (this.match(TokenType.ELVIS)) {
+        while (this.match(TokenType.ELVIS, TokenType.COALESCE)) {
             const loc = this.loc();
+            const type = this.match(TokenType.COALESCE) ? 'Coalesce' : 'Elvis';
             this.advance();
             const right = this.logicalOr();
-            left = { type: 'Elvis', left, right, ...loc };
+            left = { type, left, right, ...loc };
         }
         
         return left;
@@ -419,7 +462,7 @@ class Parser {
     }
 
     comparison() {
-        let left = this.additive();
+        let left = this.bitOr();
         
         while (this.match(TokenType.EQ, TokenType.NE, TokenType.LT, TokenType.LE, TokenType.GT, TokenType.GE, TokenType.IN) ||
                (this.match(TokenType.NOT) && this.peek().type === TokenType.IN)) { // `a not in b`
@@ -428,7 +471,7 @@ class Parser {
             if (negate) this.advance();
             const op = this.current().type === TokenType.IN ? 'in' : this.current().value;
             this.advance();
-            const right = this.additive();
+            const right = this.bitOr();
             left = { type: 'BinaryOp', op, left, right, ...loc };
             if (negate) left = { type: 'UnaryOp', op: 'not', operand: left, ...loc };
         }
@@ -436,10 +479,27 @@ class Parser {
         return left;
     }
 
+    bitOr() { return this.binaryLevel(() => this.bitXor(), TokenType.PIPE); }
+    bitXor() { return this.binaryLevel(() => this.bitAnd(), TokenType.CARET); }
+    bitAnd() { return this.binaryLevel(() => this.shift(), TokenType.AMP); }
+    shift() { return this.binaryLevel(() => this.additive(), TokenType.SHL, TokenType.SHR); }
+
+    binaryLevel(next, ...types) {
+        let left = next();
+        while (this.match(...types)) {
+            const loc = this.loc();
+            const op = this.current().value;
+            this.advance();
+            const right = next();
+            left = { type: 'BinaryOp', op, left, right, ...loc };
+        }
+        return left;
+    }
+
     additive() {
         let left = this.multiplicative();
         
-        while (this.match(TokenType.PLUS, TokenType.MINUS)) {
+        while (this.match(TokenType.PLUS, TokenType.MINUS) && !(this.current().type === TokenType.MINUS && this.current().nl)) { // '-' at line start begins a new statement
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -479,7 +539,7 @@ class Parser {
     }
 
     unary() {
-        if (this.match(TokenType.MINUS, TokenType.NOT)) {
+        if (this.match(TokenType.MINUS, TokenType.NOT, TokenType.TILDE)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -492,9 +552,25 @@ class Parser {
 
     postfix() {
         let expr = this.primary();
+        const bases = []; // pending `?.` chain bases (innermost last)
         
         while (true) {
-            if (this.match(TokenType.LPAREN)) {
+            if (this.match(TokenType.QDOT)) {
+                const loc = this.loc();
+                this.advance();
+                bases.push(expr);
+                const hole = { type: 'ChainHole', ...loc };
+                if (this.match(TokenType.IDENT)) {
+                    expr = { type: 'MemberAccess', object: hole, property: this.current().value, ...loc };
+                    this.advance();
+                } else if (this.match(TokenType.LPAREN) || this.match(TokenType.LBRACKET)) {
+                    expr = hole; // handled by the branches below
+                } else {
+                    throw new GridLangError(`Expected property name, '(' or '[' after '?.'`, loc.line, loc.col, 'SyntaxError');
+                }
+                continue;
+            }
+            if (this.match(TokenType.LPAREN) && (!this.current().nl || bases.length > 0)) {
                 // Function call
                 const loc = this.loc();
                 this.advance();
@@ -509,7 +585,7 @@ class Parser {
                 
                 this.expect(TokenType.RPAREN);
                 expr = { type: 'Call', func: expr, args, ...loc };
-            } else if (this.match(TokenType.LBRACKET)) {
+            } else if (this.match(TokenType.LBRACKET) && (!this.current().nl || bases.length > 0)) {
                 // Index - arr[0] or map["key"]
                 const loc = this.loc();
                 this.advance();
@@ -540,6 +616,9 @@ class Parser {
             }
         }
         
+        for (let i = bases.length - 1; i >= 0; i--) {
+            expr = { type: 'OptChain', object: bases[i], tail: expr, line: bases[i].line, col: bases[i].col };
+        }
         return expr;
     }
 

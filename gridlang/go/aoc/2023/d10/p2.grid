@@ -1,0 +1,32 @@
+g = input_grid()
+N = [0, -1]
+S = [0, 1]
+E = [1, 0]
+W = [-1, 0]
+dirs = {"|": [N, S], "-": [E, W], "L": [N, E], "J": [N, W], "7": [S, W], "F": [S, E], "S": [N, S, E, W]}
+
+func exits(p) {
+    c = g.get(p)
+    if c not in dirs { return [] }
+    return dirs[c].map(func(d) { return Point(p.x + d[0], p.y + d[1]) })
+}
+
+func next(p) {
+    return exits(p).filter(func(q) { return g.inBounds(q) and p in exits(q) })
+}
+
+start = g.points("S")[0]
+# the loop in order: path back to start through its first neighbour
+first = next(start)[0]
+loop = search.path([first], func(p) { return next(p).filter(func(q) { return q != start or p != first }) }, start)
+loop = [start] + loop[:-1]
+n = loop.len()
+
+# shoelace area, then Pick: interior = A - n/2 + 1
+a = 0
+for i in range(n) {
+    p = loop[i]
+    q = loop[(i + 1) % n]
+    a += p.x * q.y - q.x * p.y
+}
+print(a.abs() // 2 - n // 2 + 1)

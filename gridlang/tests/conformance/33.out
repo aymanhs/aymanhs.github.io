@@ -1,4 +1,4 @@
-@g [object Object]
+@g [[1, 8, 3], [4, 5, 6]]
 @p Point(1, 0, 9)
 @before 2
 @after 8

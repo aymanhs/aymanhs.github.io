@@ -1,0 +1,5 @@
+# input_grid("digit") is one int per character; "int" splits on separators
+d = input_grid("digit")
+print(d.len(), d[0].len(), d[1][2], d[2][0] + d[0][2])
+c = input_grid()
+print(c[1][1], c[1][1] == "5", c[1][1] == 5)

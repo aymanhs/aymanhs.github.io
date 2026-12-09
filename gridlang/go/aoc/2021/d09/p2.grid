@@ -1,0 +1,10 @@
+g = input_grid("digit")
+sizes = []
+for p in g.points(func(v) { return v < 9 }) {
+    if g.n4(p).all(func(q) { return g[q] > g[p] }) {
+        # basin = everything reachable without crossing a 9
+        sizes.push(g.reach(p, func(v) { return v < 9 }).len())
+    }
+}
+sizes.sort(func(a, b) { return a - b })
+print(sizes[-1] * sizes[-2] * sizes[-3])

@@ -1,0 +1,3 @@
+g = input_grid("digit")
+goal = Point(g.width - 1, g.height - 1)
+print(g.dijkstra(Point(0, 0), func(c) { return c }, goal)[goal])

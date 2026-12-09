@@ -1,0 +1,32 @@
+# x y size used avail pct
+nodes = input_lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
+info = {}
+W = 0
+H = 0
+hole = null
+for n in nodes {
+    info[[n[0], n[1]]] = n
+    W = max(W, n[0] + 1)
+    H = max(H, n[1] + 1)
+    if n[3] == 0 { hole = [n[0], n[1]] }
+}
+# walls: nodes whose data cannot fit in the hole's capacity
+hs = info[hole][2]
+func ok(p) {
+    return p in info and info[p][3] <= hs
+}
+# state: [hole, goal]; moving the hole onto the goal swaps them
+func nxt(s) {
+    h = s[0]
+    g = s[1]
+    hx, hy = h
+    out = []
+    for q in [[hx + 1, hy], [hx - 1, hy], [hx, hy + 1], [hx, hy - 1]] {
+        if not ok(q) { continue }
+        out.push([q, q == g ? h : g])
+    }
+    return out
+}
+goal = [W - 1, 0]
+route = search.path([[hole, goal]], nxt, func(s) { return s[1] == [0, 0] })
+print(route.len() - 1)

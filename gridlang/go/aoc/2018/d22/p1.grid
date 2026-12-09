@@ -1,0 +1,17 @@
+depth, tx, ty = input_string().ints()
+ero = []
+total = 0
+for y in range(ty + 1) {
+    row = []
+    for x in range(tx + 1) {
+        gi = 0
+        if x == tx and y == ty { gi = 0 }
+        elsif y == 0 { gi = x * 16807 }
+        elsif x == 0 { gi = y * 48271 }
+        else { gi = row[x - 1] * ero[y - 1][x] }
+        row.push((gi + depth) % 20183)
+    }
+    ero.push(row)
+    total += row.map(func(e) { return e % 3 }).sum()
+}
+print(total)

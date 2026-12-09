@@ -33,6 +33,12 @@ const (
 	opDiv
 	opMod
 	opFloorDiv
+	opBAnd
+	opBOr
+	opBXor
+	opShl
+	opShr
+	opBNot
 	opPow
 	opEq
 	opNe
@@ -47,6 +53,7 @@ const (
 	opJumpIfFalse  // a=target (pops)
 	opJumpIfFalseK // a=target; keeps value when jumping, pops otherwise
 	opJumpIfTrueK
+	opJumpIfNotNullK // a=target; keeps value when jumping (not null/undefined), pops otherwise
 	opCall // a=argc, b=const idx of callee name or -1
 	opReturn
 	opMakeFunc // a=proto idx
@@ -190,6 +197,13 @@ func collectAssignedExpr(n Node, set map[string]bool) {
 	case *Elvis:
 		collectAssignedExpr(e.L, set)
 		collectAssignedExpr(e.R, set)
+	case *Coalesce:
+		collectAssignedExpr(e.L, set)
+		collectAssignedExpr(e.R, set)
+	case *OptChain:
+		collectAssignedExpr(e.Obj, set)
+		collectAssignedExpr(e.Tail, set)
+	case *ChainHole:
 	case *BinOp:
 		collectAssignedExpr(e.L, set)
 		collectAssignedExpr(e.R, set)
@@ -497,7 +511,7 @@ func (c *compiler) funcValue(name string, params []string, body Node, p P) {
 // ---- expressions ----
 
 var binOps = map[string]op{
-	"+": opAdd, "-": opSub, "*": opMul, "/": opDiv, "%": opMod, "//": opFloorDiv, "**": opPow,
+	"+": opAdd, "-": opSub, "*": opMul, "/": opDiv, "%": opMod, "//": opFloorDiv, "&": opBAnd, "|": opBOr, "^": opBXor, "<<": opShl, ">>": opShr, "**": opPow,
 	"==": opEq, "!=": opNe, "<": opLt, "<=": opLe, ">": opGt, ">=": opGe, "in": opIn,
 }
 
@@ -548,6 +562,8 @@ func (c *compiler) expr(n Node) {
 			c.emit(opNeg, 0, 0, e.P)
 		case "not":
 			c.emit(opNot, 0, 0, e.P)
+		case "~":
+			c.emit(opBNot, 0, 0, e.P)
 		default:
 			throwAt(e.Line, e.Col, "RuntimeError", "Unknown unary operator: %s", e.Op)
 		}
@@ -598,6 +614,21 @@ func (c *compiler) expr(n Node) {
 		j := c.emit(opJumpIfTrueK, 0, 0, e.P)
 		c.expr(e.R)
 		c.patch(j, c.here())
+	case *Coalesce:
+		c.expr(e.L)
+		j := c.emit(opJumpIfNotNullK, 0, 0, e.P)
+		c.expr(e.R)
+		c.patch(j, c.here())
+	case *OptChain:
+		c.expr(e.Obj)
+		jc := c.emit(opJumpIfNotNullK, 0, 0, e.P)
+		c.emit(opNull, 0, 0, e.P)
+		je := c.emit(opJump, 0, 0, e.P)
+		c.patch(jc, c.here())
+		c.expr(e.Tail)
+		c.patch(je, c.here())
+	case *ChainHole:
+		// value is already on the stack
 	case *FuncExpr:
 		c.funcValue("", e.Params, e.Body, e.P)
 	case *FStr:

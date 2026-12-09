@@ -366,7 +366,7 @@ func (in *Interp) installSearch() {
 	}}
 	in.setGlobal("reach", reach)
 	in.setGlobal("search", createSearch(reach))
-	in.protected = map[string]bool{"math": true, "search": true}
+	in.protected = map[string]bool{"math": true, "search": true, "hash": true}
 }
 
 // ---- Grid helpers: grid.reach / grid.path / grid.dijkstra ----

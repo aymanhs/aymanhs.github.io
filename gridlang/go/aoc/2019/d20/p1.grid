@@ -1,0 +1,37 @@
+# Donut maze: find portal labels around '.' cells, pair them up, then BFS (portals cost one step).
+lines = input_lines()
+H = lines.len()
+W = lines.map(func(l) { return l.len() }).max()
+g = Grid(lines.map(func(l) { return (l + " " * (W - l.len())).split("") }))
+isLetter = func(c) { return c >= "A" and c <= "Z" }
+ends = {}      # label -> list of [point, outer?]
+for p in g.points(".") {
+    x = p.x
+    y = p.y
+    outer = x == 2 or y == 2 or x == W - 3 or y == H - 3
+    for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        a = g.inBounds(x + d[0], y + d[1]) ? g[Point(x + d[0], y + d[1])] : " "
+        if isLetter(a) {
+            b = g.get(x + 2 * d[0], y + 2 * d[1])
+            label = d[0] + d[1] > 0 ? a + b : b + a
+            if label not in ends { ends[label] = [] }
+            ends[label].push([p, outer])
+        }
+    }
+}
+jump = {}      # point -> [destination point, level change]
+for label in ends.keys() {
+    e = ends[label]
+    if e.len() == 2 {
+        jump[e[0][0]] = [e[1][0], e[0][1] ? -1 : 1]
+        jump[e[1][0]] = [e[0][0], e[1][1] ? -1 : 1]
+    }
+}
+start = ends["AA"][0][0]
+goal = ends["ZZ"][0][0]
+func next(p) {
+    out = g.n4(p).filter(func(q) { return g[q] == "." })
+    if p in jump { out.push(jump[p][0]) }
+    return out
+}
+print(search.path([start], next, goal).len() - 1)

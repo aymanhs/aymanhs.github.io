@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/md5"
+	"fmt"
 	"math"
 	"math/big"
 	"strconv"
@@ -40,6 +42,80 @@ func parseBase(s string, base int) Value {
 
 func (in *Interp) installExtras() {
 	d := in.def
+	// m.get(k, default): the value, or default (null when omitted) if k is absent; also arr.get(i, default).
+	d("get", func(in *Interp, a []Value) Value {
+		var def Value
+		if len(a) > 2 {
+			def = a[2]
+		}
+		switch o := arg(a, 0).(type) {
+		case *Map:
+			if v, ok := o.Lookup(arg(a, 1)); ok && !isUndef(v) {
+				return v
+			}
+			return def
+		case *Array:
+			if v := in.indexGet(o, arg(a, 1)); !isUndef(v) {
+				return v
+			}
+			return def
+		}
+		throwf("get() requires a map or array")
+		return nil
+	})
+	// m.set(k, default): returns the value for k, first storing default if k is absent (setdefault).
+	d("set", func(in *Interp, a []Value) Value {
+		o, ok := arg(a, 0).(*Map)
+		if !ok {
+			throwf("set() requires a map")
+		}
+		if v, ok := o.Lookup(arg(a, 1)); ok && !isUndef(v) {
+			return v
+		}
+		var def Value
+		if len(a) > 2 {
+			def = a[2]
+		}
+		o.Set(arg(a, 1), def)
+		return def
+	})
+	pad := func(start bool) func(in *Interp, a []Value) Value {
+		return func(in *Interp, a []Value) Value {
+			s, ok := arg(a, 0).(string)
+			if !ok {
+				throwf("padStart/padEnd require a string")
+			}
+			n := int(toNum(arg(a, 1)))
+			ch := " "
+			if len(a) > 2 && !isUndef(a[2]) {
+				ch = jsString(a[2])
+			}
+			missing := n - strLen(s)
+			if missing <= 0 || ch == "" {
+				return s
+			}
+			if missing > 1<<26 {
+				throwf("Invalid string length")
+			}
+			fill := []rune(strings.Repeat(ch, missing/len([]rune(ch))+1))[:missing]
+			if start {
+				return string(fill) + s
+			}
+			return s + string(fill)
+		}
+	}
+	d("padStart", pad(true))
+	d("padEnd", pad(false))
+	// hash.md5(str): 32-char lowercase hex digest of the UTF-8 bytes
+	hash := NewMap()
+	hash.Set("md5", &Builtin{Name: "md5", Fn: func(in *Interp, a []Value) Value {
+		s, ok := arg(a, 0).(string)
+		if !ok {
+			throwf("hash.md5() requires a string")
+		}
+		return fmt.Sprintf("%x", md5.Sum([]byte(s)))
+	}})
+	in.setGlobal("hash", hash)
 	d("sum", func(in *Interp, a []Value) Value {
 		vals, ok := seqValues(arg(a, 0))
 		if !ok {

@@ -1,0 +1,14 @@
+a, b = 2, 3
+print(a, b)
+a, b = b, a
+print(a, b)
+[c, d] = [7, 8]
+print(c, d)
+[e, f] = a, b
+print(e, f)
+x, y, z = [1, 2, 3]
+print(x + y + z)
+[p, q] = [10, 20]; print(p * q)
+r = [1, 2]
+[r1, r2] = r
+print(r1, r2)

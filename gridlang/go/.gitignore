@@ -31,4 +31,16 @@ Thumbs.db
 aoc/**/input.txt
 aoc/2026/d01/d01.txt
 aoc/2026/d03/in03.txt
-tmp/**
+tmp/
+
+# AoC puzzle text, real inputs and answers (Eric Wastl's content; personal; never commit)
+**/problem.md
+**/solution.md
+aoc/**/*.ans
+aoc/**/input*.txt
+aoc/**/*.real
+# local harness scripts / scratch (personal paths)
+aoc/import
+aoc/*.out
+aoc/*.log
+aoc/final*.txt

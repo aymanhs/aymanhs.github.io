@@ -1,0 +1,17 @@
+# m.get(k, default), m.set(k, default) (setdefault), arr.get, padStart/padEnd, arr.popFront, null.len(), abs both ways
+m = {"a": 1, "z": null}
+print(m.get("a"), m.get("b"), m.get("b", 0), m.get("a", 9), m.get("z", 7))
+m[m.get("c", "k")] = m.get("k", 0) + 1
+print(m["k"])
+g = {}
+g.set("x", []).push(1)
+g.set("x", []).push(2)
+print(g["x"], g.set("y", 5), g.set("y", 6), g.len())
+print([1, 2, 3].get(1), [1, 2, 3].get(9), [1, 2, 3].get(9, "d"), [1, 2, 3].get(-1))
+print("7".padStart(3, "0"), "abc".padStart(2), "ab".padEnd(5, "xy") + "|", "é".padStart(3, "*"), "x".padStart(4, "") + "|")
+q = [1, 2, 3]
+print(q.popFront(), q.popFront(), q)
+print(q.popFront(), q.popFront() == null, q.pop() == null, q)
+n = null
+print(n.len(), m["nope"].len(), abs(-3), (-3).abs(), abs(-2.5), abs(0))
+print(Grid([[1]]).get(0, 0), Counter().get("a"), Counter().len())

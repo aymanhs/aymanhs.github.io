@@ -1,0 +1,9 @@
+nodes = input_lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
+cnt = 0
+for a in nodes {
+    if a[3] == 0 { continue }
+    for b in nodes {
+        if a != b and a[3] <= b[4] { cnt += 1 }
+    }
+}
+print(cnt)

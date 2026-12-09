@@ -1,0 +1,11 @@
+g = input_grid("digit")
+W = g.width
+H = g.height
+func risk(x, y) {
+    v = g[Point(x % W, y % H)] + x // W + y // H
+    return (v - 1) % 9 + 1
+}
+big = Grid(range(H * 5).map(func(y) { return range(W * 5).map(func(x) { return risk(x, y) }) }))
+goal = Point(W * 5 - 1, H * 5 - 1)
+cost = big.dijkstra(Point(0, 0), func(c) { return c }, goal)
+print(cost[goal])

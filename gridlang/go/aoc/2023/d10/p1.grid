@@ -1,0 +1,21 @@
+g = input_grid()
+N = [0, -1]
+S = [0, 1]
+E = [1, 0]
+W = [-1, 0]
+dirs = {"|": [N, S], "-": [E, W], "L": [N, E], "J": [N, W], "7": [S, W], "F": [S, E], "S": [N, S, E, W]}
+
+func exits(p) {
+    c = g.get(p)
+    if c not in dirs { return [] }
+    return dirs[c].map(func(d) { return Point(p.x + d[0], p.y + d[1]) })
+}
+
+# follow only pipes that connect back to the tile we came from
+func next(p) {
+    return exits(p).filter(func(q) { return g.inBounds(q) and p in exits(q) })
+}
+
+start = g.points("S")[0]
+dist = reach([start], next)
+print(max(dist.values()))

@@ -6,6 +6,7 @@ class Token {
         this.value = value;
         this.line = line;
         this.col = col;
+        this.nl = false; // a newline or ';' came right before this token at statement level (see tokenize)
     }
 }
 
@@ -29,6 +30,8 @@ const TokenType = {
     PERCENT_ASSIGN: 'PERCENT_ASSIGN',
     FLOORDIV: 'FLOORDIV',
     FLOORDIV_ASSIGN: 'FLOORDIV_ASSIGN',
+    AMP: 'AMP', PIPE: 'PIPE', CARET: 'CARET', TILDE: 'TILDE', SHL: 'SHL', SHR: 'SHR',
+    AMP_ASSIGN: 'AMP_ASSIGN', PIPE_ASSIGN: 'PIPE_ASSIGN', CARET_ASSIGN: 'CARET_ASSIGN', SHL_ASSIGN: 'SHL_ASSIGN', SHR_ASSIGN: 'SHR_ASSIGN',
     EQ: 'EQ',
     NE: 'NE',
     LT: 'LT',
@@ -64,6 +67,9 @@ const TokenType = {
     UNDEFINED: 'UNDEFINED',
     QUESTION: 'QUESTION',
     ELVIS: 'ELVIS',
+    COALESCE: 'COALESCE',
+    COALESCE_ASSIGN: 'COALESCE_ASSIGN',
+    QDOT: 'QDOT',
     NEWLINE: 'NEWLINE',
     EOF: 'EOF'
 };
@@ -138,6 +144,18 @@ class Lexer {
     }
 
     readNumber() {
+        const nx = (this.input[this.pos + 1] || '').toLowerCase();
+        if (this.current() === '0' && (nx === 'x' || nx === 'b')) {
+            const re = nx === 'x' ? /[0-9a-fA-F]/ : /[01]/;
+            if (re.test(this.input[this.pos + 2] || '')) {
+                this.advance(); this.advance();
+                let digits = '';
+                while (this.current() && re.test(this.current())) { digits += this.current(); this.advance(); }
+                const big = BigInt((nx === 'x' ? '0x' : '0b') + digits);
+                if (this.current() === 'L') { this.advance(); return big; }
+                return big <= 9007199254740991n ? Number(big) : big;
+            }
+        }
         let num = '';
         let hasDot = false;
         let c;
@@ -330,9 +348,10 @@ class Lexer {
             const col = this.col;
 
             // Newline
-            if (this.current() === '\n') {
+            if (this.current() === '\n' || this.current() === ';') { // ';' separates statements like a newline
+                const sep = this.current();
                 this.advance();
-                return new Token(TokenType.NEWLINE, '\n', line, col);
+                return new Token(TokenType.NEWLINE, sep, line, col);
             }
 
             const c = this.current();
@@ -373,6 +392,22 @@ class Lexer {
                              type === TokenType.FALSE ? false :
                              type === TokenType.NULL ? null : ident;
                 return new Token(type, value, line, col);
+            }
+
+            // Bitwise operators (Python precedence; see parser) and the ';' statement separator
+            if ((this.current() === '<' || this.current() === '>') && this.peek() === this.current()) {
+                const c = this.current();
+                this.advance(); this.advance();
+                if (this.current() === '=') {
+                    this.advance();
+                    return new Token(c === '<' ? TokenType.SHL_ASSIGN : TokenType.SHR_ASSIGN, c + c + '=', line, col);
+                }
+                return new Token(c === '<' ? TokenType.SHL : TokenType.SHR, c + c, line, col);
+            }
+            if ('&|^'.includes(this.current()) && this.peek() === '=') {
+                const c = this.current();
+                this.advance(); this.advance();
+                return new Token({ '&': TokenType.AMP_ASSIGN, '|': TokenType.PIPE_ASSIGN, '^': TokenType.CARET_ASSIGN }[c], c + '=', line, col);
             }
 
             // Two-character operators
@@ -436,6 +471,21 @@ class Lexer {
                 this.advance();
                 return new Token(TokenType.PERCENT_ASSIGN, '%=', line, col);
             }
+            // Null-coalescing ?? / ??= and optional chaining ?.
+            if (this.current() === '?' && this.peek() === '?') {
+                this.advance();
+                this.advance();
+                if (this.current() === '=') {
+                    this.advance();
+                    return new Token(TokenType.COALESCE_ASSIGN, '??=', line, col);
+                }
+                return new Token(TokenType.COALESCE, '??', line, col);
+            }
+            if (this.current() === '?' && this.peek() === '.' && !/[0-9]/.test(this.peek(2) || '')) {
+                this.advance();
+                this.advance();
+                return new Token(TokenType.QDOT, '?.', line, col);
+            }
             // Elvis operator ?: (default value)
             if (this.current() === '?' && this.peek() === ':') {
                 this.advance();
@@ -454,6 +504,10 @@ class Lexer {
                 case '/': return new Token(TokenType.SLASH, '/', line, col);
                 case '%': return new Token(TokenType.PERCENT, '%', line, col);
                 case '=': return new Token(TokenType.ASSIGN, '=', line, col);
+                case '&': return new Token(TokenType.AMP, '&', line, col);
+                case '|': return new Token(TokenType.PIPE, '|', line, col);
+                case '^': return new Token(TokenType.CARET, '^', line, col);
+                case '~': return new Token(TokenType.TILDE, '~', line, col);
                 case '<': return new Token(TokenType.LT, '<', line, col);
                 case '>': return new Token(TokenType.GT, '>', line, col);
                 case '(': return new Token(TokenType.LPAREN, '(', line, col);
@@ -476,12 +530,25 @@ class Lexer {
 
     tokenize() {
         const tokens = [];
+        const stack = []; // open ( [ { so we know whether we are at statement level
+        let nl = false;
         let token;
         
         while ((token = this.nextToken()).type !== TokenType.EOF) {
-            if (token.type !== TokenType.NEWLINE) {
-                tokens.push(token);
+            if (token.type === TokenType.NEWLINE) {
+                nl = true;
+                continue;
             }
+            // A newline before '(' '[' or binary '-' ends the statement at statement level (outside any
+            // bracket, or directly inside a { } block) instead of continuing the previous expression.
+            token.nl = nl && (stack.length === 0 || stack[stack.length - 1] === TokenType.LBRACE);
+            nl = false;
+            if (token.type === TokenType.LPAREN || token.type === TokenType.LBRACKET || token.type === TokenType.LBRACE) {
+                stack.push(token.type);
+            } else if (token.type === TokenType.RPAREN || token.type === TokenType.RBRACKET || token.type === TokenType.RBRACE) {
+                stack.pop();
+            }
+            tokens.push(token);
         }
         
         tokens.push(token); // EOF

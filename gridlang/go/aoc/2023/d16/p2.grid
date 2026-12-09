@@ -1,0 +1,33 @@
+g = input_grid()
+
+func next(s) {
+    x, y, dx, dy = s
+    c = g.get(x, y)
+    outs = [[dx, dy]]
+    if c == "/" { outs = [[-dy, -dx]] }
+    elsif c == "\\" { outs = [[dy, dx]] }
+    elsif c == "|" and dx != 0 { outs = [[0, -1], [0, 1]] }
+    elsif c == "-" and dy != 0 { outs = [[-1, 0], [1, 0]] }
+    res = []
+    for o in outs {
+        nx = x + o[0]
+        ny = y + o[1]
+        if g.inBounds(nx, ny) { res.push([nx, ny, o[0], o[1]]) }
+    }
+    return res
+}
+
+func energized(start) {
+    cells = Set()
+    for s in reach([start], next).keys() { cells.add(Point(s[0], s[1])) }
+    return cells.len()
+}
+
+best = 0
+for i in range(g.width) {
+    best = max(best, energized([i, 0, 0, 1]), energized([i, g.height - 1, 0, -1]))
+}
+for j in range(g.height) {
+    best = max(best, energized([0, j, 1, 0]), energized([g.width - 1, j, -1, 0]))
+}
+print(best)

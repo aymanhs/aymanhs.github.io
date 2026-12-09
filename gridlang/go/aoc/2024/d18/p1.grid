@@ -1,0 +1,7 @@
+N = 71
+g = Grid(range(N).map(func(y) { return range(N).map(func(x) { return "." }) }))
+for line in input_lines().slice(0, 1024) {
+    xy = line.ints()
+    g[Point(xy[0], xy[1])] = "#"
+}
+print(g.path(Point(0, 0), Point(N - 1, N - 1), "#").len() - 1)

@@ -1,0 +1,18 @@
+g = input_grid()
+s = g.points("S")[0]
+e = g.points("E")[0]
+dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]]
+func next(st) {
+    x, y, d = st
+    out = [[[x, y, (d + 1) % 4], 1000], [[x, y, (d + 3) % 4], 1000]]
+    nx = x + dirs[d][0]
+    ny = y + dirs[d][1]
+    if g.get(nx, ny) != "#" { out.push([[nx, ny, d], 1]) }
+    return out
+}
+cost = search.dijkstra([[s.x, s.y, 1]], next, func(st) { return st[0] == e.x and st[1] == e.y })
+best = null
+for st, c in cost {
+    if st[0] == e.x and st[1] == e.y and (best == null or c < best) { best = c }
+}
+print(best)

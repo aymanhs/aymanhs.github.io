@@ -1,0 +1,21 @@
+g = input_grid("digit")
+# count distinct trails: paths accumulate as counts per state, processed in height order
+func up(p) { return g.n4(p).filter(func(q) { return g[q] == g[p] + 1 }) }
+total = 0
+for h in g.points(0) {
+    cnt = {}
+    cnt[h] = 1
+    layer = [h]
+    for lvl in range(9) {
+        nxt = {}
+        for p in layer {
+            for q in up(p) {
+                nxt[q] = (q in nxt ? nxt[q] : 0) + cnt[p]
+            }
+        }
+        cnt = nxt
+        layer = nxt.keys()
+    }
+    for p in layer { total += cnt[p] }
+}
+print(total)

@@ -1,0 +1,70 @@
+# Beverage Bandits. Units live in the grid ("G"/"E" cells) so reach() treats them as walls.
+func open(c) { return c == "." }
+func sim(elfPower, stopOnElfDeath) {
+    g = input_grid()
+    units = []
+    for p in g.points(func(c) { return c == "G" or c == "E" }) {
+        units.push({x: p.x, y: p.y, t: g[p], hp: 200, ap: g[p] == "E" ? elfPower : 3})
+    }
+    rounds = 0
+    while true {
+        units = units.sorted(func(a, b) { return a.y != b.y ? a.y - b.y : a.x - b.x })
+        for u in units {
+            if u.hp <= 0 { continue }
+            foes = units.filter(func(v) { return v.hp > 0 and v.t != u.t })
+            if foes.len() == 0 {
+                total = units.filter(func(v) { return v.hp > 0 }).map(func(v) { return v.hp }).sum()
+                return [rounds * total, units.any(func(v) { return v.hp <= 0 and v.t == "E" })]
+            }
+            me = Point(u.x, u.y)
+            adj = foes.filter(func(v) { return (v.x - u.x).abs() + (v.y - u.y).abs() == 1 })
+            if adj.len() == 0 {
+                dist = g.reach(me, open)
+                best = null
+                for f in foes {
+                    for q in g.n4(Point(f.x, f.y)) {
+                        if q in dist {
+                            k = [dist[q], q.y, q.x]
+                            if best == null or k < best[0] { best = [k, q] }
+                        }
+                    }
+                }
+                if best == null { continue }
+                back = g.reach(best[1], open)
+                step = null
+                for q in g.n4(me) {
+                    if q in back {
+                        k = [back[q], q.y, q.x]
+                        if step == null or k < step[0] { step = [k, q] }
+                    }
+                }
+                g[me] = "."
+                u.x = step[1].x
+                u.y = step[1].y
+                g[step[1]] = u.t
+                adj = foes.filter(func(v) { return (v.x - u.x).abs() + (v.y - u.y).abs() == 1 })
+            }
+            if adj.len() > 0 {
+                tgt = adj[0]
+                for v in adj {
+                    if [v.hp, v.y, v.x] < [tgt.hp, tgt.y, tgt.x] { tgt = v }
+                }
+                tgt.hp -= u.ap
+                if tgt.hp <= 0 {
+                    g[Point(tgt.x, tgt.y)] = "."
+                    if tgt.t == "E" and stopOnElfDeath { return [0, true] }
+                }
+            }
+        }
+        rounds += 1
+    }
+}
+power = 4
+while true {
+    r = sim(power, true)
+    if not r[1] {
+        print(r[0])
+        break
+    }
+    power += 1
+}

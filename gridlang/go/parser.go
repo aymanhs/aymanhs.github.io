@@ -74,6 +74,15 @@ type (
 		P
 		L, R Node
 	}
+	Coalesce struct { // a ?? b
+		P
+		L, R Node
+	}
+	OptChain struct { // a?.b...: Tail is the rest of the chain applied to a ChainHole
+		P
+		Obj, Tail Node
+	}
+	ChainHole struct{ P } // placeholder for the already-evaluated value on the stack
 	BinOp struct {
 		P
 		Op   string
@@ -289,6 +298,21 @@ func (p *Parser) funcExpr() Node {
 
 func (p *Parser) expression() Node { return p.assignment() }
 
+// rhsList parses the right side of a multi-assignment: `x` or `x, y, z` (the latter is an array literal).
+func (p *Parser) rhsList() Node {
+	l := p.loc()
+	v := p.assignment()
+	if !p.is(tCOMMA) {
+		return v
+	}
+	a := &ArrayLit{P: l, Elems: []Node{v}}
+	for p.is(tCOMMA) {
+		p.adv()
+		a.Elems = append(a.Elems, p.assignment())
+	}
+	return a
+}
+
 func (p *Parser) assignment() Node {
 	expr := p.ternary()
 
@@ -318,11 +342,34 @@ func (p *Parser) assignment() Node {
 				p.adv()
 			}
 			p.adv() // =
-			return &MultiAssign{l, targets, p.assignment()}
+			return &MultiAssign{l, targets, p.rhsList()}
 		}
 	}
 
-	compound := map[Tok]string{tPLUS_ASSIGN: "+", tMINUS_ASSIGN: "-", tSTAR_ASSIGN: "*", tSLASH_ASSIGN: "/", tPERCENT_ASSIGN: "%", tFLOORDIV_ASSIGN: "//"}
+	// [a, b] = value
+	if al, ok := expr.(*ArrayLit); ok && p.is(tASSIGN) && len(al.Elems) > 0 {
+		var targets []string
+		for _, e := range al.Elems {
+			id, ok := e.(*Ident)
+			if !ok {
+				targets = nil
+				break
+			}
+			targets = append(targets, id.Name)
+		}
+		if targets != nil {
+			l := p.loc()
+			p.adv()
+			return &MultiAssign{l, targets, p.rhsList()}
+		}
+	}
+
+	if p.is(tCOALESCE_ASSIGN) {
+		l := p.loc()
+		p.adv()
+		return p.makeAssign(expr, &Coalesce{l, expr, p.assignment()}, l)
+	}
+	compound := map[Tok]string{tPLUS_ASSIGN: "+", tMINUS_ASSIGN: "-", tSTAR_ASSIGN: "*", tSLASH_ASSIGN: "/", tPERCENT_ASSIGN: "%", tFLOORDIV_ASSIGN: "//", tAMP_ASSIGN: "&", tPIPE_ASSIGN: "|", tCARET_ASSIGN: "^", tSHL_ASSIGN: "<<", tSHR_ASSIGN: ">>"}
 	if op, ok := compound[p.cur().Type]; ok {
 		l := p.loc()
 		p.adv()
@@ -364,17 +411,22 @@ func (p *Parser) ternary() Node {
 
 func (p *Parser) elvis() Node {
 	left := p.logicalOr()
-	for p.is(tELVIS) {
+	for p.is(tELVIS, tCOALESCE) {
 		l := p.loc()
+		isC := p.is(tCOALESCE)
 		p.adv()
-		left = &Elvis{l, left, p.logicalOr()}
+		if isC {
+			left = &Coalesce{l, left, p.logicalOr()}
+		} else {
+			left = &Elvis{l, left, p.logicalOr()}
+		}
 	}
 	return left
 }
 
 func (p *Parser) binLevel(next func() Node, ops ...Tok) Node {
 	left := next()
-	for p.is(ops...) {
+	for p.is(ops...) && !(p.t[p.pos].Type == tMINUS && p.t[p.pos].NL) { // '-' at line start begins a new statement
 		l := p.loc()
 		t := p.cur()
 		op := t.Str
@@ -387,23 +439,27 @@ func (p *Parser) binLevel(next func() Node, ops ...Tok) Node {
 func (p *Parser) logicalOr() Node  { return p.binLevel(p.logicalAnd, tOR) }
 func (p *Parser) logicalAnd() Node { return p.binLevel(p.comparison, tAND) }
 func (p *Parser) comparison() Node {
-	left := p.additive()
+	left := p.bitOr()
 	for {
 		l := p.loc()
 		switch {
 		case p.is(tEQ, tNE, tLT, tLE, tGT, tGE, tIN):
 			op := p.cur().Str
 			p.adv()
-			left = &BinOp{l, op, left, p.additive()}
+			left = &BinOp{l, op, left, p.bitOr()}
 		case p.is(tNOT) && p.t[p.pos+1].Type == tIN: // `a not in b`
 			p.adv()
 			p.adv()
-			left = &UnOp{l, "not", &BinOp{l, "in", left, p.additive()}}
+			left = &UnOp{l, "not", &BinOp{l, "in", left, p.bitOr()}}
 		default:
 			return left
 		}
 	}
 }
+func (p *Parser) bitOr() Node    { return p.binLevel(p.bitXor, tPIPE) }
+func (p *Parser) bitXor() Node   { return p.binLevel(p.bitAnd, tCARET) }
+func (p *Parser) bitAnd() Node   { return p.binLevel(p.shift, tAMP) }
+func (p *Parser) shift() Node    { return p.binLevel(p.additive, tSHL, tSHR) }
 func (p *Parser) additive() Node { return p.binLevel(p.multiplicative, tPLUS, tMINUS) }
 func (p *Parser) multiplicative() Node {
 	return p.binLevel(p.power, tSTAR, tSLASH, tFLOORDIV, tPERCENT)
@@ -420,7 +476,7 @@ func (p *Parser) power() Node {
 }
 
 func (p *Parser) unary() Node {
-	if p.is(tMINUS, tNOT) {
+	if p.is(tMINUS, tNOT, tTILDE) {
 		l := p.loc()
 		op := p.cur().Str
 		p.adv()
@@ -431,9 +487,26 @@ func (p *Parser) unary() Node {
 
 func (p *Parser) postfix() Node {
 	e := p.primary()
+	var bases []Node // pending `?.` chain bases (innermost last)
 	for {
+		if p.is(tQDOT) {
+			l := p.loc()
+			p.adv()
+			bases = append(bases, e)
+			hole := &ChainHole{l}
+			switch {
+			case p.is(tIDENT):
+				e = &Member{l, hole, p.cur().Str}
+				p.adv()
+			case p.is(tLPAREN), p.is(tLBRACKET):
+				e = hole // the `(`/`[` is handled by the loop below
+			default:
+				throwAt(l.Line, l.Col, "SyntaxError", "Expected property name, '(' or '[' after '?.'")
+			}
+			continue
+		}
 		switch {
-		case p.is(tLPAREN):
+		case p.is(tLPAREN) && (!p.t[p.pos].NL || len(bases) > 0 && p.t[p.pos-1].Type == tQDOT):
 			l := p.loc()
 			p.adv()
 			var args []Node
@@ -445,7 +518,7 @@ func (p *Parser) postfix() Node {
 			}
 			p.expect(tRPAREN)
 			e = &Call{l, e, args}
-		case p.is(tLBRACKET):
+		case p.is(tLBRACKET) && (!p.t[p.pos].NL || len(bases) > 0 && p.t[p.pos-1].Type == tQDOT):
 			l := p.loc()
 			p.adv()
 			var idx Node
@@ -477,6 +550,9 @@ func (p *Parser) postfix() Node {
 			p.adv()
 			e = &Member{l, e, prop}
 		default:
+			for i := len(bases) - 1; i >= 0; i-- {
+				e = &OptChain{P{}, bases[i], e}
+			}
 			return e
 		}
 	}

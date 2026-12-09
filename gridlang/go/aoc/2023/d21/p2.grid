@@ -1,0 +1,29 @@
+g = input_grid()
+n = g.width
+s = g.points("S")[0]
+target = 26501365
+r = target % n
+func wrap(v) { return ((v % n) + n) % n }
+func next(p) {
+    out = []
+    for dd in [[0, -1], [1, 0], [0, 1], [-1, 0]] {
+        q = Point(p.x + dd[0], p.y + dd[1])
+        if g[Point(wrap(q.x), wrap(q.y))] != "#" { out.push(q) }
+    }
+    return out
+}
+d = reach([s], next, r + 2 * n)
+func f(k) {
+    steps = r + k * n
+    c = 0
+    for p, dist in d {
+        if dist <= steps and dist % 2 == steps % 2 { c += 1 }
+    }
+    return c
+}
+a = f(0)
+b = f(1)
+c = f(2)
+k = target // n
+# Newton forward differences
+print(a + k * (b - a) + k * (k - 1) // 2 * (c - 2 * b + a))

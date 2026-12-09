@@ -82,6 +82,18 @@ if total > 20 {
   Arrays are zero-indexed; maps support `person.name` and `person["name"]`.
 - Arithmetic includes `+ - * / % **`; comparisons include `== != < <= > >=`.
   Use `and`, `or`, `not`, and `in` for logic and membership.
+- Bitwise operators work on integers (arbitrary precision, two's complement, like Python):
+  `a & b`, `a | b`, `a ^ b`, `~a`, `a << n`, `a >> n` (arithmetic), plus `&= |= ^= <<= >>=`.
+  Precedence is Python's: `+ -` bind tighter than shifts, then `&`, `^`, `|`, then comparisons,
+  so `x & 1 == 0` means `(x & 1) == 0`. Results that leave the safe-integer range become BigInts.
+  Hex and binary literals: `0xff`, `0b1010` (add `L` for a BigInt). `hash.md5(str)` returns the hex digest.
+- `;` separates statements on one line, exactly like a newline: `a = 1; b = 2`.
+  A newline before `(`, `[` or a binary `-` starts a new statement (outside brackets), so `print(x)` followed by
+  `[1, 2].forEach(...)` on the next line is two statements; a leading `.`, `+`, `and`, `or` continues the previous line.
+- `m.get(k, default)` reads a map (or array) with a fallback; `m.set(k, default)` returns the value for `k`,
+  storing `default` first if `k` is missing (so `groups.set(key, []).push(x)` works). `s.padStart(n, ch)` /
+  `s.padEnd(n, ch)` pad strings; `a.popFront()` removes the first array element (null when empty);
+  `null.len()` is 0; `abs(x)` and `x.abs()` both work. `hash.md5(str)` is in the `hash` namespace.
 - `condition ? yes : no` chooses a value; `value ?: fallback` uses the
   fallback when the value is falsey (including zero, false, null or undefined).
 - F-strings use `f"Hello {name}"` or `f"{person.name}"`: interpolation is
@@ -193,6 +205,11 @@ For rectangular grids, `grid.rows()` and `grid.columns()` return arrays of
 copied rows or columns. `grid.transpose()`, `grid.rotateCW()`, and
 `grid.rotateCCW()` return new grids, leaving the original unchanged:
 
+`grid.map(func(cell, p) { ... })` returns a new grid of the results (`p` is the cell's Point and
+may be omitted), `grid.copy()` (or `Grid(grid)`) is a deep copy, and `grid.len()` is the
+number of rows. A grid is also array-like for reading: `grid[y]` is row `y`, `for row in grid`
+iterates rows, and printing shows the nested rows. `input_grid()` returns a `Grid`.
+
 ```go
 grid = Grid([[1, 2, 3], [4, 5, 6]])
 print(grid.columns())         # [[1, 4], [2, 5], [3, 6]]
@@ -213,6 +230,7 @@ for word in ["apple", "pear", "apple", "plum", "pear", "apple"] {
     counts.add(word)
 }
 print(counts.get("apple"))    # 3; missing values return 0
+print(counts["apple"])        # 3; indexing is the same as get (read-only)
 print(counts.mostCommon(2))   # [[apple, 3], [pear, 2]]
 print(counts.leastCommon(1))  # [[plum, 1]]
 for pair in counts.entries() {
@@ -302,8 +320,14 @@ Elements follow scalar key rules: `1`, `1.0` and `1L` match, `"1"` and `1` do no
 `Point`s compare by coordinates, and maps/sets/functions inside an array compare
 by identity. The key is snapshotted when the entry is created, so mutating the
 array afterwards does not corrupt the collection: the entry stays reachable by
-its original contents. A cyclic array cannot be a key (error). Arrays still use
-identity for `==` and `in array`; only key lookup changed.
+its original contents. A cyclic array cannot be a key (error).
+
+Arrays also compare by contents everywhere else: `==` / `!=` are element-wise
+(recursively, same element rules as keys), and `in`, `indexOf`, `count` and `remove`
+use that equality. `<  <=  >  >=` order arrays lexicographically, element by element
+with the scalar rules (numbers numerically, strings by code unit); a proper prefix is
+smaller, so `[9, 2] < [11, 1]` and `[1, 2] < [1, 2, 0]` are true. Use this for tuple
+ties (`[dist, y, x]`). Arrays compared with a non-array fall back to the old rules.
 
 Points also provide distance and neighbor methods:
 
@@ -328,6 +352,8 @@ order. With three 3D Points it checks all three axes as an inclusive box. All
 three Points must have matching dimensions, even though 2D and 3D Points with
 z zero compare equal.
 
+A Point indexes a grid directly: `grid[p]` is `grid.get(p)` (null out of bounds) and
+`grid[p] = v` is `grid.set(p, v)` (error out of bounds); `grid[p] += 1` works.
 Grid methods accept Points: `grid.get(p)`, `grid.set(p, value)`,
 `grid.inBounds(p)`, and `grid.neighbors(p, callback)`. The neighbor callback
 still receives `(x, y, value)`. A Grid uses x/y and ignores z.
@@ -634,7 +660,10 @@ their keys and values are shared references.
 `Map()` creates an empty map. Duplicate keys use the last value but keep their
 first insertion position. Like `map.sorted()`, this makes a shallow copy.
 `array.sorted(comparator)` also returns a new array; without a comparator, the
-global function orders array elements by their string representations.
+global function orders values naturally: numbers (and BigInts) numerically, arrays element by
+element (so `[[2, 1], [10, 0]]` sorts by the first element as a number), Points by x then y then z,
+and everything else (strings, booleans, mixed kinds) by string value, i.e. by code unit. NaN sorts last.
+Pass a comparator for any other order.
 
 ### Template Strings (F-Strings)
 ```go
@@ -726,6 +755,8 @@ for i = 0; i < 10; i += 1 {
 ```go
 # Assign multiple variables at once from an array
 a, b, c = [1, 2, 3]
+[a, b] = [3, 4]        # bracket form
+a, b = b, a          # right side may be a list: swap
 print(a)  # 1
 print(b)  # 2
 print(c)  # 3
@@ -955,6 +986,24 @@ val_b = m["b"] ?: 100  # 100 (exists but null/falsey)
 val_c = m["c"] ?: 100  # 100 (doesn't exist, returns undefined)
 ```
 
+**Null-coalescing `??`, `??=` and optional chaining `?.`**
+```go
+# ?? falls back only for null/undefined; ?: falls back for any falsy value
+n = 0
+print(n ?? 5)          # 0
+print(n ?: 5)          # 5
+m = {}
+m.items ??= []         # assign only if null/missing
+m["k"] ??= 0
+
+# ?. gives null instead of an error when the left side is null; the rest of the chain is skipped
+s = null
+print(s?.len())        # null
+print(s?.a.b.c)        # null
+print(m?.items?.len() ?? 0)
+print(arr?.[0], f?.(3))   # optional index / call
+```
+
 **Difference: `in` vs `undefined`**
 ```go
 # 'in' checks key existence (even if value is null)
@@ -1093,10 +1142,13 @@ input_lines()                         # Split input into line array (from active
 input_lines("filename")               # Split named input into line array
 input_lines(int)                      # Transform each line of active input
 input_lines("filename", int)          # Transform each line of named input
-input_grid()                          # Parse as 2D character grid (from active input)
-input_grid("int")                     # Parse as 2D integer grid (auto-detect separator)
+input_grid()                          # Parse as a character Grid (from active input); rows readable as grid[y]
+input_grid("int")                     # Parse as 2D integer grid (auto-detect separator: comma or space)
+input_grid("digit")                   # One integer per character: "123" -> [1, 2, 3] (digit-map grids)
 input_grid("float", ",")              # Parse as 2D float grid with comma separator
 input_grid("char", "", "filename")    # Parse named input as character grid
+# "int"/"float" rows with no comma or space (e.g. "12345") are an error, not one big number:
+# use "digit" for one digit per cell, or pass a separator explicitly.
 ```
 
 **Example - Read multiple input files:**
@@ -1348,7 +1400,7 @@ arr = [1, 2, 3]
 arr.slice(1, 3)                       # [2, 3] - arr unchanged
 arr.concat([4, 5])                    # [1, 2, 3, 4, 5] - arr unchanged
 arr.reversed()                         # [3, 2, 1] - arr unchanged
-[3, 1, 2].sorted(func(a, b) { return a - b })  # [1, 2, 3]; without a comparator values sort as strings
+[3, 1, 2].sorted(func(a, b) { return a - b })  # [1, 2, 3]; without a comparator numbers sort numerically
 
 # Custom sort with comparator function
 [3, 1, 2, 5, 4].sorted(func(a, b) { return b - a })  # [5, 4, 3, 2, 1] - descending
@@ -1408,6 +1460,8 @@ result = [1, 2, 3, 4, 5]
 func double(x) { return x * 2 }
 arr.map(double)  # [2, 4, 6, 8]
 ```
+Array callbacks (`map`, `filter`, `forEach`, `find`, `some`, `every`) receive only the element, and `reduce` receives `(acc, element)`; use `for i, x in arr` when you need the index. This also means builtins work as callbacks: `["1", "2"].map(int)`.
+
 
 ### Regular Expressions
 ```go

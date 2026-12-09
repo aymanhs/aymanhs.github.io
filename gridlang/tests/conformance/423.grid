@@ -1,0 +1,6 @@
+# ';' separates statements like a newline
+a = 1; b = 2; c = a + b
+print(a, b, c);
+for i in range(3) { x = i; y = x * 2 }
+print(x, y)
+print("a;b")

@@ -1,0 +1,37 @@
+depth, tx, ty = input_string().ints()
+# the cave can extend past the target; erosion levels are filled lazily row by row
+W = 2000
+ero = {}
+func erosion(x, y) {
+    k = y * W + x
+    if k in ero { return ero[k] }
+    gi = 0
+    if x == tx and y == ty { gi = 0 }
+    elsif y == 0 { gi = x * 16807 }
+    elsif x == 0 { gi = y * 48271 }
+    else { gi = erosion(x - 1, y) * erosion(x, y - 1) }
+    e = (gi + depth) % 20183
+    ero[k] = e
+    return e
+}
+# tools: 0 neither, 1 torch, 2 gear. A region of type t (rocky 0, wet 1, narrow 2) forbids tool t.
+# state = (y * W + x) * 3 + tool
+dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+func next(s) {
+    tool = s % 3
+    p = s // 3
+    x = p % W
+    y = p // W
+    out = []
+    for d in dirs {
+        nx = x + d[0]
+        ny = y + d[1]
+        if nx >= 0 and ny >= 0 and tool != erosion(nx, ny) % 3 { out.push([(ny * W + nx) * 3 + tool, 1]) }
+    }
+    t = 3 - tool - erosion(x, y) % 3   # the one other tool this region allows
+    out.push([p * 3 + t, 7])
+    return out
+}
+goal = (ty * W + tx) * 3 + 1
+cost = search.dijkstra([1], next, goal)
+print(cost[goal])

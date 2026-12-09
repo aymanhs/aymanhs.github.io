@@ -74,6 +74,16 @@ func (g *Grid) prop(name string) Value {
 	return Undef
 }
 
+// copied returns a deep copy of the cells (settings are copied too).
+func (g *Grid) copied() *Grid {
+	g.validateRows()
+	rows := make([][]Value, g.H)
+	for y := range rows {
+		rows[y] = append([]Value(nil), g.row(y).A...)
+	}
+	return g.transformed(rows)
+}
+
 func (g *Grid) validateRows() {
 	for _, r := range g.Data {
 		ra, ok := r.(*Array)
@@ -245,6 +255,26 @@ func (g *Grid) member(name string) Value {
 				out[i] = newArr(c)
 			}
 			return newArr(out)
+		})
+	case "len":
+		return m(func(in *Interp, a []Value) Value { return float64(g.H) })
+	case "copy":
+		return m(func(in *Interp, a []Value) Value { return g.copied() })
+	case "map": // g.map(func(cell, p)) -> new Grid of the results
+		return m(func(in *Interp, a []Value) Value {
+			fn := arg(a, 0)
+			if !isCallable(fn) {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.map() requires a function")
+			}
+			g.validateRows()
+			rows := make([][]Value, g.H)
+			for y := range rows {
+				rows[y] = make([]Value, g.W)
+				for x := 0; x < g.W; x++ {
+					rows[y][x] = in.call(fn, []Value{g.row(y).A[x], &Point{X: float64(x), Y: float64(y)}})
+				}
+			}
+			return g.transformed(rows)
 		})
 	case "transpose":
 		return m(func(in *Interp, a []Value) Value { return g.transformed(g.columns()) })

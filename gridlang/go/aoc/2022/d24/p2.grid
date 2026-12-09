@@ -1,0 +1,37 @@
+g = input_grid()
+w = g.width - 2
+h = g.height - 2
+start = Point(1, 0)
+exit = Point(g.width - 2, g.height - 1)
+
+func free(x, y, t) {
+    if g.get(x, y) == "#" { return false }
+    if y == 0 or y == g.height - 1 { return true }
+    if g.get((x - 1 + t).mod(w) + 1, y) == "<" { return false }
+    if g.get((x - 1 - t).mod(w) + 1, y) == ">" { return false }
+    if g.get(x, (y - 1 + t).mod(h) + 1) == "^" { return false }
+    if g.get(x, (y - 1 - t).mod(h) + 1) == "v" { return false }
+    return true
+}
+
+func next(s) {
+    x, y, t = s
+    out = []
+    for d in [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] {
+        nx = x + d[0]
+        ny = y + d[1]
+        if g.inBounds(nx, ny) and free(nx, ny, t + 1) { out.push([nx, ny, t + 1]) }
+    }
+    return out
+}
+
+# earliest arrival minute at `to`, leaving `from` at minute t0
+func leg(from, to, t0) {
+    route = search.path([[from.x, from.y, t0]], next, func(s) { return s[0] == to.x and s[1] == to.y })
+    return route[-1][2]
+}
+
+t = leg(start, exit, 0)
+t = leg(exit, start, t)
+t = leg(start, exit, t)
+print(t)

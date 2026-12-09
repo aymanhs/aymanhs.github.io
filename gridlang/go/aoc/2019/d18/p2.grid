@@ -1,0 +1,60 @@
+g = input_grid()
+# split the vault: turn the centre into four entrances
+c = g.find(func(v) { return v == "@" })
+cx, cy = c
+for dy in [-1, 0, 1] {
+    for dx in [-1, 0, 1] {
+        g.set(cx + dx, cy + dy, dx != 0 and dy != 0 ? "@" : "#")
+    }
+}
+# Compress the maze to a graph of keys/entrances (BFS with doors collected per edge), then dijkstra over [robot nodes..., key mask].
+isKey = func(c) { return c >= "a" and c <= "z" }
+isDoor = func(c) { return c >= "A" and c <= "Z" }
+starts = g.points("@")
+nodes = starts.concat(g.points(isKey))
+nstart = starts.len()
+bit = nodes.map(func(p) { c = g[p]
+    return isKey(c) ? 1 << (c.charCode() - 97) : 0 })
+full = 0
+for b in bit { full |= b }
+doorBit = func(c) { return 1 << (c.charCode() - 65) }
+
+func open(p) { return g.n4(p).filter(func(q) { return g[q] != "#" }) }
+edges = []
+for p in nodes {
+    seen = search.walk([p], open, [0, 0], func(acc, a, b) {
+        c = g[b]
+        return [acc[0] + 1, isDoor(c) ? acc[1] | doorBit(c) : acc[1]]
+    })
+    out = []
+    for i in range(nstart, nodes.len()) {
+        q = nodes[i]
+        if q != p and q in seen {
+            out.push([i, seen[q][0], seen[q][1]])
+        }
+    }
+    edges.push(out)
+}
+
+K = nstart
+func next(s) {
+    mask = s[K]
+    out = []
+    for r in range(K) {
+        for e in edges[s[r]] {
+            b = bit[e[0]]
+            if mask & b != 0 { continue }
+            if mask & e[2] == e[2] {
+                t = s.slice(0, K + 1)
+                t[r] = e[0]
+                t[K] = mask | b
+                out.push([t, e[1]])
+            }
+        }
+    }
+    return out
+}
+start = range(K)
+start.push(0)
+cost = search.dijkstra([start], next, func(s) { return s[K] == full })
+print(cost.values()[-1])   # settle order: the goal is settled last (values().max() overflows the JS stack on large maps)

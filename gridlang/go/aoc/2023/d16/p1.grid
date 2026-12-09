@@ -1,0 +1,24 @@
+g = input_grid()
+
+# state [x, y, dx, dy]: a beam entering cell (x, y) heading (dx, dy)
+func next(s) {
+    x, y, dx, dy = s
+    c = g.get(x, y)
+    outs = [[dx, dy]]
+    if c == "/" { outs = [[-dy, -dx]] }
+    elsif c == "\\" { outs = [[dy, dx]] }
+    elsif c == "|" and dx != 0 { outs = [[0, -1], [0, 1]] }
+    elsif c == "-" and dy != 0 { outs = [[-1, 0], [1, 0]] }
+    res = []
+    for o in outs {
+        nx = x + o[0]
+        ny = y + o[1]
+        if g.inBounds(nx, ny) { res.push([nx, ny, o[0], o[1]]) }
+    }
+    return res
+}
+
+seen = reach([[0, 0, 1, 0]], next)
+cells = Set()
+for s in seen.keys() { cells.add(Point(s[0], s[1])) }
+print(cells.len())

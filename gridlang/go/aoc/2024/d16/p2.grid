@@ -1,0 +1,23 @@
+g = input_grid()
+s = g.points("S")[0]
+e = g.points("E")[0]
+dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]]
+# step = 1 moves forward, -1 moves backward (for the reverse search from E)
+func mk(step) {
+    return func(st) {
+        x, y, d = st
+        out = [[[x, y, (d + 1) % 4], 1000], [[x, y, (d + 3) % 4], 1000]]
+        nx = x + step * dirs[d][0]
+        ny = y + step * dirs[d][1]
+        if g.get(nx, ny) != "#" { out.push([[nx, ny, d], 1]) }
+        return out
+    }
+}
+fwd = search.dijkstra([[s.x, s.y, 1]], mk(1))
+back = search.dijkstra([0, 1, 2, 3].map(func(d) { return [e.x, e.y, d] }), mk(-1))
+best = [0, 1, 2, 3].map(func(d) { return fwd[[e.x, e.y, d]] }).filter(func(c) { return c != undefined }).min()
+tiles = Set()
+for st, c in fwd {
+    if st in back and c + back[st] == best { tiles.add(Point(st[0], st[1])) }
+}
+print(tiles.len())

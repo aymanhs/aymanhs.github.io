@@ -1,0 +1,20 @@
+pass = input_string().trim()
+dirs = ["U", "D", "L", "R"]
+dx = [0, 0, -1, 1]
+dy = [-1, 1, 0, 0]
+func nxt(s) {
+    x, y, path = s
+    if x == 3 and y == 3 { return [] }
+    h = hash.md5(pass + path)
+    out = []
+    for i in range(4) {
+        nx = x + dx[i]
+        ny = y + dy[i]
+        if "bcdef".contains(h[i]) and nx >= 0 and nx < 4 and ny >= 0 and ny < 4 {
+            out.push([nx, ny, path + dirs[i]])
+        }
+    }
+    return out
+}
+route = search.path([[0, 0, ""]], nxt, func(s) { return s[0] == 3 and s[1] == 3 })
+print(route[route.len() - 1][2])

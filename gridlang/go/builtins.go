@@ -20,7 +20,7 @@ var methodNames = map[string]bool{}
 func init() {
 	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
 		upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-		words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
+		get set padStart padEnd words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
 		methodNames[n] = true
 	}
 }
@@ -29,6 +29,9 @@ func (in *Interp) def(name string, fn func(in *Interp, a []Value) Value) {
 	b := &Builtin{Name: name, Fn: fn}
 	if methodNames[name] {
 		in.methods[name] = b
+		if name == "abs" { // abs is common enough to be both abs(x) and x.abs()
+			in.setGlobal(name, b)
+		}
 		return
 	}
 	in.setGlobal(name, b)
@@ -165,7 +168,12 @@ func (in *Interp) setupBuiltins() {
 		return newSet(arr.A)
 	})
 	d("Map", func(in *Interp, a []Value) Value { return mapFromPairs(a) })
-	d("Grid", func(in *Interp, a []Value) Value { return newGrid(in, arg(a, 0)) })
+	d("Grid", func(in *Interp, a []Value) Value {
+		if g, ok := arg(a, 0).(*Grid); ok { // Grid(grid) copies
+			return g.copied()
+		}
+		return newGrid(in, arg(a, 0))
+	})
 	d("sorted", func(in *Interp, a []Value) Value { return in.sortBuiltin(arg(a, 0), arg(a, 1)) })
 
 	// io
@@ -295,7 +303,7 @@ func (in *Interp) setupBuiltins() {
 	// conversion
 	d("str", func(in *Interp, a []Value) Value {
 		switch x := arg(a, 0).(type) {
-		case *Set, *Array:
+		case *Set, *Array, *Grid:
 			return toStr(x)
 		}
 		return jsString(arg(a, 0))
@@ -648,10 +656,12 @@ func (in *Interp) setupBuiltins() {
 		lines := nonEmptyLines(in.inputFor(arg(a, 2)), true)
 		if sep == nil {
 			s := ""
-			if typ != "char" {
+			if typ != "char" && typ != "digit" {
 				s = " "
 				if len(lines) > 0 && strings.Contains(lines[0], ",") {
 					s = ","
+				} else if (typ == "int" || typ == "float") && len(lines) > 0 && len([]rune(lines[0])) > 1 && !strings.Contains(lines[0], " ") {
+					throwf("input_grid(\"%s\"): rows have no separator; use input_grid(\"digit\") for one digit per cell, or pass a separator", typ)
 				}
 			}
 			sep = &s
@@ -673,7 +683,7 @@ func (in *Interp) setupBuiltins() {
 			var row []Value
 			for _, e := range els {
 				switch typ {
-				case "int":
+				case "int", "digit":
 					if f := jsParseInt(e); !math.IsNaN(f) {
 						row = append(row, f)
 					}
@@ -689,7 +699,10 @@ func (in *Interp) setupBuiltins() {
 			}
 			rows[i] = newArr(row)
 		}
-		return newArr(rows)
+		if len(rows) == 0 {
+			return newArr(rows)
+		}
+		return newGrid(in, newArr(rows))
 	})
 	d("input", func(in *Interp, a []Value) Value {
 		if p := arg(a, 0); !isUndef(p) && truthy(p) {
@@ -875,18 +888,7 @@ func (in *Interp) sortBuiltin(v, cmp Value) Value {
 		if isCallable(cmp) {
 			sortWith(in, out, cmp)
 		} else {
-			type sk struct {
-				s string
-				v Value
-			}
-			ks := make([]sk, len(out))
-			for i, v := range out {
-				ks[i] = sk{jsString(v), v}
-			}
-			sort.SliceStable(ks, func(i, j int) bool { return ks[i].s < ks[j].s })
-			for i := range ks {
-				out[i] = ks[i].v
-			}
+			sort.SliceStable(out, func(i, j int) bool { return defaultCmp(out[i], out[j], 0) < 0 })
 		}
 		return newArr(out)
 	case *Map:

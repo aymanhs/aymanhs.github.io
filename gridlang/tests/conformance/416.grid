@@ -1,0 +1,17 @@
+# g[p] reads/writes a cell like g.get/set; c[k] reads a Counter count
+g = Grid([["a", "b", "c"], ["d", "e", "f"]])
+p = Point(1, 0)
+print(g[p], g[Point(2, 1)], g[Point(5, 5)], g[Point(-1, 0)])
+g[p] = "X"
+print(g.get(p), g[p], g.get(1, 0))
+g[Point(0, 1)] = 7
+g[Point(0, 1)] += 1
+print(g[Point(0, 1)])
+print(g.width, g.height, g["width"])
+c = Counter()
+c.add("a")
+c.add("a")
+c.add([1, 2])
+c.add(Point(1, 2))
+print(c["a"], c["zz"], c[[1, 2]], c[Point(1, 2)], c.get("a"))
+print(c["size"], c.size())

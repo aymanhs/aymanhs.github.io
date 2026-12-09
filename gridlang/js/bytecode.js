@@ -45,6 +45,7 @@ const OpCode = {
     DIV: 33,
     MOD: 34,
     FDIV: 37,           // floor division (//)
+    BAND: 200, BOR: 201, BXOR: 202, SHL: 203, SHR: 204, BNOT: 205,   // bitwise & | ^ << >> ~
     POW: 35,
     NEG: 36,            // Unary negation
     
@@ -93,6 +94,7 @@ const OpCode = {
     // Special
     PRINT: 110,         // Built-in print (optimization)
     SWAP: 111,          // Swap top two stack values
+    JUMP_IF_NOT_NULL: 113, // Jump if TOS is not null/undefined (keeps it); else pops it
     UNDEF_TO_NULL: 112, // Replace an undefined top-of-stack with null (destructuring)
     HALT: 255           // End of program
 };
@@ -183,6 +185,7 @@ class BytecodeChunk {
             case OpCode.JUMP:
             case OpCode.JUMP_IF_FALSE:
             case OpCode.JUMP_IF_TRUE:
+            case OpCode.JUMP_IF_NOT_NULL:
             case OpCode.FOR_ITER: {
                 const target = (this.code[offset + 1] << 8) | this.code[offset + 2];
                 output += ` -> ${target}`;
@@ -300,6 +303,8 @@ class Compiler {
                     this.chunk.write(OpCode.NEG, line);
                 } else if (node.op === 'not') {
                     this.chunk.write(OpCode.NOT, line);
+                } else if (node.op === '~') {
+                    this.chunk.write(OpCode.BNOT, line);
                 }
                 break;
                 
@@ -431,6 +436,25 @@ class Compiler {
                 this.compileTernary(node, line);
                 break;
                 
+            case 'Coalesce': {
+                this.compileNode(node.left);
+                const keep = this.emitJump(OpCode.JUMP_IF_NOT_NULL, line);
+                this.compileNode(node.right);
+                this.patchJump(keep);
+                break;
+            }
+            case 'OptChain': {
+                this.compileNode(node.object);
+                const cont = this.emitJump(OpCode.JUMP_IF_NOT_NULL, line);
+                this.chunk.write(OpCode.LOAD_NULL, line);
+                const end = this.emitJump(OpCode.JUMP, line);
+                this.patchJump(cont);
+                this.compileNode(node.tail);
+                this.patchJump(end);
+                break;
+            }
+            case 'ChainHole':
+                break; // value already on the stack
             case 'Elvis':
                 this.compileElvis(node, line);
                 break;
@@ -477,6 +501,7 @@ class Compiler {
             '/': OpCode.DIV,
             '%': OpCode.MOD,
             '//': OpCode.FDIV,
+            '&': OpCode.BAND, '|': OpCode.BOR, '^': OpCode.BXOR, '<<': OpCode.SHL, '>>': OpCode.SHR,
             '**': OpCode.POW,
             '==': OpCode.EQ,
             '!=': OpCode.NEQ,

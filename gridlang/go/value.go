@@ -116,8 +116,52 @@ func equalValues(a, b Value) bool {
 		return b == nil
 	case undefinedT:
 		return isUndef(b)
+	case *Array: // element-wise, recursively (same as arrays used as Map/Set keys)
+		y, ok := b.(*Array)
+		return ok && equalArrays(x, y, 0)
 	}
 	return a == b // reference identity
+}
+
+const maxCmpDepth = 64
+
+func equalArrays(x, y *Array, depth int) bool {
+	if x == y {
+		return true
+	}
+	if len(x.A) != len(y.A) {
+		return false
+	}
+	if depth > maxCmpDepth {
+		throwf("Array comparison is nested too deeply (cyclic array?)")
+	}
+	for i, e := range x.A {
+		if ea, ok := e.(*Array); ok {
+			fa, ok := y.A[i].(*Array)
+			if !ok || !equalArrays(ea, fa, depth+1) {
+				return false
+			}
+		} else if !equalValues(e, y.A[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// cmpArrays orders two arrays lexicographically, element by element with the
+// same relational rules as scalars (numbers numerically, strings by code unit);
+// a proper prefix is smaller. ok=false when two elements are incomparable (NaN).
+func cmpArrays(x, y *Array, depth int) (lt, gt, ok bool) {
+	if depth > maxCmpDepth {
+		throwf("Array comparison is nested too deeply (cyclic array?)")
+	}
+	for i := 0; i < len(x.A) && i < len(y.A); i++ {
+		if equalValues(x.A[i], y.A[i]) {
+			continue
+		}
+		return cmpValuesD(x.A[i], y.A[i], depth+1)
+	}
+	return len(x.A) < len(y.A), len(x.A) > len(y.A), true
 }
 
 func bigEqFloat(b *big.Int, f float64) bool {
@@ -211,6 +255,8 @@ func jsString(v Value) string {
 			}
 		}
 		return strings.Join(parts, ",")
+	case *Grid:
+		return jsString(&Array{A: x.Data})
 	case *Map:
 		return "[object Map]"
 	case *Point:
@@ -246,6 +292,8 @@ func toStr(v Value) string {
 			parts[i] = toStr(e)
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
+	case *Grid:
+		return toStr(&Array{A: x.Data})
 	case *Map:
 		var parts []string
 		x.Each(func(k, val Value) bool {
@@ -539,7 +587,14 @@ func jsPow(x, y float64) float64 {
 }
 
 // compare implements JS relational comparison; returns (less, greater, comparable).
-func cmpValues(a, b Value) (lt, gt, ok bool) {
+func cmpValues(a, b Value) (lt, gt, ok bool) { return cmpValuesD(a, b, 0) }
+
+func cmpValuesD(a, b Value, depth int) (lt, gt, ok bool) {
+	if x, ok1 := a.(*Array); ok1 {
+		if y, ok2 := b.(*Array); ok2 {
+			return cmpArrays(x, y, depth)
+		}
+	}
 	pa, pb := toPrim(a), toPrim(b)
 	if sa, ok1 := pa.(string); ok1 {
 		if sb, ok2 := pb.(string); ok2 {

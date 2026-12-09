@@ -1,0 +1,29 @@
+g = input_grid()
+func at(x, y) {
+    c = g[Point(x, y)]
+    return c == null ? " " : c
+}
+x = g[0].indexOf("|")
+y = 0
+dx = 0
+dy = 1
+out = ""
+steps = 0
+while at(x, y) != " " {
+    c = at(x, y)
+    steps += 1
+    if c == "+" {
+        if at(x + dy, y + dx) != " " {
+            t = dx
+            dx = dy
+            dy = t
+        } else {
+            t = dx
+            dx = -dy
+            dy = -t
+        }
+    } elsif c not in "|-" { out += c }
+    x += dx
+    y += dy
+}
+print(out)

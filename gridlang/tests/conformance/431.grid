@@ -1,0 +1,36 @@
+# ?? (null-coalescing), ??=, ?. (optional chaining)
+print(0 ?? 5, "" ?? "x", false ?? true, null ?? 5, 3 ?? 5)
+print(0 ?: 5, null ?? 1 ?? 2, null ?? null ?? 9)
+m = {a: 0, b: null}
+print(m.a ?? 7, m.b ?? 7, m.c ?? 7)
+x = null
+x ??= 4
+x ??= 5
+print(x)
+m.d ??= []
+m.d.push(1)
+m.d ??= 99
+print(m.d)
+counts = Counter()
+y = null
+y ??= counts.len()
+print(y)
+n = 0
+f = func() { n += 1; return n }
+z = 1
+z ??= f()
+print(z, n)
+# optional chaining
+a = null
+print(a?.len, a?.x.y.z, a?.foo(1, 2), a?.[0])
+s = "hello"
+print(s?.len(), s?.upper(), s?.upper().lower(), s?.[1])
+arr = [[1, 2], null, [3]]
+print(arr.map(func(r) { return r?.len() ?? -1 }))
+p = {q: {r: 5}}
+print(p?.q?.r, p?.z?.r, p?.z?.r ?? "none", p.q?.r)
+g = func(v) { return v }
+h = null
+print(h?.(3), g?.(3))
+t = true ? 1 : 2
+print(t, true ?0.5 : 1)

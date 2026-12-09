@@ -1,0 +1,44 @@
+# Donut maze: find portal labels around '.' cells, pair them up, then BFS (portals cost one step).
+lines = input_lines()
+H = lines.len()
+W = lines.map(func(l) { return l.len() }).max()
+g = Grid(lines.map(func(l) { return (l + " " * (W - l.len())).split("") }))
+isLetter = func(c) { return c >= "A" and c <= "Z" }
+ends = {}      # label -> list of [point, outer?]
+for p in g.points(".") {
+    x = p.x
+    y = p.y
+    outer = x == 2 or y == 2 or x == W - 3 or y == H - 3
+    for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        a = g.inBounds(x + d[0], y + d[1]) ? g[Point(x + d[0], y + d[1])] : " "
+        if isLetter(a) {
+            b = g.get(x + 2 * d[0], y + 2 * d[1])
+            label = d[0] + d[1] > 0 ? a + b : b + a
+            if label not in ends { ends[label] = [] }
+            ends[label].push([p, outer])
+        }
+    }
+}
+jump = {}      # point -> [destination point, level change]
+for label in ends.keys() {
+    e = ends[label]
+    if e.len() == 2 {
+        jump[e[0][0]] = [e[1][0], e[0][1] ? -1 : 1]
+        jump[e[1][0]] = [e[0][0], e[1][1] ? -1 : 1]
+    }
+}
+start = ends["AA"][0][0]
+goal = ends["ZZ"][0][0]
+# state [x, y, level]; at level 0 outer portals are walls, deeper levels never need more than #portals
+maxLevel = jump.len()
+func next(s) {
+    p = Point(s[0], s[1])
+    lv = s[2]
+    out = g.n4(p).filter(func(q) { return g[q] == "." }).map(func(q) { return [q.x, q.y, lv] })
+    if p in jump {
+        nl = lv + jump[p][1]
+        if nl >= 0 and nl <= maxLevel { out.push([jump[p][0].x, jump[p][0].y, nl]) }
+    }
+    return out
+}
+print(search.path([[start.x, start.y, 0]], next, [goal.x, goal.y, 0]).len() - 1)

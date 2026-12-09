@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createSearchObject, CollectionObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
+var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -17,6 +17,9 @@ if (typeof module !== 'undefined' && module.exports) {
         PointObject = gridlang.PointObject;
         PointMap = gridlang.PointMap;
         equalValues = gridlang.equalValues;
+        compareValues = gridlang.compareValues;
+        bitop = gridlang.bitop;
+        bitNot = gridlang.bitNot;
         expandPoint = gridlang.expandPoint;
         indexOfValue = gridlang.indexOfValue;
         containsValue = gridlang.containsValue;
@@ -25,8 +28,10 @@ if (typeof module !== 'undefined' && module.exports) {
         bigintRange = gridlang.bigintRange;
         numericBuiltins = gridlang.numericBuiltins;
         createMathObject = gridlang.createMathObject;
+        createHashObject = gridlang.createHashObject;
         createSearchObject = gridlang.createSearchObject;
         CollectionObject = gridlang.CollectionObject;
+        CounterObject = gridlang.CounterObject;
         SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
         sortCollection = gridlang.sortCollection;
@@ -53,6 +58,9 @@ if (typeof module !== 'undefined' && module.exports) {
     PointObject = window.PointObject;
     PointMap = window.PointMap;
     equalValues = window.equalValues;
+    compareValues = window.compareValues;
+    bitop = window.bitop;
+    bitNot = window.bitNot;
     expandPoint = window.expandPoint;
     indexOfValue = window.indexOfValue;
     containsValue = window.containsValue;
@@ -61,8 +69,10 @@ if (typeof module !== 'undefined' && module.exports) {
     bigintRange = window.bigintRange;
     numericBuiltins = window.numericBuiltins;
     createMathObject = window.createMathObject;
+    createHashObject = window.createHashObject;
     createSearchObject = window.createSearchObject;
     CollectionObject = window.CollectionObject;
+    CounterObject = window.CounterObject;
     SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
     sortCollection = window.sortCollection;
@@ -113,7 +123,7 @@ class ChainedMap extends Map {
 // Receiver-first builtins: callable only as x.name(...), never as globals.
 const METHOD_NAMES = `len keys values count merge diff intersect union substr substring slice split join
     upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-    words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.split(/\s+/);
+    get set padStart padEnd words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.split(/\s+/);
 
 class VM {
     constructor(canvas, canvas3d, consoleElement, renderer3d, inputData, canvasContainer, inputsMap = null) {
@@ -214,8 +224,9 @@ class VM {
         for (const [name, fn] of Object.entries(numericBuiltins)) this.globals.set(name, fn);
         this.globals.set('math', createMathObject());
         this.globals.set('search', createSearchObject());
+        this.globals.set('hash', createHashObject());
         // builtin objects scripts may not assign to
-        this.protectedGlobals = new Set(['math', 'search']);
+        this.protectedGlobals = new Set(['math', 'search', 'hash']);
         this.globals.set('sqrt', Math.sqrt);
         this.globals.set('floor', Math.floor);
         this.globals.set('ceil', Math.ceil);
@@ -302,6 +313,7 @@ class VM {
             if (typeof val === 'number') return val.toString();
             if (typeof val === 'boolean') return val.toString();
             if (Array.isArray(val)) return '[' + val.map(v => this.toString(v)).join(', ') + ']';
+            if (val instanceof GridObject) return this.toString(val.data);
             return String(val);
         });
 
@@ -433,6 +445,36 @@ class VM {
         this.globals.set('fromCharCode', (code) => {
             return String.fromCharCode(code);
         });
+
+        // m.get(k, default): value or default (null when omitted); also arr.get(i, default)
+        this.globals.set('get', (obj, key, def = null) => {
+            if (obj instanceof Map) { const v = obj.get(key); return v === undefined ? def : v; }
+            if (Array.isArray(obj)) {
+                const i = Number.isInteger(key) && key < 0 ? key + obj.length : key;
+                const v = obj[i];
+                return v === undefined ? def : v;
+            }
+            throw new Error('get() requires a map or array');
+        });
+        // m.set(k, default): returns the value for k, first storing default if k is absent (setdefault)
+        this.globals.set('set', (obj, key, def = null) => {
+            if (!(obj instanceof Map)) throw new Error('set() requires a map');
+            const v = obj.get(key);
+            if (v !== undefined) return v;
+            obj.set(key, def);
+            return def;
+        });
+        const pad = (atStart) => (str, n, ch = ' ') => {
+            if (typeof str !== 'string') throw new Error('padStart/padEnd require a string');
+            ch = String(ch);
+            const missing = Math.floor(n) - [...str].length;
+            if (!(missing > 0) || ch === '') return str;
+            if (missing > 67108864) throw new Error('Invalid string length');
+            const fill = [...ch.repeat(Math.ceil(missing / [...ch].length))].slice(0, missing).join('');
+            return atStart ? fill + str : str + fill;
+        };
+        this.globals.set('padStart', pad(true));
+        this.globals.set('padEnd', pad(false));
 
         this.globals.set('repeat', (str, count) => {
             if (typeof str !== 'string') return '';
@@ -644,20 +686,22 @@ class VM {
 
             // Smart separator detection if not provided
             if (separator === null) {
-                if (type === 'char') {
+                if (type === 'char' || type === 'digit') {
                     separator = ''; // Each character
                 } else {
                     // Auto-detect: check first line for comma or space
                     const firstLine = lines[0] || '';
                     if (firstLine.includes(',')) {
                         separator = ',';
+                    } else if ((type === 'int' || type === 'float') && [...firstLine].length > 1 && !firstLine.includes(' ')) {
+                        throw new Error(`input_grid("${type}"): rows have no separator; use input_grid("digit") for one digit per cell, or pass a separator`);
                     } else {
                         separator = ' ';
                     }
                 }
             }
 
-            return lines.map(line => {
+            const rows = lines.map(line => {
                 let elements;
                 if (separator === '') {
                     // Split into characters
@@ -667,7 +711,7 @@ class VM {
                 }
 
                 // Convert based on type
-                if (type === 'int') {
+                if (type === 'int' || type === 'digit') {
                     return elements.map(e => parseInt(e.trim())).filter(n => !isNaN(n));
                 } else if (type === 'float') {
                     return elements.map(e => parseFloat(e.trim())).filter(n => !isNaN(n));
@@ -678,6 +722,7 @@ class VM {
                     return elements;
                 }
             });
+            return rows.length ? new GridObject(rows, this) : rows;
         });
 
         // Timing functions
@@ -920,13 +965,14 @@ class VM {
 
         // Grid constructor
         this.globals.set('Grid', (data) => {
+            if (data instanceof GridObject) return data.copy(); // Grid(grid) copies
             return new GridObject(data, this);
         });
 
         // Receiver-first builtins are methods only (x.name(...)), not globals.
         for (const name of METHOD_NAMES) {
             this.methods.set(name, this.globals.get(name));
-            this.globals.delete(name);
+            if (name !== 'abs') this.globals.delete(name); // abs stays global too: abs(x) and x.abs()
         }
     }
 
@@ -1124,6 +1170,19 @@ class VM {
                     break;
                 }
 
+                case OpCode.BAND: case OpCode.BOR: case OpCode.BXOR: case OpCode.SHL: case OpCode.SHR: {
+                    const b = stack.pop();
+                    const a = stack.pop();
+                    const sym = { [OpCode.BAND]: '&', [OpCode.BOR]: '|', [OpCode.BXOR]: '^', [OpCode.SHL]: '<<', [OpCode.SHR]: ">>" }[opcode];
+                    stack.push(bitop(sym, a, b));
+                    break;
+                }
+
+                case OpCode.BNOT: {
+                    stack.push(bitNot(stack.pop()));
+                    break;
+                }
+
                 case OpCode.MOD: {
                     const b = stack.pop();
                     const a = stack.pop();
@@ -1157,25 +1216,25 @@ class VM {
                 
                 case OpCode.LT: {
                     const b = stack.pop();
-                    stack.push(stack.pop() < b);
+                    stack.push(compareValues('<', stack.pop(), b));
                     break;
                 }
                 
                 case OpCode.LTE: {
                     const b = stack.pop();
-                    stack.push(stack.pop() <= b);
+                    stack.push(compareValues('<=', stack.pop(), b));
                     break;
                 }
                 
                 case OpCode.GT: {
                     const b = stack.pop();
-                    stack.push(stack.pop() > b);
+                    stack.push(compareValues('>', stack.pop(), b));
                     break;
                 }
                 
                 case OpCode.GTE: {
                     const b = stack.pop();
-                    stack.push(stack.pop() >= b);
+                    stack.push(compareValues('>=', stack.pop(), b));
                     break;
                 }
                 
@@ -1221,6 +1280,19 @@ class VM {
                     break;
                 }
                 
+                case OpCode.JUMP_IF_NOT_NULL: {
+                    const high = code[this.ip++];
+                    const low = code[this.ip++];
+                    const target = (high << 8) | low;
+                    const v = stack[stack.length - 1];
+                    if (v !== null && v !== undefined) {
+                        this.ip = target > 0x7FFF ? target - 0x10000 : target;
+                    } else {
+                        stack.pop();
+                    }
+                    break;
+                }
+
                 case OpCode.JUMP_IF_TRUE: {
                     const high = code[this.ip++];
                     const low = code[this.ip++];
@@ -1265,6 +1337,12 @@ class VM {
                     const obj = stack.pop();
                     if (obj instanceof PointObject && typeof obj.member(index) === 'function') {
                         stack.push(obj.member(index));
+                    } else if (obj instanceof CounterObject) {
+                        stack.push(obj.get(index)); // c[k] is the count (0 when absent)
+                    } else if (obj instanceof GridObject && index instanceof PointObject) {
+                        stack.push(obj.get(index)); // g[p] reads a cell (null when out of bounds)
+                    } else if (obj instanceof GridObject && typeof index === 'number') {
+                        stack.push(obj.data[Number.isInteger(index) && index < 0 ? index + obj.data.length : index]); // g[y] is row y
                     } else if (obj instanceof CollectionObject) {
                         stack.push(obj.member(index));
                     } else if (Array.isArray(obj)) {
@@ -1289,6 +1367,9 @@ class VM {
                         throw new Error('Point coordinates are immutable');
                     } else if (obj instanceof CollectionObject) {
                         throw new Error('Cannot assign collection members');
+                    } else if (obj instanceof GridObject) {
+                        if (!(index instanceof PointObject)) throw new GridLangError('Grid index must be a Point', null, null, 'TypeError');
+                        obj.set(index, value);
                     } else if (Array.isArray(obj)) {
                         obj[Number.isInteger(index) && index < 0 && index >= -obj.length ? index + obj.length : index] = value;
                     } else if (obj instanceof Map) {
@@ -1307,7 +1388,9 @@ class VM {
                     const member = this.chunk.names[idx];
                     const obj = stack.pop();
                     
-                    if (obj instanceof PointObject) {
+                    if ((obj === null || obj === undefined) && member === 'len') {
+                        stack.push(() => 0); // null.len() is 0
+                    } else if (obj instanceof PointObject) {
                         stack.push(obj.member(member));
                     } else if (obj instanceof CollectionObject) {
                         const own = obj.member(member);
@@ -1323,6 +1406,7 @@ class VM {
                         const arrayOwn = {
                             push: (v) => { obj.push(v); return null; },
                             pop: () => obj.pop(),
+                            popFront: () => obj.shift(),
                             insert: (i, v) => { obj.splice(typeof i === 'number' ? Math.floor(i) : 0, 0, v); return null; },
                             remove: (v) => { const i = indexOfValue(obj, v); if (i !== -1) obj.splice(i, 1); return i !== -1; },
                             removeAt: (i) => {
@@ -1346,7 +1430,17 @@ class VM {
                             // Fall back to native array property/method (length, etc.)
                             const value = obj[member];
                             if (typeof value === 'function') {
-                                stack.push(value.bind(obj));
+                                // Callbacks get only the element (acc, element for reduce), like the Go port, so
+                                // builtins work as callbacks: ["9", "7"].map(int) must not see the index as a base.
+                                const elementOnly = ['map', 'filter', 'forEach', 'find', 'findIndex', 'findLast', 'findLastIndex', 'some', 'every', 'flatMap'];
+                                const accumulating = ['reduce', 'reduceRight'];
+                                if (elementOnly.includes(member)) {
+                                    stack.push((fn, ...rest) => value.call(obj, typeof fn === 'function' ? (x) => fn(x) : fn, ...rest));
+                                } else if (accumulating.includes(member)) {
+                                    stack.push((fn, ...rest) => value.call(obj, typeof fn === 'function' ? (acc, x) => fn(acc, x) : fn, ...rest));
+                                } else {
+                                    stack.push(value.bind(obj));
+                                }
                             } else {
                                 stack.push(value);
                             }
@@ -1410,6 +1504,8 @@ class VM {
                             : { type: 'array', obj: it, index: 0 });
                     } else if (Array.isArray(obj)) {
                         stack.push({ type: 'array', obj, index: 0 });
+                    } else if (obj instanceof GridObject) {
+                        stack.push({ type: 'array', obj: obj.data, index: 0 }); // iterates rows
                     } else if (obj instanceof Map) {
                         stack.push({ type: 'map', obj, keys: Array.from(obj.keys()), index: 0 });
                     } else if (typeof obj === 'string') {
@@ -1634,6 +1730,7 @@ class VM {
         if (Array.isArray(value)) {
             return '[' + value.map(v => this.toString(v)).join(', ') + ']';
         }
+        if (value instanceof GridObject) return this.toString(value.data);
         if (value instanceof Map) {
             const entries = Array.from(value.entries())
                 .map(([k, v]) => `${k}: ${this.toString(v)}`)

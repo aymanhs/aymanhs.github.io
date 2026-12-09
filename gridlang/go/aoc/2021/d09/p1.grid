@@ -1,0 +1,9 @@
+g = input_grid("digit")
+total = 0
+g.visit(func(x, y, v) {
+    p = Point(x, y)
+    if g.n4(p).all(func(q) { return g[q] > v }) {
+        total += v + 1
+    }
+})
+print(total)

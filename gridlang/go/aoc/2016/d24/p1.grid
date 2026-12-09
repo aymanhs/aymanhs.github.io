@@ -1,0 +1,23 @@
+g = input_grid()
+pts = g.points(func(c) { return c != "#" and c != "." })
+n = pts.len()
+pos = []
+for i in range(n) { pos.push(null) }
+for p in pts { pos[int(g[p])] = p }
+d = []
+for i in range(n) {
+    r = g.reach(pos[i], func(c) { return c != "#" })
+    d.push(pos.map(func(p) { return r[p] }))
+}
+# DFS over visiting orders; ret=true adds the leg back to 0
+func best(cur, left, ret) {
+    if left.len() == 0 { return ret ? d[cur][0] : 0 }
+    b = null
+    for j, t in left {
+        rest = left.filter(func(x) { return x != t })
+        c = d[cur][t] + best(t, rest, ret)
+        if b == null or c < b { b = c }
+    }
+    return b
+}
+print(best(0, range(1, n), false))

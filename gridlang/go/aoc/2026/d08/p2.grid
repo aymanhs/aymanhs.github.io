@@ -1,0 +1,31 @@
+lines = input_lines()
+seed = lines[0].split(": ")[1]
+start = int(lines[1].split(": ")[1]) + 100000000000000
+plen = int(lines[2].split(": ")[1])
+L = seed.len()
+
+# step n owns 0-based positions [L + n(n-1)/2, +n); row n offset o is s[2n-2-o]
+func find(i) {
+    n = (1 + math.isqrt(1 + 8 * (i - L))) // 2
+    while L + n * (n - 1) // 2 > i { n -= 1 }
+    while L + (n + 1) * n // 2 <= i { n += 1 }
+    return [n, i - (L + n * (n - 1) // 2)]
+}
+
+# row n+L = 16 new chars + row n minus its last L, so row n+L offset o -> row n offset o-2L
+func ch(i) {
+    if i < L { return seed[i] }
+    r = find(i)
+    n = r[0]
+    o = r[1]
+    if n > 3 * L {
+        k = min((n - 3 * L) // L, o // (2 * L))
+        n -= L * k
+        o -= 2 * L * k
+    }
+    return ch(2 * n - 2 - o)
+}
+
+out = ""
+for j in range(plen) { out = out + ch(start - 1 + j) }
+print(out)

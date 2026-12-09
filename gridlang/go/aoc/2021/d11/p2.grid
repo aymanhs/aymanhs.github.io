@@ -1,0 +1,22 @@
+g = input_grid("digit")
+func step() {
+    stack = []
+    flashed = Set()
+    g.visit(func(x, y, v) {
+        g.set(x, y, v + 1)
+        if v + 1 > 9 { stack.push(Point(x, y)) }
+    })
+    while stack.len() > 0 {
+        p = stack.pop()
+        if not flashed.add(p) { continue }
+        for q in g.n8(p) {
+            g[q] += 1
+            if g[q] > 9 and q not in flashed { stack.push(q) }
+        }
+    }
+    for p in flashed { g.set(p, 0) }
+    return flashed.len()
+}
+n = 1
+while step() != g.width * g.height { n += 1 }
+print(n)

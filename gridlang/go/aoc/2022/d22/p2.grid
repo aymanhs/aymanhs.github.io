@@ -1,0 +1,60 @@
+# Cube folding for the standard 50x50 "cross" net used by real inputs:
+#   .AB
+#   .C.
+#   DE.
+#   F..
+parts = input_string().split("\n\n")
+rows = parts[0].split("\n")
+dx = [1, 0, -1, 0]
+dy = [0, 1, 0, -1]
+func tile(x, y) {
+    if x < 0 or y < 0 or y >= rows.len() or x >= rows[y].len() { return " " }
+    return rows[y].charAt(x)
+}
+# leaving a face in direction d -> [x, y, d] on the neighbouring face
+func wrap(x, y, d) {
+    fx = x // 50
+    fy = y // 50
+    if d == 0 {
+        if fx == 2 and fy == 0 { return [99, 149 - y, 2] }
+        if fx == 1 and fy == 1 { return [100 + y - 50, 49, 3] }
+        if fx == 1 and fy == 2 { return [149, 149 - y, 2] }
+        return [50 + y - 150, 149, 3]
+    }
+    if d == 1 {
+        if fx == 2 and fy == 0 { return [99, 50 + x - 100, 2] }
+        if fx == 1 and fy == 2 { return [49, 150 + x - 50, 2] }
+        return [x + 100, 0, 1]
+    }
+    if d == 2 {
+        if fx == 1 and fy == 0 { return [0, 149 - y, 0] }
+        if fx == 1 and fy == 1 { return [y - 50, 100, 1] }
+        if fx == 0 and fy == 2 { return [50, 149 - y, 0] }
+        return [50 + y - 150, 0, 1]
+    }
+    if fx == 1 and fy == 0 { return [0, 150 + x - 50, 0] }
+    if fx == 2 and fy == 0 { return [x - 100, 199, 3] }
+    return [50, 50 + x, 0]
+}
+x = rows[0].indexOf(".")
+y = 0
+d = 0
+for tok in parts[1].trim().replace("R", " R ").replace("L", " L ").words() {
+    if tok == "R" { d = (d + 1) % 4 }
+    elsif tok == "L" { d = (d + 3) % 4 }
+    else {
+        for i in range(int(tok)) {
+            nx = x + dx[d]
+            ny = y + dy[d]
+            nd = d
+            if tile(nx, ny) == " " {
+                nx, ny, nd = wrap(x, y, d)
+            }
+            if tile(nx, ny) == "#" { break }
+            x = nx
+            y = ny
+            d = nd
+        }
+    }
+}
+print(1000 * (y + 1) + 4 * (x + 1) + d)

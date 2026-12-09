@@ -1,0 +1,17 @@
+# sort()/sorted() default order: numbers numerically, arrays/Points element-wise, strings by code unit, mixed -> string order
+print([10, 9, 1, 100, -5, 2.5].sorted())
+print(["b", "a", "B", "10", "9"].sorted())
+print([[2, 1], [10, 0], [2, 0], [2]].sorted())
+print([[1, "b"], [1, "a"], [0, "z"]].sorted())
+print([Point(2, 1), Point(1, 5), Point(1, 2)].sorted())
+print([3L, 1, 2L, 10].sorted())
+print([10, "9", 1].sorted())
+print([true, false].sorted())
+a = [30, 4, 200]
+a.sort()
+print(a, [5, 3, 1].sorted(func(x, y) { return y - x }))
+m = {}
+m[3] = "c"
+m[10] = "j"
+m[2] = "b"
+print(m.sorted(), [].sorted())

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# check - run pN.grid on input.txt in BOTH ports (Go + JS), compare outputs and answers, time each.
+#   check [-y YEAR] [DAY...]     default: every dNN of YEAR (newest year if omitted)
+# Output per run:  day pN  OK|DIFF|FAIL|NOANS  go_ms js_ms  answer
+# pN.ans (git-ignored) holds the expected stdout; created with: check -w  (writes it from Go output)
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd); root=$here/../..
+year="" write=0 days=()
+while [ $# -gt 0 ]; do case $1 in -y) year=$2; shift 2;; -w) write=1; shift;; *) days+=("$1"); shift;; esac; done
+year=${year:-$(ls -d "$here"/[0-9]*/ | sort | tail -1 | xargs basename)}
+gobin=${TMPDIR:-/tmp}/gridlang-aoc
+(cd "$here/.." && go build -o "$gobin" .) || exit 1
+[ ${#days[@]} -gt 0 ] || days=($(cd "$here/$year" && ls -d d[0-9][0-9]))
+ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+bad=0
+for d in "${days[@]}"; do
+  d=$(printf 'd%02d' "$((10#${d#d}))"); dir=$here/$year/$d
+  for p in "$dir"/p[0-9]*.grid; do
+    [ -e "$p" ] || continue; pn=$(basename "$p" .grid); in=$dir/input.txt
+    t=$(date +%s%N); go=$(timeout 120 "$gobin" "$p" "$in" 2>&1); grc=$?; gms=$(ms $t)
+    t=$(date +%s%N); js=$(timeout 300 node "$root/js/gridlang-cli.js" "$p" "$in" 2>&1); jrc=$?; jms=$(ms $t)
+    ans=$dir/$pn.ans; st=OK
+    if [ $grc -ne 0 ] || [ $jrc -ne 0 ]; then st=FAIL
+    elif [ "$go" != "$js" ]; then st=DIFF
+    elif [ $write -eq 1 ]; then printf '%s\n' "$go" > "$ans"
+    elif [ ! -e "$ans" ]; then st=NOANS
+    elif [ "$go" != "$(cat "$ans")" ]; then st=WRONG; fi
+    [ $st = OK ] || [ $st = NOANS ] || bad=$((bad+1))
+    printf '%s/%s %-3s %-6s go=%6dms js=%6dms  %s\n' "$year" "$d" "$pn" "$st" "$gms" "$jms" "$(echo "$go" | head -c 60 | tr '\n' '|')"
+    [ $st = DIFF ] && printf '   js: %s\n' "$(echo "$js" | head -c 120 | tr '\n' '|')"
+    [ $st = FAIL ] && printf '   go(%d): %s\n   js(%d): %s\n' $grc "$(echo "$go" | tail -2 | tr '\n' '|')" $jrc "$(echo "$js" | tail -2 | tr '\n' '|')"
+  done
+done
+[ $bad -eq 0 ]

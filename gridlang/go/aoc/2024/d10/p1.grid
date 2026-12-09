@@ -1,0 +1,7 @@
+g = input_grid("digit")
+func up(p) { return g.n4(p).filter(func(q) { return g[q] == g[p] + 1 }) }
+total = 0
+for h in g.points(0) {
+    total += reach([h], up).keys().filter(func(q) { return g[q] == 9 }).len()
+}
+print(total)

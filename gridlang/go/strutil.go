@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"math/big"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -205,6 +206,60 @@ func stringMember(s string, name string) Value {
 
 // ---- array methods ----
 
+// defaultCmp orders values for sort()/sorted() without a comparator: numbers (and BigInts) numerically,
+// arrays element by element (recursively), Points by x, y, z; everything else by string value
+// (so strings sort by code unit). Mixed kinds fall back to string order.
+func defaultCmp(a, b Value, depth int) int {
+	switch x := a.(type) {
+	case float64, *big.Int:
+		switch b.(type) {
+		case float64, *big.Int:
+			if lt, gt, ok := cmpValues(x, b); ok {
+				if lt {
+					return -1
+				}
+				if gt {
+					return 1
+				}
+				return 0
+			}
+			// NaN sorts last
+			_, aNaN := a.(float64)
+			aNaN = aNaN && math.IsNaN(a.(float64))
+			bf, bIsF := b.(float64)
+			bNaN := bIsF && math.IsNaN(bf)
+			switch {
+			case aNaN && !bNaN:
+				return 1
+			case bNaN && !aNaN:
+				return -1
+			}
+			return 0
+		}
+	case *Array:
+		if y, ok := b.(*Array); ok && depth < maxCmpDepth {
+			for i := 0; i < len(x.A) && i < len(y.A); i++ {
+				if c := defaultCmp(x.A[i], y.A[i], depth+1); c != 0 {
+					return c
+				}
+			}
+			return len(x.A) - len(y.A)
+		}
+	case *Point:
+		if y, ok := b.(*Point); ok {
+			for _, d := range [3]float64{x.X - y.X, x.Y - y.Y, x.Z - y.Z} {
+				if d < 0 {
+					return -1
+				} else if d > 0 {
+					return 1
+				}
+			}
+			return 0
+		}
+	}
+	return strings.Compare(jsString(a), jsString(b))
+}
+
 func defaultSortArr(items []Value) {
 	sort.SliceStable(items, func(i, j int) bool {
 		a, b := items[i], items[j]
@@ -290,10 +345,19 @@ func arrayMember(o *Array, name string) Value {
 		return float64(len(o.A))
 	case "push":
 		return m(func(in *Interp, a []Value) Value { o.A = append(o.A, arg(a, 0)); return nil })
+	case "popFront": // removes and returns the first element (undefined when empty)
+		return m(func(in *Interp, a []Value) Value {
+			if len(o.A) == 0 {
+				return nil
+			}
+			v := o.A[0]
+			o.A = append(o.A[:0], o.A[1:]...)
+			return v
+		})
 	case "pop":
 		return m(func(in *Interp, a []Value) Value {
 			if len(o.A) == 0 {
-				return Undef
+				return nil
 			}
 			v := o.A[len(o.A)-1]
 			o.A = o.A[:len(o.A)-1]

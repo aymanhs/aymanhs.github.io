@@ -1,0 +1,65 @@
+# state: flat array, 11 hallway cells then 4 rooms of D cells (top to bottom)
+lines = input_lines()
+D = 4
+lines = lines.slice(0, 3) + ["  #D#C#B#A#", "  #D#B#A#C#"] + lines.slice(3)
+cells = []
+for i in range(11) { cells.push(".") }
+for r in range(4) {
+    for k in range(D) { cells.push(lines[2 + k].charAt(3 + 2 * r)) }
+}
+unit = {"A": 1, "B": 10, "C": 100, "D": 1000}
+func slot(r, k) { return 11 + r * D + k }
+func clear(s, a, b) {   # hallway cells strictly between a and b, plus b, free?
+    d = b > a ? 1 : -1
+    x = a + d
+    while x != b + d {
+        if s[x] != "." { return false }
+        x += d
+    }
+    return true
+}
+func moves(s) {
+    out = []
+    for r in range(4) {
+        # leave room r: topmost amphipod, only if room still holds a stranger
+        k = 0
+        while k < D and s[slot(r, k)] == "." { k += 1 }
+        if k == D { continue }
+        stranger = false
+        for j in range(k, D) { if s[slot(r, j)] != "ABCD".charAt(r) { stranger = true } }
+        if not stranger { continue }
+        c = s[slot(r, k)]
+        x = 2 + 2 * r
+        for h in range(11) {
+            if h in [2, 4, 6, 8] or not clear(s, x, h) { continue }
+            n = s.slice(0, s.len())
+            n[slot(r, k)] = "."
+            n[h] = c
+            out.push([n, (k + 1 + (h - x).abs()) * unit[c]])
+        }
+    }
+    for h in range(11) {
+        c = s[h]
+        if c == "." { continue }
+        t = "ABCD".indexOf(c)
+        x = 2 + 2 * t
+        if not clear(s, h, x) { continue }
+        free = -1
+        ok = true
+        for k in range(D) {
+            v = s[slot(t, k)]
+            if v == "." { free = k } elsif v != c { ok = false }
+        }
+        if not ok or free < 0 { continue }
+        n = s.slice(0, s.len())
+        n[h] = "."
+        n[slot(t, free)] = c
+        out.push([n, ((h - x).abs() + free + 1) * unit[c]])
+    }
+    return out
+}
+goal = []
+for i in range(11) { goal.push(".") }
+for r in range(4) { for k in range(D) { goal.push("ABCD".charAt(r)) } }
+cost = search.dijkstra([cells], moves, goal)
+print(cost[goal])

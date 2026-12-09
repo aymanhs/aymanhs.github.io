@@ -1,0 +1,13 @@
+# array callbacks receive only the element (acc, element for reduce): builtins work as callbacks;
+# min/max handle very large arrays (no argument spreading)
+print(["91", "7", "12", "30"].map(int))
+print([10, 20].map(func(x, i) { return i }))
+print([3, 1, 2].filter(func(x, i) { return i != null }))
+xs = [5, 6]
+xs.forEach(func(x, i) { print(x, i) })
+print([1, 2, 3].reduce(func(a, x, i) { return a + x }, 0))
+print(["a", "bb"].map(str), [1, 2].map(float))
+print([1, 2, 3, 4].find(func(x, i) { return x > 2 }), [1, 2].some(func(x, i) { return i == null }))
+a = range(300000)
+print(a.max(), a.min(), max(a), min(a), max(3, 9, 4), min(2, 0.5), max([]), min([]))
+print(a.map(func(x) { return -x }).min(), a.sum())

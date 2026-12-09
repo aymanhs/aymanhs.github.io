@@ -1,0 +1,4 @@
+# input_grid("int") on rows with no separator is an error (use "digit"), not one big number
+print("before")
+g = input_grid("int")
+print("not reached")

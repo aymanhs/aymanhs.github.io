@@ -1,0 +1,112 @@
+# Intcode droid: explore, collect safe items, brute-force the pressure plate.
+prog = input_string().ints()
+mem = prog + range(5000).map(func(i) { return 0 })
+st = [0, 0]          # ip, relative base
+inq = Deque()
+
+func addr(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 2 ? v + st[1] : v
+}
+func val(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 1 ? v : mem[md == 2 ? v + st[1] : v]
+}
+
+# run until input is needed (or halt); returns the output text
+func run(cmd) {
+    for ch in cmd.split("") { inq.pushBack(ch.charCode()) }
+    if cmd != "" { inq.pushBack(10) }
+    out = []
+    while true {
+        o = mem[st[0]] % 100
+        if o == 1 { mem[addr(3)] = val(1) + val(2)
+st[0] += 4 }
+        else if o == 2 { mem[addr(3)] = val(1) * val(2)
+st[0] += 4 }
+        else if o == 3 {
+            if inq.len() == 0 { break }
+            mem[addr(1)] = inq.popFront()
+            st[0] += 2
+        }
+        else if o == 4 { out.push(fromCharCode(val(1)))
+st[0] += 2 }
+        else if o == 5 { st[0] = val(1) != 0 ? val(2) : st[0] + 3 }
+        else if o == 6 { st[0] = val(1) == 0 ? val(2) : st[0] + 3 }
+        else if o == 7 { mem[addr(3)] = val(1) < val(2) ? 1 : 0
+st[0] += 4 }
+        else if o == 8 { mem[addr(3)] = val(1) == val(2) ? 1 : 0
+st[0] += 4 }
+        else if o == 9 { st[1] += val(1)
+st[0] += 2 }
+        else { break }
+    }
+    return out.join("")
+}
+
+dirs = ["north", "south", "east", "west"]
+opp = {"north": "south", "south": "north", "east": "west", "west": "east"}
+bad = ["infinite loop", "giant electromagnet", "molten lava", "escape pod", "photons"]
+items = []
+found = {}
+
+func name_of(text) {
+    n = ""
+    for l in text.split("\n") {
+        if l.startsWith("== ") { n = l.slice(3, -3) }
+    }
+    return n
+}
+# list items under a "Doors here lead:" / "Items here:" header
+func section(text, header) {
+    res = []
+    on = false
+    for l in text.split("\n") {
+        if l == header { on = true
+continue }
+        if on and l.startsWith("- ") { res.push(l.slice(2)) }
+        else if on { on = false }
+    }
+    return res
+}
+
+func dfs(text, came, stack) {
+    doors = section(text, "Doors here lead:")
+    if name_of(text) == "Security Checkpoint" {
+        found["path"] = stack.slice(0)
+        found["door"] = doors.filter(func(d) { return d != came })[0]
+        return null
+    }
+    for it in section(text, "Items here:") {
+        if not bad.contains(it) { run("take " + it)
+items.push(it) }
+    }
+    for d in doors {
+        if d == came { continue }
+        t = run(d)
+        stack.push(d)
+        dfs(t, opp[d], stack)
+        stack.pop()
+        run(opp[d])
+    }
+    return null
+}
+
+dfs(run(""), "", [])
+for d in found["path"] { run(d) }
+for it in items { run("drop " + it) }
+
+cur = []
+for mask in range(1 << items.len()) {
+    want = items.filter(func(it) { return (mask >> items.indexOf(it)) & 1 == 1 })
+    for it in cur { if not want.contains(it) { run("drop " + it) } }
+    for it in want { if not cur.contains(it) { run("take " + it) } }
+    cur = want
+    t = run(found["door"])
+    if not t.contains("Alert") {
+        print(t.ints()[0])
+        break
+    }
+}

@@ -1,0 +1,12 @@
+fav = int(input_string().trim())
+func open(p) {
+    x, y = p
+    if x < 0 or y < 0 { return false }
+    n = x * x + 3 * x + 2 * x * y + y + y * y + fav
+    return n.toBase(2).count("1") % 2 == 0
+}
+func nbrs(p) {
+    x, y = p
+    return [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(open)
+}
+print(reach([[1, 1]], nbrs, 50).len())

@@ -1,0 +1,29 @@
+# bitwise operators: & | ^ ~ << >> and compound forms; Python precedence
+print(5 & 3, 5 | 3, 5 ^ 3, ~5, ~0, ~-1)
+print(1 << 10, 1024 >> 3, -8 >> 1, -1 >> 10, 5 >> 100, -5 >> 100)
+print(1 << 40, 1 << 53, 1 << 60, (1 << 62) | 1, 1 << 100)
+print(2 + 3 << 1, 1 | 2 == 3, 6 & 3 == 2, 1 | 2 ^ 3 & 4, 2 ** 3 << 1)
+x = 5
+x &= 4
+x |= 3
+x ^= 1
+x <<= 2
+x >>= 1
+print(x)
+print(-1 & 255, -5 | 2, -5 ^ -3, -256 & 0xff)
+print(1L << 70, ~(1L << 70), (1L << 70) >> 68, 12345678901234567890L & 255L, (1L << 70) | 1)
+print(true & 1, 6 & 3.0)
+print((1 << 53) - 1, (1 << 53) + 1)
+print(0xff, 0XA0, 0b1010, 0b11111111, 0xffffffffff, 0x1fffffffffffff)
+print(0xFFL, 0b101L)
+# xor swap and popcount
+a = 12
+b = 10
+a ^= b
+b ^= a
+a ^= b
+print(a, b)
+n = 0b101101
+c = 0
+while n > 0 { c += n & 1; n >>= 1 }
+print(c)

@@ -1,0 +1,7 @@
+# int grids with separators still work; an explicit separator is honoured
+a = input_grid("int")
+print(a[1][0], a[0].len())
+b = input_grid("int", " ")
+print(b[0][1])
+c = input_grid("float")
+print(c[1][1])

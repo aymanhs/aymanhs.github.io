@@ -1,0 +1,12 @@
+g = input_grid()
+e = g.points("E")[0]
+func h(c) { return c == "S" ? 0 : c == "E" ? 25 : c.charCode() - 97 }
+# walk backwards from E: first 'a' reached is the closest start
+steps = reach([e], func(p) {
+    return g.n4(p).filter(func(q) { return h(g[p]) <= h(g[q]) + 1 })
+})
+best = null
+for p, d in steps {
+    if h(g[p]) == 0 and (best == null or d < best) { best = d }
+}
+print(best)

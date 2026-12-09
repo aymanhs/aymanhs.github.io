@@ -1,0 +1,8 @@
+g = input_grid()
+s = g.points("S")[0]
+e = g.points("E")[0]
+func h(c) { return c == "S" ? 0 : c == "E" ? 25 : c.charCode() - 97 }
+route = search.path([s], func(p) {
+    return g.n4(p).filter(func(q) { return h(g[q]) <= h(g[p]) + 1 })
+}, e)
+print(route.len() - 1)

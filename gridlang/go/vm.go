@@ -81,6 +81,8 @@ func (in *Interp) makeIter(v Value, line, col int32) *iter {
 		return in.makeIter(o.m, line, col)
 	case *Array:
 		return &iter{arr: o}
+	case *Grid: // iterates rows
+		return &iter{arr: &Array{A: o.Data}}
 	case *Map:
 		return &iter{kind: 1, m: o, keys: o.Keys()}
 	case string:
@@ -197,7 +199,7 @@ func (in *Interp) run(stopDepth int) Value {
 			}
 			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
 			stack[n-1] = fromValue(binSlow(ins.op, l.value(), r.value()))
-		case opPow, opIn, opFloorDiv:
+		case opPow, opIn, opFloorDiv, opBAnd, opBOr, opBXor, opShl, opShr:
 			n := len(stack) - 1
 			l, r := stack[n-1], stack[n]
 			stack = stack[:n]
@@ -210,6 +212,10 @@ func (in *Interp) run(stopDepth int) Value {
 			} else {
 				stack[n] = fromValue(negate(stack[n].v))
 			}
+		case opBNot:
+			n := len(stack) - 1
+			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
+			stack[n] = fromValue(bitNot(stack[n].value()))
 		case opNot:
 			n := len(stack) - 1
 			stack[n] = slot{v: !truthyS(stack[n])}
@@ -228,6 +234,12 @@ func (in *Interp) run(stopDepth int) Value {
 			}
 		case opJumpIfFalseK:
 			if !truthyS(stack[len(stack)-1]) {
+				ip = int(ins.a)
+			} else {
+				stack = stack[:len(stack)-1]
+			}
+		case opJumpIfNotNullK:
+			if v := stack[len(stack)-1].v; v != nil && !isUndef(v) {
 				ip = int(ins.a)
 			} else {
 				stack = stack[:len(stack)-1]

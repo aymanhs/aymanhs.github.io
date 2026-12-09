@@ -56,6 +56,17 @@ const (
 	tPERCENT_ASSIGN
 	tFLOORDIV
 	tFLOORDIV_ASSIGN
+	tAMP
+	tPIPE
+	tCARET
+	tTILDE
+	tSHL
+	tSHR
+	tAMP_ASSIGN
+	tPIPE_ASSIGN
+	tCARET_ASSIGN
+	tSHL_ASSIGN
+	tSHR_ASSIGN
 	tEQ
 	tNE
 	tLT
@@ -91,11 +102,14 @@ const (
 	tUNDEFINED
 	tQUESTION
 	tELVIS
+	tCOALESCE
+	tCOALESCE_ASSIGN
+	tQDOT
 	tNEWLINE
 	tEOF
 )
 
-var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "FLOORDIV", "FLOORDIV_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELIF", "ELSE", "FOR", "WHILE", "FUNC", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "UNDEFINED", "QUESTION", "ELVIS", "NEWLINE", "EOF"}
+var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "FLOORDIV", "FLOORDIV_ASSIGN", "AMP", "PIPE", "CARET", "TILDE", "SHL", "SHR", "AMP_ASSIGN", "PIPE_ASSIGN", "CARET_ASSIGN", "SHL_ASSIGN", "SHR_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELIF", "ELSE", "FOR", "WHILE", "FUNC", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "UNDEFINED", "QUESTION", "ELVIS", "COALESCE", "COALESCE_ASSIGN", "QDOT", "NEWLINE", "EOF"}
 
 func (t Tok) String() string { return tokNames[t] }
 
@@ -120,6 +134,7 @@ type Token struct {
 	Parts []FPart // FSTRING
 	Line  int
 	Col   int
+	NL    bool // a newline or ';' came right before this token at statement level (see Tokenize)
 }
 
 type Lexer struct {
@@ -159,6 +174,29 @@ func isIdent0(c rune) bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 
 func isIdent(c rune) bool  { return isIdent0(c) || isDigit(c) }
 
 func (l *Lexer) readNumber() Value {
+	if l.cur() == '0' && (l.peek(1) == 'x' || l.peek(1) == 'X' || l.peek(1) == 'b' || l.peek(1) == 'B') {
+		base, valid := 16, func(c rune) bool { return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') }
+		if l.peek(1) == 'b' || l.peek(1) == 'B' {
+			base, valid = 2, func(c rune) bool { return c == '0' || c == '1' }
+		}
+		if l.pos+2 < len(l.in) && valid(l.in[l.pos+2]) {
+			l.adv()
+			l.adv()
+			s := l.pos
+			for l.pos < len(l.in) && valid(l.cur()) {
+				l.adv()
+			}
+			b, _ := new(big.Int).SetString(string(l.in[s:l.pos]), base)
+			if l.cur() == 'L' {
+				l.adv()
+				return b
+			}
+			if b.IsInt64() && b.Int64() <= 9007199254740991 {
+				return float64(b.Int64())
+			}
+			return b
+		}
+	}
 	start := l.pos
 	hasDot := false
 	for l.pos < len(l.in) {
@@ -398,8 +436,35 @@ func (l *Lexer) next() Token {
 			l.adv()
 			return tok(tFLOORDIV, "//")
 		}
+		if (c == '<' || c == '>') && l.peek(1) == c && l.peek(2) == '=' {
+			l.adv()
+			l.adv()
+			l.adv()
+			if c == '<' {
+				return tok(tSHL_ASSIGN, "<<=")
+			}
+			return tok(tSHR_ASSIGN, ">>=")
+		}
+		if c == '?' && l.peek(1) == '?' {
+			l.adv()
+			l.adv()
+			if l.cur() == '=' {
+				l.adv()
+				return tok(tCOALESCE_ASSIGN, "??=")
+			}
+			return tok(tCOALESCE, "??")
+		}
+		if c == '?' && l.peek(1) == '.' && !(l.peek(2) >= '0' && l.peek(2) <= '9') { // optional chaining (not `c ?.5 : x`)
+			l.adv()
+			l.adv()
+			return tok(tQDOT, "?.")
+		}
+		if c == ';' { // statement separator: same as a newline
+			l.adv()
+			return tok(tNEWLINE, ";")
+		}
 		two := string([]rune{c, l.peek(1)})
-		twoOps := map[string]Tok{"==": tEQ, "!=": tNE, "<=": tLE, ">=": tGE, "**": tPOWER, "+=": tPLUS_ASSIGN,
+		twoOps := map[string]Tok{"<<": tSHL, ">>": tSHR, "&=": tAMP_ASSIGN, "|=": tPIPE_ASSIGN, "^=": tCARET_ASSIGN, "==": tEQ, "!=": tNE, "<=": tLE, ">=": tGE, "**": tPOWER, "+=": tPLUS_ASSIGN,
 			"-=": tMINUS_ASSIGN, "*=": tSTAR_ASSIGN, "/=": tSLASH_ASSIGN, "%=": tPERCENT_ASSIGN, "?:": tELVIS}
 		if t, ok := twoOps[two]; ok {
 			l.adv()
@@ -409,6 +474,7 @@ func (l *Lexer) next() Token {
 		l.adv()
 		one := map[rune]Tok{'+': tPLUS, '-': tMINUS, '*': tSTAR, '/': tSLASH, '%': tPERCENT, '=': tASSIGN, '<': tLT,
 			'>': tGT, '(': tLPAREN, ')': tRPAREN, '[': tLBRACKET, ']': tRBRACKET, '{': tLBRACE, '}': tRBRACE,
+			'&': tAMP, '|': tPIPE, '^': tCARET, '~': tTILDE,
 			',': tCOMMA, ':': tCOLON, '.': tDOT, '?': tQUESTION}
 		if t, ok := one[c]; ok {
 			return tok(t, string(c))
@@ -421,13 +487,29 @@ func (l *Lexer) next() Token {
 // Tokenize returns all tokens (newlines dropped) ending with EOF.
 func (l *Lexer) Tokenize() []Token {
 	var toks []Token
+	var stack []Tok // open ( [ { so we know whether we are at statement level
+	nl := false
 	for {
 		t := l.next()
 		if t.Type == tEOF {
 			return append(toks, t)
 		}
-		if t.Type != tNEWLINE {
-			toks = append(toks, t)
+		if t.Type == tNEWLINE {
+			nl = true
+			continue
 		}
+		// A newline before '(' '[' or binary '-' ends the statement at statement level (outside any
+		// bracket, or directly inside a { } block) instead of continuing the previous expression.
+		t.NL = nl && (len(stack) == 0 || stack[len(stack)-1] == tLBRACE)
+		nl = false
+		switch t.Type {
+		case tLPAREN, tLBRACKET, tLBRACE:
+			stack = append(stack, t.Type)
+		case tRPAREN, tRBRACKET, tRBRACE:
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+		}
+		toks = append(toks, t)
 	}
 }
