@@ -237,6 +237,48 @@ class Lexer {
         return str;
     }
 
+    // Validates an f-string `{...}` body and splits it into segments: the variable name, then ".field" / ".0",
+    // "[i]" / "[-1]" / "[name]" and "()" (zero-argument call). Returns null if it is anything else.
+    static parseFPath(s) {
+        const chars = Array.from(s);
+        const isStart = (c) => c === '_' || /\p{L}/u.test(c);
+        const isPart = (c) => isStart(c) || /\p{Nd}/u.test(c);
+        let i = 0;
+        const ident = () => { const j = i; while (i < chars.length && isPart(chars[i])) i++; return chars.slice(j, i).join(''); };
+        if (!chars.length || !isStart(chars[0])) return null;
+        const segs = [ident()];
+        while (i < chars.length) {
+            if (chars[i] === '.') {
+                i++;
+                const w = ident();
+                if (!w) return null;
+                segs.push('.' + w);
+            } else if (chars[i] === '[') {
+                i++;
+                const start = i;
+                let j = i;
+                if (chars[j] === '-') j++;
+                let k = j;
+                if (k < chars.length && isStart(chars[k]) && j === start) {
+                    while (k < chars.length && isPart(chars[k])) k++;
+                } else {
+                    while (k < chars.length && /[0-9]/.test(chars[k])) k++;
+                    if (k === j) return null;
+                }
+                if (chars[k] !== ']') return null;
+                segs.push('[' + chars.slice(start, k).join('') + ']');
+                i = k + 1;
+            } else if (chars[i] === '(') {
+                if (chars[i + 1] !== ')') return null;
+                segs.push('()');
+                i += 2;
+            } else {
+                return null;
+            }
+        }
+        return segs;
+    }
+
     readFString(quote) {
         this.advance(); // skip opening quote
         const parts = [];
@@ -250,6 +292,7 @@ class Lexer {
                     currentString = '';
                 }
                 
+                const braceLine = this.line, braceCol = this.col;
                 this.advance(); // skip {
                 
                 // Check for escaped brace {{
@@ -268,12 +311,18 @@ class Lexer {
                 
                 if (this.current() === '}') {
                     this.advance(); // skip }
+                } else {
+                    throw new Error(`SyntaxError at line ${braceLine}, col ${braceCol}: f-string: missing '}' after '{${varPath.split(/[\n"']/)[0]}'`);
                 }
                 
-                // Parse the variable path (e.g., "person.name" -> ["person", "name"])
+                // Parse the variable path (e.g., "person.name" -> ["person", ".name"])
                 varPath = varPath.trim();
                 if (varPath) {
-                    parts.push({ type: 'var', path: varPath.split('.') });
+                    const path = Lexer.parseFPath(varPath);
+                    if (!path) {
+                        throw new Error(`SyntaxError at line ${braceLine}, col ${braceCol}: f-string {${varPath}}: only a name followed by .field, .0, [i], [name] or () is allowed (no operators or arguments); compute it first and use the variable`);
+                    }
+                    parts.push({ type: 'var', path });
                 }
             } else if (this.current() === '}') {
                 // Check for escaped brace }}

@@ -601,6 +601,11 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 			return v
 		}
 		return nil
+	case *Iter:
+		if v := o.member(in, prop); v != nil {
+			return v
+		}
+		throwf("Cannot access member '%s' of iterator", prop)
 	}
 	if m, ok := collectionMember(obj, prop); ok {
 		if m == nil {

@@ -5,7 +5,7 @@
 (function() {
 
 // Import dependencies based on environment
-var OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
+var IterObject, toIter, enumerateIter, windowsIter, chunksIter, permGen, combGen, prodGen, iterSource, iterLen, OpCode, GridLangError, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines;
 if (typeof module !== 'undefined' && module.exports) {
     // Node.js environment
     const bytecode = require('./bytecode.js');
@@ -32,6 +32,7 @@ if (typeof module !== 'undefined' && module.exports) {
         createSearchObject = gridlang.createSearchObject;
         CollectionObject = gridlang.CollectionObject;
         CounterObject = gridlang.CounterObject;
+        IterObject = gridlang.IterObject; toIter = gridlang.toIter; enumerateIter = gridlang.enumerateIter; windowsIter = gridlang.windowsIter; chunksIter = gridlang.chunksIter; permGen = gridlang.permGen; combGen = gridlang.combGen; prodGen = gridlang.prodGen; iterSource = gridlang.iterSource; iterLen = gridlang.iterLen;
         SetObject = gridlang.SetObject;
         collectionBuiltins = gridlang.collectionBuiltins;
         sortCollection = gridlang.sortCollection;
@@ -73,6 +74,7 @@ if (typeof module !== 'undefined' && module.exports) {
     createSearchObject = window.createSearchObject;
     CollectionObject = window.CollectionObject;
     CounterObject = window.CounterObject;
+    IterObject = window.IterObject; toIter = window.toIter; enumerateIter = window.enumerateIter; windowsIter = window.windowsIter; chunksIter = window.chunksIter; permGen = window.permGen; combGen = window.combGen; prodGen = window.prodGen; iterSource = window.iterSource; iterLen = window.iterLen;
     SetObject = window.SetObject;
     collectionBuiltins = window.collectionBuiltins;
     sortCollection = window.sortCollection;
@@ -123,7 +125,7 @@ class ChainedMap extends Map {
 // Receiver-first builtins: callable only as x.name(...), never as globals.
 const METHOD_NAMES = `len keys values count merge diff intersect union substr substring slice split join
     upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-    get set padStart padEnd words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.split(/\s+/);
+    get set padStart padEnd permutations combinations product windows chunks enumerate cycle words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`.split(/\s+/);
 
 class VM {
     constructor(canvas, canvas3d, consoleElement, renderer3d, inputData, canvasContainer, inputsMap = null) {
@@ -313,6 +315,7 @@ class VM {
             if (typeof val === 'number') return val.toString();
             if (typeof val === 'boolean') return val.toString();
             if (Array.isArray(val)) return '[' + val.map(v => this.toString(v)).join(', ') + ']';
+            if (val instanceof IterObject) return 'Iterator';
             if (val instanceof GridObject) return this.toString(val.data);
             return String(val);
         });
@@ -963,6 +966,35 @@ class VM {
             });
         });
 
+        // Lazy permutations / combinations (single-use iterators)
+        this.globals.set('permutations', (v, r) => {
+            const pool = iterSource(v, 'permutations');
+            return new IterObject(permGen(pool, iterLen(r, pool.length)));
+        });
+        this.globals.set('windows', (v, n) => windowsIter(toIter(v, 'windows'), n));
+        this.globals.set('chunks', (v, n) => chunksIter(toIter(v, 'chunks'), n));
+        this.globals.set('enumerate', (v) => enumerateIter(toIter(v, 'enumerate')));
+        this.globals.set('cycle', (v) => {
+            const pool = iterSource(v, 'cycle');
+            return new IterObject((function* () { if (pool.length === 0) return; for (let i = 0; ; i++) yield pool[i % pool.length]; })());
+        });
+        // iterate(seed, fn): seed, fn(seed), fn(fn(seed)), ... (infinite; use take/takeWhile/first/find)
+        this.globals.set('iterate', (seed, fn) => new IterObject((function* () { let cur = seed; for (;;) { yield cur; cur = fn(cur); } })()));
+        // a.product(b, c, ...) = cartesian product; a.product(n) = a x a x ... (n times)
+        this.globals.set('product', (v, ...rest) => {
+            const first = iterSource(v, 'product');
+            if (rest.length === 1 && typeof rest[0] === 'number') {
+                if (rest[0] < 0) throw new Error('product(n) requires n >= 0');
+                return new IterObject(prodGen(Array.from({ length: Math.trunc(rest[0]) }, () => first)));
+            }
+            return new IterObject(prodGen([first, ...rest.map(o => iterSource(o, 'product'))]));
+        });
+        this.globals.set('combinations', (v, k) => {
+            const pool = iterSource(v, 'combinations');
+            if (k === undefined || k === null) throw new Error('combinations(k) requires k');
+            return new IterObject(combGen(pool, iterLen(k, 0)));
+        });
+
         // Grid constructor
         this.globals.set('Grid', (data) => {
             if (data instanceof GridObject) return data.copy(); // Grid(grid) copies
@@ -1392,6 +1424,10 @@ class VM {
                         stack.push(() => 0); // null.len() is 0
                     } else if (obj instanceof PointObject) {
                         stack.push(obj.member(member));
+                    } else if (obj instanceof IterObject) {
+                        const m = obj.member(member, this);
+                        if (m === undefined) throw new Error(`Cannot access member '${member}' of iterator`);
+                        stack.push(m);
                     } else if (obj instanceof CollectionObject) {
                         const own = obj.member(member);
                         stack.push(own !== null ? own : (this.boundMethod(obj, member) ?? null));
@@ -1504,6 +1540,8 @@ class VM {
                             : { type: 'array', obj: it, index: 0 });
                     } else if (Array.isArray(obj)) {
                         stack.push({ type: 'array', obj, index: 0 });
+                    } else if (obj instanceof IterObject) {
+                        stack.push({ type: 'iter', obj, index: 0 });
                     } else if (obj instanceof GridObject) {
                         stack.push({ type: 'array', obj: obj.data, index: 0 }); // iterates rows
                     } else if (obj instanceof Map) {
@@ -1534,6 +1572,13 @@ class VM {
                             first = iter.index;
                             second = iter.obj[iter.index];
                             iter.index++;
+                            hasNext = true;
+                        }
+                    } else if (iter.type === 'iter') {
+                        const r = iter.obj.next();
+                        if (!r.done) {
+                            first = iter.index++;
+                            second = r.value;
                             hasNext = true;
                         }
                     } else if (iter.type === 'map') {
@@ -1568,7 +1613,7 @@ class VM {
                             // Single-variable: push what makes sense
                             // Arrays/strings: push value (second)
                             // Maps/objects: push key (first)
-                            if (iter.type === 'array' || iter.type === 'string') {
+                            if (iter.type === 'array' || iter.type === 'string' || iter.type === 'iter') {
                                 stack.push(second); // value
                             } else {
                                 stack.push(first); // key

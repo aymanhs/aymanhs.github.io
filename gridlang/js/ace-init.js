@@ -304,6 +304,7 @@ function addGridLangCompleters() {
                 { name: 'any', value: 'any', score: 100, meta: 'collection' },
                 { name: 'all', value: 'all', score: 100, meta: 'collection' },
                 { name: 'zip', value: 'zip', score: 100, meta: 'collection' },
+                { name: 'iterate', value: 'iterate', score: 100, meta: 'collection' },
                 { name: 'sum', value: 'sum', score: 100, meta: 'math' },
                 { name: 'divmod', value: 'divmod', score: 100, meta: 'math' },
                 { name: 'to_base', value: 'to_base', score: 100, meta: 'math' },

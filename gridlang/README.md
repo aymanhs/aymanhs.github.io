@@ -94,11 +94,22 @@ if total > 20 {
   storing `default` first if `k` is missing (so `groups.set(key, []).push(x)` works). `s.padStart(n, ch)` /
   `s.padEnd(n, ch)` pad strings; `a.popFront()` removes the first array element (null when empty);
   `null.len()` is 0; `abs(x)` and `x.abs()` both work. `hash.md5(str)` is in the `hash` namespace.
+- `a.permutations(r=len)`, `a.combinations(k)` and `a.product(b, c, ...)` (cartesian product; `a.product(n)` = `a` repeated `n` times) (arrays or Sets) return a **lazy, single-use iterator** in
+  `itertools` order: nothing is materialised, so `for p in range(10).permutations() { ... }` uses constant memory.
+  Iterators work in `for` loops (also `for i, p in it`). More builders (arrays, Sets, strings and iterators all work as
+  sources): `a.windows(n)` (sliding), `a.chunks(n)`, `a.enumerate()` (`[i, x]` pairs), `a.cycle()` (infinite),
+  and the global `iterate(seed, f)` (`seed, f(seed), f(f(seed)), ...`, infinite).
+  Lazy members: `.map(f)`, `.filter(f)`, `.take(n)`, `.skip(n)`, `.takeWhile(f)`, `.skipWhile(f)`, `.enumerate()`,
+  `.windows(n)`, `.chunks(n)`, `.zip(other...)`, `.chain(other...)`. Consumers (stop early where possible): `.first()`, `.last()`,
+  `.find(f)`, `.contains(x)`, `.any([f])`, `.all([f])`, `.count()`, `.sum()`, `.min()`, `.max()`, `.reduce(f, init)`,
+  `.forEach(f)`, `.toArray()`. Any other array method (`sorted`, `join`, ...) works on the drained items, and
+  `min/max/sum(it)`, `Set(it)` accept an iterator. `best = routes.permutations().map(func(p) { return cost(p) }).min()`;
+  `iterate(1, func(x) { return x * 2 }).takeWhile(func(x) { return x < 100 }).toArray()`.
 - `condition ? yes : no` chooses a value; `value ?: fallback` uses the
   fallback when the value is falsey (including zero, false, null or undefined).
-- F-strings use `f"Hello {name}"` or `f"{person.name}"`: interpolation is
-  for variable names and dotted properties, not arbitrary expressions. Compute
-  an expression first, then interpolate its variable.
+- F-strings use `f"Hello {name}"`: a `{}` holds a name followed by `.field`, `.0`, `[i]`, `[-1]`, `[name]`
+  or a zero-argument call `()` (`{p.x}`, `{arr[-1]}`, `{m.list[2]}`, `{s.upper()}`, `{xs.len()}`), not arbitrary
+  expressions or arguments. Anything else is a syntax error at the `{`; compute it first, then interpolate its variable.
 - Missing keys in ordinary maps return `undefined`; `null` is an explicit
   empty value. Use `"key" in map` to check existence without creating a key,
   even on a [map with a default](#maps-with-defaults).
@@ -677,6 +688,11 @@ print(f"Hello {name}, you are {age} years old!")
 # Supports dot notation for nested access
 person = {name: "Bob", score: 100}
 print(f"Player: {person.name}, Score: {person.score}")
+
+# Indexing and zero-argument calls
+xs = [10, 20, 30]
+print(f"{xs[0]} {xs[-1]} {xs.len()} {name.upper()}")
+# ❌ f"{a + 1}", f"{x.pad(3)}", f"{x:5}"  -> SyntaxError (compute first, then interpolate)
 
 # Escaped braces for literals
 print(f"Use {{braces}} for literal braces")

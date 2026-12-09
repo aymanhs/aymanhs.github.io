@@ -403,8 +403,8 @@ function comparatorResult(value) {
 }
 
 function numericMinMax(values, minimum) {
-    if (values.length === 1 && (Array.isArray(values[0]) || values[0] instanceof SetObject)) {
-        values = Array.isArray(values[0]) ? values[0] : values[0].values(); // min(array|set)
+    if (values.length === 1 && (Array.isArray(values[0]) || values[0] instanceof SetObject || values[0] instanceof IterObject)) {
+        values = Array.isArray(values[0]) ? values[0] : values[0] instanceof IterObject ? values[0].drain() : values[0].values(); // min(array|set|iterator)
     }
     if (!values.some(value => typeof value === 'bigint')) {
         // Loop instead of Math.min/max(...values): argument spreading overflows the stack on big arrays.
@@ -422,6 +422,7 @@ function numericMinMax(values, minimum) {
 
 function seqOf(name, coll) {
     if (Array.isArray(coll)) return coll;
+    if (coll instanceof IterObject) return coll.drain();
     if (coll instanceof SetObject) return coll.values();
     throw new Error(`${name}() requires an array or set`);
 }
@@ -907,6 +908,7 @@ class SetObject extends CollectionObject {
 
     constructor(values = []) {
         super();
+        if (values instanceof IterObject) values = values.drain();
         if (!Array.isArray(values)) {
             throw new Error('Set() requires an array of values');
         }
@@ -1215,6 +1217,168 @@ function mapFromPairs(pairs = [], ...defaults) {
         result.set(pair[0], pair[1]);
     }
     return result;
+}
+
+// ---- Lazy iterators: permutations / combinations (single-use; for loops + lazy consumers) ----
+class IterObject {
+    constructor(gen) { this.gen = gen; }
+    next() { const r = this.gen.next(); return r.done ? { done: true } : { done: false, value: r.value }; }
+    toString() { return 'Iterator'; }
+    *[Symbol.iterator]() { for (let r = this.next(); !r.done; r = this.next()) yield r.value; }
+    drain() { return Array.from(this); }
+    // vm is used to reach the eager array methods (sorted, join, ...) for names not handled lazily here
+    member(name, vm) {
+        const it = this;
+        const mk = (g) => new IterObject(g);
+        switch (name) {
+            case 'toArray': return () => it.drain();
+            case 'count': case 'len': return () => { let n = 0; for (const _ of it) n++; return n; };
+            case 'first': return () => { const r = it.next(); return r.done ? null : r.value; };
+            case 'last': return () => { let last = null; for (const v of it) last = v; return last; };
+            case 'map': return (fn) => mk((function* () { for (const v of it) yield fn(v); })());
+            case 'filter': return (fn) => mk((function* () { for (const v of it) if (isTruthyValue(fn(v))) yield v; })());
+            case 'take': return (n) => mk((function* () { let left = Math.trunc(n); while (left-- > 0) { const r = it.next(); if (r.done) return; yield r.value; } })());
+            case 'skip': return (n) => mk((function* () { let left = Math.trunc(n); while (left-- > 0) { if (it.next().done) return; } yield* it; })());
+            case 'takeWhile': return (fn) => mk((function* () { for (const v of it) { if (!isTruthyValue(fn(v))) return; yield v; } })());
+            case 'skipWhile': return (fn) => mk((function* () { let skipping = true; for (const v of it) { if (skipping && isTruthyValue(fn(v))) continue; skipping = false; yield v; } })());
+            case 'enumerate': return () => enumerateIter(it);
+            case 'windows': return (n) => windowsIter(it, n);
+            case 'chunks': return (n) => chunksIter(it, n);
+            case 'zip': return (...others) => {
+                const srcs = [it, ...others.map(o => toIter(o, 'zip'))];
+                return mk((function* () {
+                    for (;;) {
+                        const row = [];
+                        for (const s of srcs) { const r = s.next(); if (r.done) return; row.push(r.value); }
+                        yield row;
+                    }
+                })());
+            };
+            case 'chain': return (...others) => {
+                const srcs = [it, ...others.map(o => toIter(o, 'chain'))];
+                return mk((function* () { for (const s of srcs) yield* s; })());
+            };
+            case 'forEach': return (fn) => { for (const v of it) fn(v); return null; };
+            case 'reduce': return (fn, init) => {
+                let acc = init, have = init !== undefined;
+                for (const v of it) { if (!have) { acc = v; have = true; } else acc = fn(acc, v); }
+                return acc === undefined ? null : acc;
+            };
+            case 'find': return (fn) => { for (const v of it) if (isTruthyValue(fn(v))) return v; return null; };
+            case 'contains': return (x) => { for (const v of it) if (equalValues(v, x)) return true; return false; };
+            case 'any': case 'all': return (fn) => {
+                const want = name === 'any';
+                for (const v of it) {
+                    const t = isTruthyValue(fn === undefined || fn === null ? v : fn(v));
+                    if (t === want) return want;
+                }
+                return !want;
+            };
+            case 'sum': return () => { let t = 0; for (const v of it) t = arithmetic('+', t, v); return t; };
+            case 'min': case 'max': return () => {
+                let best = null, have = false;
+                for (const v of it) {
+                    const c = have ? defaultCompare(v, best) : 0;
+                    if (!have || (name === 'min' ? c < 0 : c > 0)) { best = v; have = true; }
+                }
+                return best;
+            };
+        }
+        if (vm && vm.methods.has(name)) return (...args) => vm.methods.get(name)(it.drain(), ...args);
+        return undefined;
+    }
+}
+function* arrayGen(arr) { for (let i = 0; i < arr.length; i++) yield arr[i]; }
+// Any iterable (array, Set, string, Grid rows, Iter) as a lazy IterObject.
+function toIter(v, what) {
+    if (v instanceof IterObject) return v;
+    if (Array.isArray(v)) return new IterObject(arrayGen(v));
+    if (v instanceof SetObject) return new IterObject(arrayGen(Array.from(v.iterable())));
+    if (v instanceof GridObject) return new IterObject(arrayGen(v.data));
+    if (typeof v === 'string') return new IterObject(Array.from(v)[Symbol.iterator]());
+    throw new Error(`${what} requires an array, Set, string or iterator`);
+}
+function enumerateIter(src) {
+    return new IterObject((function* () { let i = 0; for (const v of src) yield [i++, v]; })());
+}
+function windowsIter(src, n) {
+    n = Math.trunc(n);
+    if (!(n >= 1)) throw new Error('windows(n) requires n >= 1');
+    return new IterObject((function* () {
+        const buf = [];
+        for (const v of src) { buf.push(v); if (buf.length > n) buf.shift(); if (buf.length === n) yield buf.slice(); }
+    })());
+}
+function chunksIter(src, n) {
+    n = Math.trunc(n);
+    if (!(n >= 1)) throw new Error('chunks(n) requires n >= 1');
+    return new IterObject((function* () {
+        let buf = [];
+        for (const v of src) { buf.push(v); if (buf.length === n) { yield buf; buf = []; } }
+        if (buf.length) yield buf;
+    })());
+}
+function isTruthyValue(v) { return !(v === null || v === undefined || v === false || v === 0 || v === '' || (typeof v === 'bigint' && v === 0n) || Number.isNaN(v)); }
+function iterSource(v, what) {
+    if (v instanceof IterObject) return v.drain();
+    if (Array.isArray(v)) return v.slice();
+    if (v instanceof SetObject) return Array.from(v.iterable());
+    throw new Error(`${what} requires an array or Set`);
+}
+function iterLen(r, def) { return r === undefined || r === null ? def : Math.trunc(Number(r)); }
+function* permGen(pool, r) {
+    const n = pool.length;
+    if (r < 0 || r > n) return;
+    const idx = Array.from({ length: n }, (_, i) => i);
+    const cyc = Array.from({ length: r }, (_, i) => n - i);
+    yield idx.slice(0, r).map(i => pool[i]);
+    for (;;) {
+        let i = r - 1;
+        for (; i >= 0; i--) {
+            cyc[i]--;
+            if (cyc[i] === 0) {
+                idx.push(idx.splice(i, 1)[0]);
+                cyc[i] = n - i;
+            } else {
+                const j = n - cyc[i];
+                [idx[i], idx[j]] = [idx[j], idx[i]];
+                yield idx.slice(0, r).map(k => pool[k]);
+                break;
+            }
+        }
+        if (i < 0) return;
+    }
+}
+function* prodGen(pools) {
+    if (pools.some(p => p.length === 0)) return;
+    const n = pools.length;
+    const idx = new Array(n).fill(0);
+    yield idx.map((k, i) => pools[i][k]);
+    for (;;) {
+        let i = n - 1;
+        while (i >= 0) {
+            idx[i]++;
+            if (idx[i] < pools[i].length) break;
+            idx[i] = 0;
+            i--;
+        }
+        if (i < 0) return;
+        yield idx.map((k, j) => pools[j][k]);
+    }
+}
+function* combGen(pool, r) {
+    const n = pool.length;
+    if (r < 0 || r > n) return;
+    const idx = Array.from({ length: r }, (_, i) => i);
+    yield idx.map(i => pool[i]);
+    for (;;) {
+        let i = r - 1;
+        while (i >= 0 && idx[i] === i + n - r) i--;
+        if (i < 0) return;
+        idx[i]++;
+        for (let j = i + 1; j < r; j++) idx[j] = idx[j - 1] + 1;
+        yield idx.map(k => pool[k]);
+    }
 }
 
 // Default order for sort()/sorted() without a comparator: numbers (and BigInts) numerically, arrays
@@ -1598,7 +1762,7 @@ class Regex {
 
 // Export for Node.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
+    module.exports = { IterObject, toIter, enumerateIter, windowsIter, chunksIter, permGen, combGen, prodGen, iterSource, iterLen, GridLangError, Regex, GridObject, PointObject, PointMap, equalValues, compareValues, bitop, bitNot, expandPoint, indexOfValue, containsValue, valueSet, arithmetic, bigintRange, numericBuiltins, createMathObject, createHashObject, createSearchObject, CollectionObject, CounterObject, SetObject, collectionBuiltins, sortCollection, removeMapKey, inputLines };
 } else if (typeof window !== 'undefined') {
     // Browser: expose globally
     window.GridLangError = GridLangError;
@@ -1622,6 +1786,16 @@ if (typeof module !== 'undefined' && module.exports) {
     window.createSearchObject = createSearchObject;
     window.CollectionObject = CollectionObject;
     window.CounterObject = CounterObject;
+    window.IterObject = IterObject;
+    window.permGen = permGen;
+    window.combGen = combGen;
+    window.prodGen = prodGen;
+    window.toIter = toIter;
+    window.enumerateIter = enumerateIter;
+    window.windowsIter = windowsIter;
+    window.chunksIter = chunksIter;
+    window.iterSource = iterSource;
+    window.iterLen = iterLen;
     window.SetObject = SetObject;
     window.collectionBuiltins = collectionBuiltins;
     window.sortCollection = sortCollection;

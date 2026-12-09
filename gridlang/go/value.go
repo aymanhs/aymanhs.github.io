@@ -257,6 +257,8 @@ func jsString(v Value) string {
 		return strings.Join(parts, ",")
 	case *Grid:
 		return jsString(&Array{A: x.Data})
+	case *Iter:
+		return "[object Iterator]"
 	case *Map:
 		return "[object Map]"
 	case *Point:
@@ -294,6 +296,8 @@ func toStr(v Value) string {
 		return "[" + strings.Join(parts, ", ") + "]"
 	case *Grid:
 		return toStr(&Array{A: x.Data})
+	case *Iter:
+		return "Iterator"
 	case *Map:
 		var parts []string
 		x.Each(func(k, val Value) bool {

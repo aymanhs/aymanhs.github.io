@@ -1,0 +1,28 @@
+# lazy iterator builders and members
+print([1, 2, 3, 4, 5].windows(2).toArray())
+print([1, 2, 3, 4, 5].chunks(2).toArray())
+print("abcd".windows(3).map(func(w) { return w.join("") }).toArray())
+print(["a", "b", "c"].enumerate().toArray())
+for i, p in ["x", "y"].enumerate() { print(i, p) }
+print([1, 2, 3].cycle().take(7).toArray())
+print(iterate(1, func(x) { return x * 2 }).take(8).toArray())
+print(iterate(1, func(x) { return x * 3 }).takeWhile(func(x) { return x < 100 }).toArray())
+print(iterate(1, func(x) { return x + 1 }).filter(func(x) { return x % 7 == 0 }).first())
+print(iterate(1, func(x) { return x + 1 }).find(func(x) { return x * x > 200 }))
+print(iterate(0, func(x) { return x + 1 }).skip(5).take(3).toArray())
+print(iterate(0, func(x) { return x + 1 }).skipWhile(func(x) { return x < 4 }).take(2).toArray())
+print([1, 2, 3].enumerate().zip("ab").toArray())
+print([1, 2].permutations().chain([[9]], [[8]]).toArray())
+print([1, 2, 3, 4].windows(2).map(func(w) { return w[1] - w[0] }).all(func(d) { return d == 1 }))
+print([3, 1, 2].permutations().first().sorted(), [1, 2, 3].windows(2).sum().len())
+print(range(1, 6).windows(2).reduce(func(a, w) { return a + w[0] * w[1] }, 0))
+print([1, 2, 3].windows(2).contains([2, 3]), [1, 2, 3].windows(2).last())
+print(max([1, 5, 2].windows(2).map(func(w) { return w[0] + w[1] })), min([4, 9].enumerate().map(func(p) { return p[1] })))
+print(Set([1, 2, 3].windows(2).map(func(w) { return w[0] })).size())
+print([3, 1, 2].chunks(2).sorted(), [1, 2, 3].windows(2).join("|"))
+s = 0
+[1, 2, 3, 4].windows(2).forEach(func(w) { s += w[0] * w[1] })
+print(s, [].windows(2).toArray(), [1].chunks(3).toArray())
+n = 0
+for w in iterate(1, func(x) { return x + 1 }).take(100000).windows(3) { n += w[1] }
+print(n)

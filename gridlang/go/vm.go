@@ -20,7 +20,8 @@ type iter struct {
 	m              *Map
 	keys           []Value
 	runes          []rune
-	kind           uint8 // 0 array, 1 map, 2 string, 3 numeric range
+	it             *Iter
+	kind           uint8 // 0 array, 1 map, 2 string, 3 numeric range, 4 lazy Iter
 	cur, end, step float64
 }
 
@@ -81,6 +82,8 @@ func (in *Interp) makeIter(v Value, line, col int32) *iter {
 		return in.makeIter(o.m, line, col)
 	case *Array:
 		return &iter{arr: o}
+	case *Iter:
+		return &iter{kind: 4, it: o}
 	case *Grid: // iterates rows
 		return &iter{arr: &Array{A: o.Data}}
 	case *Map:
@@ -511,6 +514,23 @@ func (in *Interp) run(stopDepth int) Value {
 				} else {
 					stack = append(stack, fromValue(k))
 				}
+			case 4:
+				in.stack = stack
+				in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
+				v, ok := it.it.next() // may call user code (map/filter)
+				stack = in.stack
+				fr = &in.frames[len(in.frames)-1]
+				if !ok {
+					stack = stack[:len(stack)-1]
+					ip = int(ins.a)
+					continue
+				}
+				if ins.b == 1 {
+					stack = append(stack, slot{numTag, float64(it.i)}, fromValue(v))
+				} else {
+					stack = append(stack, fromValue(v))
+				}
+				it.i++
 			default:
 				if it.i >= len(it.runes) {
 					stack = stack[:len(stack)-1]

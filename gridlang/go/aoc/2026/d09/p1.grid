@@ -1,0 +1,55 @@
+# dirs: 0=U 1=R 2=D 3=L ; opposite = (d+2)%4
+conn = {"|": [0, 2], "-": [1, 3], "F": [1, 2], "7": [2, 3], "L": [0, 1], "J": [0, 3]}
+shape = {"02": "|", "13": "-", "12": "F", "23": "7", "01": "L", "03": "J"}
+cost = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+dx = [0, 1, 0, -1]
+dy = [-1, 0, 1, 0]
+
+g = []
+for line in input_lines() {
+    if line.len() == 0 { continue }
+    g.push(line.split(""))
+}
+h = g.len()
+w = g[0].len()
+
+changed = true
+while changed {
+    changed = false
+    for y in range(h) {
+        for x in range(w) {
+            if g[y][x] != "." { continue }
+            need = []
+            cand = []
+            for d in range(4) {
+                nx = x + dx[d]
+                ny = y + dy[d]
+                if nx < 0 or ny < 0 or nx >= w or ny >= h { continue }
+                c = g[ny][nx]
+                if c == "#" { continue }
+                if c == "." {
+                    cand.push(d)
+                } else if conn[c].contains((d + 2) % 4) {
+                    need.push(d)
+                    cand.push(d)
+                }
+            }
+            pick = null
+            if need.len() == 2 { pick = need }
+            else if cand.len() == 2 { pick = cand }
+            if pick != null {
+                g[y][x] = shape[str(pick[0]) + str(pick[1])]
+                changed = true
+            }
+        }
+    }
+}
+
+total = 0
+for y in range(h) {
+    for x in range(w) {
+        c = g[y][x]
+        if c in cost { total += cost[c] * (1 + y + 1000 * x) }
+    }
+}
+print(total)

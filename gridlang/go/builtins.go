@@ -20,7 +20,7 @@ var methodNames = map[string]bool{}
 func init() {
 	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
 		upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
-		get set padStart padEnd words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
+		get set padStart padEnd permutations combinations product windows chunks enumerate cycle words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
 		methodNames[n] = true
 	}
 }
@@ -160,6 +160,9 @@ func (in *Interp) setupBuiltins() {
 		v := arg(a, 0)
 		if isUndef(v) {
 			return newSet(nil)
+		}
+		if it, ok := v.(*Iter); ok {
+			return newSet(it.drain())
 		}
 		arr, ok := v.(*Array)
 		if !ok {
@@ -826,6 +829,8 @@ func minMax(a []Value, isMin bool) Value {
 			a = c.A
 		case *Set:
 			a = c.Values()
+		case *Iter:
+			a = c.drain()
 		}
 	}
 	anyBig := false

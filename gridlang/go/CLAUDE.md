@@ -36,6 +36,12 @@ Arrays compare by contents: `==`/`!=` element-wise recursive (`equalValues`/`equ
 ## `??`, `??=`, `?.`
 Tokens COALESCE/COALESCE_ASSIGN/QDOT (Go enum + `tokNames`, JS TokenType); `??` shares the Elvis level in the parser. New op `opJumpIfNotNullK` / JS `JUMP_IF_NOT_NULL` (113): keeps TOS and jumps if it is not null/undefined, else pops. `a ?? b` = `L; JNNK end; R`. `?.` builds `OptChain{Obj, Tail}` where Tail is the rest of the postfix chain over a `ChainHole` (value already on the stack), so one nullish check skips the whole chain; nullish result is `null`. `?.5` after `?` stays a ternary (digit lookahead). `x ??= v` desugars to `x = x ?? v`. Golden 431.
 
+## Lazy iterators (golden 432)
+`a.permutations(r)` / `a.combinations(k)` / `a.product(b, ..)` (`a.product(n)` = repeat; `prodGen`/`newProdIter`) return a single-use `*Iter` (Go `iter.go`, `next func() (Value, bool)`; JS `IterObject` in runtime.js over generators `permGen`/`combGen`). For loops: Go `iter.kind 4` in `opForIter` (syncs `in.stack` because `map`/`filter` call user code), JS `type: 'iter'` in GET_ITER/FOR_ITER. Builders: `permutations combinations product windows chunks enumerate cycle` (methods) and global `iterate(seed, f)`; `toIter(v)` makes any iterable lazy. Members (own, lazy): `map filter take skip takeWhile skipWhile enumerate windows chunks zip chain` + consumers `first last find contains any all count sum min max reduce forEach toArray`; any other name in `Interp.methods` (sorted, join, ...) drains to an array first. `seqValues`/`minMax`/`Set()` drain an Iter (JS: `seqOf`, `numericMinMax`, `SetObject`).
+
+## f-string paths (golden 434-438)
+`{...}` bodies are validated by `parseFPath` (Go lexer.go) / `Lexer.parseFPath` (JS) into segments `name`, `.field`, `[i]`/`[-1]`/`[name]`, `()`; anything else (operators, args, `:fmt`, missing `}`) is a SyntaxError at the `{`. Go compiles them in `compiler.fpath` (`.field` = lenient `opFProp`; a field followed by `()` = `opGetMember` + `opCall 0`; `[x]` = `opIndex`), JS in the `'var'` case of bytecode.js.
+
 ## Statement boundaries
 The lexers drop newlines but record `Token.NL` / `token.nl` ("newline or `;` right before, at statement level": bracket stack empty or top is `{`). The parser's postfix loop (`(` call, `[` index) and the additive level (binary `-`) refuse to continue across it (golden 429). Leading `.`, `+`, `and`/`or`, `?` still continue.
 

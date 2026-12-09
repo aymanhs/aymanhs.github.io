@@ -1,0 +1,13 @@
+# f-string paths: names, .field, .0, [i], [-1], [name], zero-arg calls
+p = Point(3, 4)
+m = {a: {b: 5}, list: [7, 8, 9], name: "zed"}
+arr = [10, 20, 30]
+i = 1
+s = "Hello"
+print(f"{p.x},{p.y} {m.a.b} {arr.0} {arr[0]} {arr[-1]} {arr[i]} {m.list[2]} {arr[2]}")
+print(f"{arr.len()} {s.upper()} {s.len()} {m.list.len()} {m.name.upper()} [{s}] {{lit}} { s }")
+g = Grid([[1, 2], [3, 4]])
+print(f"{g[1][0]} {g.len()} {g[0]} {m.list.sorted()} {m.list.reversed()[0]}")
+nested = [[1, 2], [3, 4]]
+print(f"{nested[1][1]} {nested[0].len()} {m.list[0]}{m.list[1]}")
+print(f"no vars", f"{s}{s}", f"")

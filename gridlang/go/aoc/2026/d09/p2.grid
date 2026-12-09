@@ -1,0 +1,145 @@
+# dirs: 0=U 1=R 2=D 3=L ; opposite = (d+2)%4
+conn = {"|": [0, 2], "-": [1, 3], "F": [1, 2], "7": [2, 3], "L": [0, 1], "J": [0, 3]}
+shapes = ["|", "-", "F", "7", "L", "J"]
+cost = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+dx = [0, 1, 0, -1]
+dy = [-1, 0, 1, 0]
+
+g = []
+for line in input_lines() {
+    if line.len() == 0 { continue }
+    g.push(line.split(""))
+}
+h = g.len()
+w = g[0].len()
+total = 0
+for y in range(h) { for x in range(w) { if g[y][x] != "#" { total += 1 } } }
+
+trail = []
+queue = []
+nodes = 0
+
+# legal shapes for open cell (x,y)
+func options(x, y) {
+    res = []
+    for s in shapes {
+        ds = conn[s]
+        ok = true
+        for d in range(4) {
+            nx = x + dx[d]
+            ny = y + dy[d]
+            inb = nx >= 0 and ny >= 0 and nx < w and ny < h
+            toward = false
+            free = false
+            if inb {
+                c = g[ny][nx]
+                toward = c in conn and conn[c].contains((d + 2) % 4)
+                free = c == "." or toward
+            }
+            wants = ds.contains(d)
+            if (wants and not free) or (toward and not wants) { ok = false; break }
+        }
+        if ok { res.push(s) }
+    }
+    return res
+}
+
+# size of the closed loop through (x,y), or 0 if its chain is open
+func loop_len(x, y) {
+    d = conn[g[y][x]][0]
+    cx = x
+    cy = y
+    n = 1
+    while true {
+        nx = cx + dx[d]
+        ny = cy + dy[d]
+        if nx < 0 or ny < 0 or nx >= w or ny >= h { return 0 }
+        c = g[ny][nx]
+        if not (c in conn) or not conn[c].contains((d + 2) % 4) { return 0 }
+        cx = nx
+        cy = ny
+        if cx == x and cy == y { return n }
+        n += 1
+        cd = conn[c]
+        if cd[0] == (d + 2) % 4 { d = cd[1] } else { d = cd[0] }
+    }
+}
+
+# place shape; false if it closes a loop that is not the whole board
+func place(x, y, s) {
+    g[y][x] = s
+    trail.push([x, y])
+    for d in range(4) {
+        nx = x + dx[d]
+        ny = y + dy[d]
+        if nx >= 0 and ny >= 0 and nx < w and ny < h and g[ny][nx] == "." { queue.push([nx, ny]) }
+    }
+    n = loop_len(x, y)
+    return n == 0 or n == total
+}
+
+func undo(mark) {
+    while trail.len() > mark {
+        p = trail.pop()
+        g[p[1]][p[0]] = "."
+    }
+}
+
+func propagate() {
+    while queue.len() > 0 {
+        p = queue.pop()
+        if g[p[1]][p[0]] != "." { continue }
+        o = options(p[0], p[1])
+        if o.len() == 0 { return false }
+        if o.len() == 1 and not place(p[0], p[1], o[0]) { return false }
+    }
+    return true
+}
+
+# first open cell touching a trace that connects to it (fewest choices), else any open cell
+func pick() {
+    any = null
+    for y in range(h) {
+        for x in range(w) {
+            if g[y][x] != "." { continue }
+            if any == null { any = [x, y] }
+            for d in range(4) {
+                nx = x + dx[d]
+                ny = y + dy[d]
+                if nx >= 0 and ny >= 0 and nx < w and ny < h {
+                    c = g[ny][nx]
+                    if c in conn and conn[c].contains((d + 2) % 4) { return [x, y] }
+                }
+            }
+        }
+    }
+    return any
+}
+
+func solve() {
+    nodes += 1
+    if not propagate() { queue = []; return false }
+    p = pick()
+    if p == null { return true }
+    for s in options(p[0], p[1]) {
+        mark = trail.len()
+        queue = []
+        if place(p[0], p[1], s) and solve() { return true }
+        queue = []
+        undo(mark)
+    }
+    return false
+}
+
+# seed: every open cell
+for y in range(h) { for x in range(w) { if g[y][x] == "." { queue.push([x, y]) } } }
+base = trail.len()
+ok = solve()
+ans = 0
+for y in range(h) {
+    for x in range(w) {
+        c = g[y][x]
+        if c in cost { ans += cost[c] * (1 + y + 1000 * x) }
+    }
+}
+print(ok, ans, "nodes", nodes)

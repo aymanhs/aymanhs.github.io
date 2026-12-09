@@ -83,7 +83,7 @@ type (
 		Obj, Tail Node
 	}
 	ChainHole struct{ P } // placeholder for the already-evaluated value on the stack
-	BinOp struct {
+	BinOp     struct {
 		P
 		Op   string
 		L, R Node

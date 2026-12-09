@@ -1,5 +1,7 @@
 package main
 
+import "strconv"
+
 // AST -> bytecode compiler. Mirrors the JS compiler (js/bytecode.js) in spirit: a stack machine
 // with jumps for control flow. Scoping follows the JS VM: one scope per function call (loops and
 // blocks do not create scopes); assigning to a name that already exists in an enclosing scope
@@ -54,7 +56,7 @@ const (
 	opJumpIfFalseK // a=target; keeps value when jumping, pops otherwise
 	opJumpIfTrueK
 	opJumpIfNotNullK // a=target; keeps value when jumping (not null/undefined), pops otherwise
-	opCall // a=argc, b=const idx of callee name or -1
+	opCall           // a=argc, b=const idx of callee name or -1
 	opReturn
 	opMakeFunc // a=proto idx
 	opArray    // a=n
@@ -637,10 +639,7 @@ func (c *compiler) expr(n Node) {
 			if !p.IsVar {
 				c.emit(opConst, c.konst(p.Str), 0, e.P)
 			} else {
-				c.loadFStr(p.Path[0], e.P)
-				for _, prop := range p.Path[1:] {
-					c.emit(opFProp, c.konst(prop), 0, e.P)
-				}
+				c.fpath(p.Path, e.P)
 				c.emit(opToStr, 0, 0, e.P)
 			}
 			n++
@@ -667,6 +666,41 @@ func (c *compiler) expr(n Node) {
 		c.emit(opNull, 0, 0, P{})
 	default:
 		throwf("Unknown node type: %T", n)
+	}
+}
+
+// fpath compiles an f-string path (see parseFPath): `.field` is lenient (opFProp, undefined when missing),
+// a field directly followed by `()` is a real member lookup + zero-arg call.
+func (c *compiler) fpath(path []string, p P) {
+	c.loadFStr(path[0], p)
+	lastProp := ""
+	for i := 1; i < len(path); i++ {
+		seg := path[i]
+		switch seg[0] {
+		case '.':
+			lastProp = seg[1:]
+			if i+1 < len(path) && path[i+1] == "()" {
+				c.emit(opGetMember, c.konst(lastProp), 0, p)
+			} else {
+				c.emit(opFProp, c.konst(lastProp), 0, p)
+			}
+		case '[':
+			inner := seg[1 : len(seg)-1]
+			if n, err := strconv.ParseFloat(inner, 64); err == nil {
+				c.expr(&Lit{p, n})
+			} else {
+				c.load(inner, p)
+			}
+			c.emit(opIndex, 0, 0, p)
+			lastProp = ""
+		case '(':
+			name := int32(-1)
+			if lastProp != "" {
+				name = c.konst("." + lastProp)
+			}
+			c.emit(opCall, 0, name, p)
+			lastProp = ""
+		}
 	}
 }
 

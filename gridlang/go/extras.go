@@ -18,6 +18,8 @@ func seqValues(v Value) ([]Value, bool) {
 		return c.A, true
 	case *Set:
 		return c.Values(), true
+	case *Iter:
+		return c.drain(), true
 	}
 	return nil, false
 }
@@ -42,6 +44,7 @@ func parseBase(s string, base int) Value {
 
 func (in *Interp) installExtras() {
 	d := in.def
+	in.installIter()
 	// m.get(k, default): the value, or default (null when omitted) if k is absent; also arr.get(i, default).
 	d("get", func(in *Interp, a []Value) Value {
 		var def Value

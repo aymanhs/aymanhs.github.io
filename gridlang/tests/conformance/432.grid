@@ -1,0 +1,31 @@
+for p in [1, 2, 3].permutations() { print(p) }
+print([1, 2, 3, 4].combinations(2).toArray())
+print([1, 2, 3].permutations(2).count(), [1,2,3,4,5].combinations(3).count())
+for p, i in ["a","b"].permutations() { print(i, p) }
+print([1,2,3].permutations().map(func(p) { return p[0] * 10 + p[1] }).max())
+print([1,2,3,4].combinations(2).filter(func(c) { return c.sum() == 5 }).toArray())
+print([1,2,3].permutations().any(func(p) { return p == [3, 1, 2] }), [1,2,3].permutations().first())
+print([1,2,3,4].combinations(2).map(func(c) { return c[0]*c[1] }).sum())
+print([].permutations().toArray(), [1].combinations(2).toArray(), [1,2].combinations(0).toArray())
+t = 0
+for c in range(10).combinations(3) { t += c.sum() }
+print(t)
+it = [1, 2, 3].permutations()
+print(it, it.first(), it.count())
+print(Set([3, 1, 2]).combinations(2).toArray())
+print([1, 2, 3].permutations().all(func(p) { return p.len() == 3 }))
+n = 0
+for p in range(9).permutations() { n += p[0] }
+print(n)
+print(["x", "y", "z"].combinations(2).map(func(c) { return c.join("") }).toArray())
+print([1, 2, 3].permutations().filter(func(p) { return p[0] < p[2] }).count())
+for x in [1, 2, 3].permutations().map(func(p) { return p[0] }) { if x == 2 { break } }
+print([5, 3].permutations().min(), [5, 3].permutations().max())
+print([1, 2].product([3, 4]).toArray())
+print([1, 2].product(["a"], [true, false]).toArray())
+print([0, 1].product(3).toArray())
+print([1, 2, 3].product(2).count(), [1, 2].product([]).toArray(), [1, 2].product(0).toArray())
+print(Set([1, 2]).product([5]).toArray(), [1, 2, 3].product([4, 5, 6]).filter(func(p) { return p[0] + p[1] == 7 }).toArray())
+n = 0
+for p in range(10).product(5) { n += p[4] }
+print(n)

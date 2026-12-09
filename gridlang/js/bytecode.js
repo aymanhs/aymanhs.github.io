@@ -274,15 +274,22 @@ class Compiler {
             case 'var':
                 // Variable reference with path (used in f-strings and elsewhere)
                 // path is an array like ["name"] or ["person", "name"]
-                if (node.path.length === 1) {
-                    this.emitLoadVar(node.path[0], line);
-                } else {
-                    // Multi-level access: person.name.first
-                    this.emitLoadVar(node.path[0], line);
-                    for (let i = 1; i < node.path.length; i++) {
-                        const memberIdx = this.chunk.addName(node.path[i]);
+                // path is ["name", ".field", "[i]", "()", ...] (see Lexer.parseFPath)
+                this.emitLoadVar(node.path[0], line);
+                for (let i = 1; i < node.path.length; i++) {
+                    const seg = node.path[i];
+                    if (seg[0] === '.') {
+                        const memberIdx = this.chunk.addName(seg.slice(1));
                         this.chunk.write(OpCode.GET_MEMBER, line);
                         this.chunk.write(memberIdx, line);
+                    } else if (seg[0] === '[') {
+                        const inner = seg.slice(1, -1);
+                        if (/^-?[0-9]+$/.test(inner)) this.emitConstant(Number(inner), line);
+                        else this.emitLoadVar(inner, line);
+                        this.chunk.write(OpCode.INDEX, line);
+                    } else { // "()"
+                        this.chunk.write(OpCode.CALL, line);
+                        this.chunk.write(0, line);
                     }
                 }
                 break;
